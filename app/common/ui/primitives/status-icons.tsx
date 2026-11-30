@@ -46,9 +46,12 @@ const RANK_ICON_CODES: Record<string, number> = {
 export function StatusRankIcon({
   grade,
   className = "h-5 w-5",
+  decorative = false,
 }: {
   grade?: string | null;
   className?: string;
+  /** Hide from assistive tech when the grade is already given as text. */
+  decorative?: boolean;
 }) {
   const normalized = grade?.trim().toUpperCase() || "-";
   if (normalized === "-") {
@@ -66,7 +69,8 @@ export function StatusRankIcon({
   return (
     <img
       src={`/assets/statusrank/utx_ico_statusrank_${String(code).padStart(2, "0")}.png`}
-      alt={normalized}
+      alt={decorative ? "" : normalized}
+      aria-hidden={decorative || undefined}
       title={normalized}
       className={`object-contain ${className}`}
     />

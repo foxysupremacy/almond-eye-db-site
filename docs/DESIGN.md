@@ -440,7 +440,8 @@ Specialized card/skill search and multiple-choice filters retain their own UI.
 - Controlled API: string `value`, `onValueChange`, readonly `options`, `label`,
   optional `placeholder`, `disabled`, `id`, `className`, `triggerLabel`, and `variant` (`field` / `chip`).
   Options provide a string value and text label, optional icon, disabled state,
-  and group label. Keep options ordered and group entries contiguous. Empty strings
+  and group label. `iconOnly` shows just the icon when it already reads as the value
+  (mood, aptitude badges); the label stays as screen-reader text. Keep options ordered and group entries contiguous. Empty strings
   are supported; number/null conversion belongs to callers.
 - Desktop and mobile use React Aria Components `Select`, `Popover`, and `ListBox` with viewport-aware
   placement, typeahead, keyboard navigation and a scrolling list. Mobile uses

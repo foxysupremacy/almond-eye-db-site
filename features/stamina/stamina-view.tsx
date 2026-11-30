@@ -9,10 +9,12 @@ import { GREEN_BUCKETS, HP_LOSS_BUCKETS, RECOVERY_BUCKETS, type StaminaInput } f
 import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { AppSelect } from "@/app/common/ui/controls/app-select";
+import { StatIcon, StatusRankIcon } from "@/app/common/ui/primitives/status-icons";
 import { BucketCounter } from "./components/bucket-counter";
 import { MechanicToggles } from "./components/mechanic-toggles";
 import { ResultCircles } from "./components/result-circles";
 import { StatInputs } from "./components/stat-inputs";
+import { GREEN_ICONS, HP_LOSS_ICONS, MOOD_ICONS, RECOVERY_ICONS } from "./model/stamina-icons";
 import { GREEN_KEYS, GROUNDS, MOTIVATIONS, PROFICIENCIES, STYLES } from "./model/stamina-prefs";
 import { useStaminaCalculator, useStaminaViewModel, type StaminaViewModel } from "./view-models/use-stamina-view-model";
 import type { StaminaRunner } from "./view-models/use-stamina-sim";
@@ -27,7 +29,19 @@ const GREEN_STAT_LABELS = { speed: "Speed", stamina: "Stamina", power: "Power", 
 const GREEN_STATS = Object.keys(GREEN_STAT_LABELS) as (keyof typeof GREEN_STAT_LABELS)[];
 
 const isGround = (v: unknown): v is Ground => GROUNDS.includes(v as Ground);
-const proficiencyOptions = PROFICIENCIES.map((p) => ({ value: p, label: p }));
+const proficiencyOptions = PROFICIENCIES.map((p) => ({
+  value: p,
+  label: p,
+  icon: <StatusRankIcon grade={p} decorative className="h-5 w-5 flex-none" />,
+  iconOnly: true,
+}));
+// The badge already spells out the mood, so the text label is only for assistive tech.
+const moodOptions = MOTIVATIONS.map((m) => ({
+  value: m,
+  label: MOOD_LABELS[m],
+  icon: <img src={MOOD_ICONS[m]} alt="" aria-hidden="true" className="h-5 w-auto flex-none object-contain" />,
+  iconOnly: true,
+}));
 
 function Section({ title, caption, children }: { title: string; caption?: string; children: ReactNode }) {
   const id = useId();
@@ -97,7 +111,7 @@ function StaminaScreen({ vm }: { vm: StaminaViewModel }) {
                 <AppSelect label="Strategy" value={String(input.style)} onValueChange={(v) => update({ style: STYLES.find((s) => String(s) === v) ?? input.style })} options={STYLES.map((s) => ({ value: String(s), label: RUNNING_STYLE_LABELS[s] }))} className="w-full" />
               </Field>
               <Field label="Mood">
-                <AppSelect label="Mood" value={input.motivation} onValueChange={(v) => update({ motivation: MOTIVATIONS.find((m) => m === v) ?? input.motivation })} options={MOTIVATIONS.map((m) => ({ value: m, label: MOOD_LABELS[m] }))} className="w-full" />
+                <AppSelect label="Mood" value={input.motivation} onValueChange={(v) => update({ motivation: MOTIVATIONS.find((m) => m === v) ?? input.motivation })} options={moodOptions} className="w-full" />
               </Field>
               {(["ground", "distance", "style"] as const).map((k) => (
                 <Field key={k} label={k === "ground" ? "Track aptitude" : k === "distance" ? "Distance aptitude" : "Strategy aptitude"}>
@@ -119,11 +133,11 @@ function StaminaScreen({ vm }: { vm: StaminaViewModel }) {
                 const statLabel = GREEN_STAT_LABELS[stat];
                 return (
                   <div key={stat} role="group" aria-label={`${statLabel} green skills`} className="py-1.5 first:pt-0 last:pb-0">
-                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{statLabel}</p>
-                    <div className="grid grid-cols-1 gap-x-6 min-[420px]:grid-cols-2 md:grid-cols-4">
+                    <p className="flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400"><StatIcon stat={statLabel} className="h-4 w-4 flex-none" />{statLabel}</p>
+                    <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-3">
                       {GREEN_KEYS.filter((k) => GREEN_BUCKETS[k][0] === stat).map((k) => {
                         const bonus = GREEN_BUCKETS[k][1];
-                        return <BucketCounter key={k} label={`+${bonus}`} name={`${statLabel} +${bonus}`} value={input.greens[k]} onChange={(n) => update({ greens: { ...input.greens, [k]: n } })} />;
+                        return <BucketCounter key={k} iconId={GREEN_ICONS[k]} label={`+${bonus}`} name={`${statLabel} +${bonus}`} value={input.greens[k]} onChange={(n) => update({ greens: { ...input.greens, [k]: n } })} />;
                       })}
                     </div>
                   </div>
@@ -133,17 +147,17 @@ function StaminaScreen({ vm }: { vm: StaminaViewModel }) {
           </Section>
 
           <Section title="Recovery skills" caption="Heals, as % of max HP. Count each skill; each activates at a random mid-race point.">
-            <div className="grid grid-cols-1 gap-x-6 min-[420px]:grid-cols-2 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-3">
               {RECOVERY_BUCKETS.map((pct, i) => (
-                <BucketCounter key={pct} label={`${pct}%`} name={`${pct}% recovery`} value={input.recovery[i]} onChange={(n) => setCount("recovery", i, n)} />
+                <BucketCounter key={pct} iconId={RECOVERY_ICONS[i]} label={`${pct}%`} name={`${pct}% recovery`} value={input.recovery[i]} onChange={(n) => setCount("recovery", i, n)} />
               ))}
             </div>
           </Section>
 
           <Section title="HP-loss skills" caption="Debuffs aimed at you, as % of max HP. They always land.">
-            <div className="grid grid-cols-1 gap-x-6 min-[420px]:grid-cols-2 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-3">
               {HP_LOSS_BUCKETS.map((pct, i) => (
-                <BucketCounter key={pct} label={`${pct}%`} name={`${pct}% HP loss`} value={input.hpLoss[i]} onChange={(n) => setCount("hpLoss", i, n)} />
+                <BucketCounter key={pct} iconId={HP_LOSS_ICONS[i]} label={`${pct}%`} name={`${pct}% HP loss`} value={input.hpLoss[i]} onChange={(n) => setCount("hpLoss", i, n)} />
               ))}
             </div>
           </Section>

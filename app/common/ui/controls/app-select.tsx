@@ -10,6 +10,8 @@ import { selectAppValue, selectWireValue, type SelectChoice } from "./app-select
 
 export interface AppSelectOption extends SelectChoice {
   icon?: ReactNode;
+  /** Show only `icon`; `label` stays available to assistive tech and typeahead. */
+  iconOnly?: boolean;
   /** Borderless aligned columns in the list (first left, rest centred); `label` still names the option. */
   columns?: readonly string[];
 }
@@ -83,7 +85,7 @@ export function AppSelect({ value, onValueChange, options, label, placeholder = 
                   <span key={index} className={index === 0 ? "min-w-0 break-words text-left" : "whitespace-nowrap text-center"}>{text}</span>
                 ))}
               </span>
-            ) : <span className="min-w-0 flex-1 break-words">{option.label}</span>}
+            ) : <span className="min-w-0 flex-1 break-words">{option.iconOnly ? <span className="sr-only">{option.label}</span> : option.label}</span>}
             <CheckIcon className="h-4 w-4 shrink-0 opacity-0 group-data-[selected]:opacity-100" />
           </ListBoxItem>
         ));
@@ -110,7 +112,7 @@ export function AppSelect({ value, onValueChange, options, label, placeholder = 
         <span className="flex min-w-0 items-center gap-1.5">
           {triggerLabel && <span className="shrink-0 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{triggerLabel}:</span>}
           {selected?.icon}
-          <SelectValue className="truncate">{({ selectedText }) => selectedText || placeholder}</SelectValue>
+          <SelectValue className={selected?.iconOnly ? "sr-only" : "truncate"}>{({ selectedText }) => selectedText || placeholder}</SelectValue>
         </span>
         <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 transition-transform group-data-[open]:rotate-180" />
       </Button>

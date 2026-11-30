@@ -55,6 +55,31 @@ describe("StaminaView", () => {
     }
   });
 
+  test("stat badges follow the typed value; skills, mood and aptitudes show game icons", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(STAMINA_PREFS_KEY, JSON.stringify({ stats: { speed: 1200, stamina: 900, power: 1000, guts: 600, wisdom: 800 } }));
+    render(<StaminaView course={kyoto2200} loading={false} raceGround={null} runner={syncRunner} />);
+    const stats = screen.getByRole("region", { name: "Stats" });
+    await waitFor(() => expect(within(stats).getByTitle("Stamina rank A+")).toBeTruthy());
+    expect(within(stats).getByTitle("Speed rank SS+").getAttribute("src")).toBe("/assets/statusrank/utx_ico_statusrank_17.png");
+    const stamina = screen.getByRole("spinbutton", { name: "Stamina" });
+    await user.clear(stamina);
+    await user.type(stamina, "2500");
+    expect(within(stats).getByTitle("Stamina rank LD24")).toBeTruthy();
+
+    // Icon-only selects keep their text for assistive tech.
+    const mood = screen.getByRole("button", { name: /Mood/ });
+    expect(mood.querySelector("img")?.getAttribute("src")).toContain("utx_ico_motivation_m_04");
+    expect(mood.textContent).toContain("Great");
+    for (const name of [/Track aptitude/, /Distance aptitude/, /Strategy aptitude/]) {
+      expect(screen.getByRole("button", { name }).querySelector("img")?.getAttribute("src")).toContain("statusrank_12");
+    }
+    for (const region of ["Green skills", "Recovery skills", "HP-loss skills"]) {
+      const groups = within(screen.getByRole("region", { name: region })).getAllByRole("button", { name: /^Increase / }).map((b) => b.closest('[role="group"]'));
+      for (const group of groups) expect(group?.querySelector('img[src^="/assets/skills/"]')).toBeTruthy();
+    }
+  });
+
   test("ground is pre-filled from the race when the preset sets it", () => {
     render(<StaminaView course={kyoto2200} loading={false} raceGround={3} runner={syncRunner} />);
     expect(screen.getByRole("button", { name: /Ground/ }).textContent).toContain("Heavy (重)");
