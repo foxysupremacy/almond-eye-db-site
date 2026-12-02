@@ -2073,7 +2073,7 @@
       "descJp": "スタート時に加速力がすごく上がる\\n＜作戦・逃げ＞",
       "iconId": 20046,
       "branchTag": "Runner",
-      "condition1": "running_style==1&always==1"
+      "condition1": "running_style==1&always==1&track_id==10006&course_distance==2400"
     },
     {
       "rank": 5,
@@ -2085,7 +2085,19 @@
       "descJp": "レース中盤のどこかで3番手以内だと\\n持久力を回復し速度がわずかに上がる\\n＜中距離＞",
       "iconId": 20026,
       "branchTag": "Medium",
-      "condition1": "distance_type==3&phase_random==1&order<=3"
+      "condition1": "distance_type==3&distance_rate>=16&distance_rate<=18"
+    },
+    {
+      "rank": 7,
+      "baseSkillId": 202391,
+      "skillId": 102601311,
+      "nameEn": "Defy Common Sense",
+      "nameJp": "“常識”を超えて",
+      "descEn": "Runner・At a random point during the first half of the Middle Leg, you will use a little extra stamina to greatly increase your speed; (2400 m Tokyo races only) then, during the Final Leg, your acceleration will slightly increase",
+      "descJp": "中盤始めのどこかで持久力をすごく使って速度がすごく上がる、東京レース場の2400mのレースならその後終盤に加速力がわずかに上がる＜作戦・逃げ＞",
+      "iconId": 20016,
+      "branchTag": "Runner",
+      "condition1": "phase_firsthalf_random==1&running_style==1"
     }
   ],
   "102602": [
@@ -7243,6 +7255,32 @@
       "condition1": "running_style==3&phase_firsthalf_random==1&order_rate>=40"
     }
   ],
+  "111102": [
+    {
+      "rank": 3,
+      "baseSkillId": 204921,
+      "skillId": 111102111,
+      "nameEn": "One Step, Honed a Hundred Times",
+      "nameJp": "百研一踏",
+      "descEn": "Betweener・At a random point during the second half of the race, you will get a great speed boost",
+      "descJp": "レース後半のどこかですごく前に出る＜作戦・差し＞",
+      "iconId": 20016,
+      "branchTag": "Betweener",
+      "condition1": "running_style==3&distance_rate_after_random==50"
+    },
+    {
+      "rank": 5,
+      "baseSkillId": 204941,
+      "skillId": 111102211,
+      "nameEn": "Sparkling Steps",
+      "nameJp": "Sparkling Steps",
+      "descEn": "Betweener・Medium・During your last spurt, your acceleration will slightly increase; in Turf races, you will also get a speed boost",
+      "descJp": "ラストスパートの最中なら加速力がわずかに上がるさらに芝のレースなら少し前に出る＜差し・中距離＞",
+      "iconId": 20046,
+      "branchTag": "Medium",
+      "condition1": "running_style==3&distance_type==3&is_lastspurt==1&ground_type==1"
+    }
+  ],
   "111201": [
     {
       "rank": 3,
@@ -7525,6 +7563,18 @@
       "condition1": "rotation==1"
     },
     {
+      "rank": 3,
+      "baseSkillId": 200014,
+      "skillId": 111901121,
+      "nameEn": "Glory Etched at Year's End",
+      "nameJp": "暮れに刻む誉れ",
+      "descEn": "Chaser・In 2500 m Nakayama races, your Speed and Power stats are increased by 60; then, if you stayed in the second half of the pack until 1000 m remaining, then during your last spurt, your acceleration will slightly increase",
+      "descJp": "中山の2500mならスピードとパワーが上がる、その後残り1000mまで後方をキープするとラストスパートの最中なら加速力がわずかに上がる＜作戦・追込＞",
+      "iconId": 10016,
+      "branchTag": "Chaser",
+      "condition1": "track_id==10005&course_distance==2500&running_style==4"
+    },
+    {
       "rank": 5,
       "baseSkillId": 203001,
       "skillId": 111901211,
@@ -7625,6 +7675,32 @@
       "iconId": 20046,
       "branchTag": "Short",
       "condition1": "distance_type==1&phase>=2&is_overtake==1&is_finalcorner==1&corner!=0@distance_type==2&phase>=2&is_overtake==1&is_finalcorner==1&corner!=0"
+    }
+  ],
+  "112102": [
+    {
+      "rank": 3,
+      "baseSkillId": 200651,
+      "skillId": 112102111,
+      "nameEn": "Lame à l'éclat doré",
+      "nameJp": "エクラドレの剣閃",
+      "descEn": "Short/Mile・At a random point during the Final Leg, your acceleration will greatly increase; if your Zenkai Spurt starts before this activates, you will get a speed boost instead",
+      "descJp": "レース終盤のどこかで加速力がすごく上がる、または全開スパート発動時にしばらくの間前に出る＜短距離/マイル＞",
+      "iconId": 20046,
+      "branchTag": "Short",
+      "condition1": "is_run_at_full_speed==1"
+    },
+    {
+      "rank": 5,
+      "baseSkillId": 202401,
+      "skillId": 112102211,
+      "nameEn": "Sabrage de Noël",
+      "nameJp": "聖なるサーベラージュ",
+      "descEn": "Short/Mile・If you're trying to overtake someone during the Final Leg or later, your acceleration will greatly increase; if your Zenkai Spurt starts before this activates, you will get a speed boost instead",
+      "descJp": "レース終盤以降に追い抜こうとすると加速力がすごく上がる、または全開スパート発動時にしばらくの間前に出る＜短距離/マイル＞",
+      "iconId": 20046,
+      "branchTag": "Short",
+      "condition1": "is_run_at_full_speed==1"
     }
   ],
   "112401": [

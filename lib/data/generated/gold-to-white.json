@@ -2176,12 +2176,124 @@
     "goldNameEn": "Purehearted",
     "goldNameJp": "純真無垢"
   },
+  "204661": {
+    "whiteId": 204662,
+    "whiteNameEn": "Through the Sandstorm",
+    "whiteNameJp": "砂塵を越えて",
+    "goldNameEn": "Blast a Hole Through!",
+    "goldNameJp": "開けろ風穴！"
+  },
+  "204671": {
+    "whiteId": 204672,
+    "whiteNameEn": "Here's My Chance",
+    "whiteNameJp": "ここが狙い目",
+    "goldNameEn": "Resolute Perseverance",
+    "goldNameJp": "堅忍果決"
+  },
+  "204691": {
+    "whiteId": 204692,
+    "whiteNameEn": "Face-Off",
+    "whiteNameJp": "立ち合い",
+    "goldNameEn": "At Daggers Drawn",
+    "goldNameJp": "剣抜弩張"
+  },
   "204701": {
     "whiteId": 204702,
     "whiteNameEn": "Breakthrough Run",
     "whiteNameJp": "突き抜ける走り",
     "goldNameEn": "Proof of Talent",
     "goldNameJp": "素質の証明"
+  },
+  "204711": {
+    "whiteId": 204712,
+    "whiteNameEn": "Raise Your Spirits",
+    "whiteNameJp": "気勢を上げて",
+    "goldNameEn": "A Rousing Shout",
+    "goldNameJp": "励声一番"
+  },
+  "204721": {
+    "whiteId": 204722,
+    "whiteNameEn": "Without Flinching",
+    "whiteNameJp": "怯むことなく",
+    "goldNameEn": "Unwavering Advance",
+    "goldNameJp": "一往直前"
+  },
+  "204731": {
+    "whiteId": 204732,
+    "whiteNameEn": "On the Ball",
+    "whiteNameJp": "如才なし",
+    "goldNameEn": "Quick Thinking",
+    "goldNameJp": "機転"
+  },
+  "204741": {
+    "whiteId": 204742,
+    "whiteNameEn": "Intuitive Power",
+    "whiteNameJp": "直感力",
+    "goldNameEn": "Exceptional Acumen",
+    "goldNameJp": "希代の才覚"
+  },
+  "204751": {
+    "whiteId": 204752,
+    "whiteNameEn": "Taking the Reins",
+    "whiteNameJp": "主導権",
+    "goldNameEn": "Advantage",
+    "goldNameJp": "アドバンテージ"
+  },
+  "204771": {
+    "whiteId": 204772,
+    "whiteNameEn": "Raise the Smoke Signal",
+    "whiteNameJp": "狼煙を上げて",
+    "goldNameEn": "March to Battle",
+    "goldNameJp": "出陣"
+  },
+  "204781": {
+    "whiteId": 204782,
+    "whiteNameEn": "Clue to Victory",
+    "whiteNameJp": "勝利の糸口",
+    "goldNameEn": "Optimal Solution",
+    "goldNameJp": "最適解"
+  },
+  "204801": {
+    "whiteId": 204802,
+    "whiteNameEn": "Beyond the Ordinary",
+    "whiteNameJp": "規格外",
+    "goldNameEn": "Mountainous Strength, Conquering Might",
+    "goldNameJp": "抜山蓋世"
+  },
+  "204811": {
+    "whiteId": 204812,
+    "whiteNameEn": "Tracing an Arc",
+    "whiteNameJp": "弧を描いて",
+    "goldNameEn": "Spiral Expert",
+    "goldNameJp": "螺旋のエキスパート"
+  },
+  "204821": {
+    "whiteId": 204822,
+    "whiteNameEn": "On the Right Track",
+    "whiteNameJp": "軌道に乗って",
+    "goldNameEn": "Virtuous Cycle",
+    "goldNameJp": "好循環"
+  },
+  "204911": {
+    "whiteId": 204912,
+    "whiteNameEn": "Rending the Silence",
+    "whiteNameJp": "静寂を裂いて",
+    "goldNameEn": "Wild Hunt",
+    "goldNameJp": "ワイルドハント"
+  },
+  "204921": {
+    "whiteId": 204922,
+    "whiteNameEn": "Sincere Step",
+    "whiteNameJp": "誠実な一歩",
+    "goldNameEn": "Nine Years of Patience",
+    "goldNameJp": "面壁九年"
+  },
+  "204941": {
+    "whiteId": 204943,
+    "whiteNameEn": "Fiery Kick: Prelude",
+    "whiteNameJp": "閃脚気鋭・序",
+    "goldNameEn": "Fiery Kick: Finale",
+    "goldNameJp": "閃脚気鋭・急"
   },
   "210011": {
     "whiteId": 210012,
@@ -2322,5 +2434,12 @@
     "whiteNameJp": "恩返し、召し上がれ",
     "goldNameEn": "Premium Helping of Gratitude",
     "goldNameJp": "極上の感謝を！"
+  },
+  "210401": {
+    "whiteId": 210402,
+    "whiteNameEn": "Call from Afar",
+    "whiteNameJp": "彼方の呼び声",
+    "goldNameEn": "Fabled Dream",
+    "goldNameJp": "名にし負う夢"
   }
 }
