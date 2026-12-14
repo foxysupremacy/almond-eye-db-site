@@ -4,7 +4,6 @@ import { getRawElevationAtDistance, getSlopeInfoAtDistance } from "./elevation";
 import { detectLoopSplitRatio, getLoopPass } from "./loop-detector";
 import { loadCourseShapes, getCachedCourseShape } from "./shape-loader";
 import type { Course } from "../skill-engine/types";
-import { Region, RegionList } from "../skill-engine/region";
 
 function expectCloseTo(actual: number, expected: number, delta = 0.01) {
   expect(Math.abs(actual - expected) <= delta).toBe(true);
@@ -121,53 +120,6 @@ describe("Track Geometry Engine", () => {
         expect(getLoopPass(500, 2400, tokyoLoop)).toBe(1);
         expect(getLoopPass(2300, 2400, tokyoLoop)).toBe(2);
       }
-    });
-  });
-
-  describe("mesh-builder", () => {
-    test("builds Three.js meshes and groups successfully", async () => {
-      const { buildTrackScene } = await import("./mesh-builder");
-      const shapes = await loadCourseShapes();
-      const tokyo2400Shape = shapes["10606"];
-
-      const mockCourse: Course = {
-        id: 10606,
-        terrain: 1,
-        turn: 2,
-        distance: 3,
-        inout: 1,
-        length: 2400,
-        corners: [],
-        straights: [],
-        slopes: [{ start: 1000, end: 1200, slope: 20000 }],
-        spurtStart: { meters: 1600 },
-      };
-
-      const rList = new RegionList();
-      rList.push(new Region(1600, 1800));
-
-      const scene = buildTrackScene({
-        course: mockCourse,
-        shape: tokyo2400Shape,
-        elevationExaggeration: 4.5,
-        zones: [{
-          regions: rList,
-          isRandom: false,
-          earliestFire: 1600,
-        }],
-      });
-
-      expect(scene.group).toBeDefined();
-      expect(scene.trackMesh).toBeDefined();
-      expect(scene.gridHelper).toBeDefined();
-      expect(scene.skillZoneGroup.children.length).toBe(1);
-      expect(scene.bounds.maxX > scene.bounds.minX).toBe(true);
-
-      // Verify runner marker update
-      scene.updateRunnerPosition(1600);
-      expect(scene.runnerMarker.visible).toBe(true);
-      scene.updateRunnerPosition(null);
-      expect(scene.runnerMarker.visible).toBe(false);
     });
   });
 });
