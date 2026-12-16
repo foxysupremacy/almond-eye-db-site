@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components/ToggleButtonGroup";
-import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 import { CheckIcon, ChevronDownIcon } from "@/app/common/ui/primitives/icons";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
-import { renderCourse } from "@/features/visualizer/rendering";
+import { CourseDiagram2D } from "@/features/visualizer/components/course-diagram-2d";
 import { evaluateDemoSkill } from "../demo-model";
 import type { LandingDemoData } from "../types";
 
@@ -44,8 +43,6 @@ export function SkillZoneDemo({ data }: { data: LandingDemoData | null }) {
 function InteractiveDemo({ data }: { data: LandingDemoData }) {
   const isMobile = useSyncExternalStore(subscribeToLayout, getMobileLayout, getServerLayout);
   const [selectedId, setSelectedId] = useState(data.skills[0].id);
-  const [renderStatus, setRenderStatus] = useState<"loading" | "ready" | "error">("loading");
-  const hostRef = useRef<HTMLDivElement>(null);
   const summaryId = useId();
   const selected = data.skills.find((skill) => skill.id === selectedId) ?? data.skills[0];
   const result = useMemo(() => {
@@ -55,27 +52,6 @@ function InteractiveDemo({ data }: { data: LandingDemoData }) {
       return null;
     }
   }, [data.course, selected]);
-
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    if (!result) {
-      host.replaceChildren();
-      setRenderStatus("error");
-      return;
-    }
-    try {
-      const svg = renderCourse(host, data.course, { zones: result.zones, showSpeedLane: false });
-      svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", `${selected.nameEn} activation zones on Tokyo Turf 2000m`);
-      svg.setAttribute("aria-describedby", summaryId);
-      setRenderStatus("ready");
-    } catch {
-      host.replaceChildren();
-      setRenderStatus("error");
-    }
-    return () => host.replaceChildren();
-  }, [data.course, result, selected.nameEn, summaryId]);
 
   return (
     <div className="mt-9 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-5 shadow-[var(--card-shadow)] sm:p-6">
@@ -128,27 +104,25 @@ function InteractiveDemo({ data }: { data: LandingDemoData }) {
         ))}
       </ToggleButtonGroup>
 
-      <div
-        className="relative mt-6 border-y border-[var(--divider)] py-4"
-        aria-busy={renderStatus === "loading"}
-      >
-        <div
-          className="overflow-x-auto py-1.5"
-          tabIndex={0}
-          role="region"
-          aria-label="Race timeline, scroll horizontally to explore the full course"
-        >
-          <div ref={hostRef} className="aspect-[972/256] w-full min-w-[960px]" />
-        </div>
-        <LoadingAnimation
-          active={renderStatus === "loading"}
-          variant="overlay"
-          size="md"
-          label="Preparing the race timeline..."
-        />
-        {renderStatus === "error" && (
+      <div className="relative mt-6 border-y border-[var(--divider)] py-4">
+        {result ? (
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Race timeline, scroll horizontally to explore the full course"
+          >
+            <CourseDiagram2D
+              course={data.course}
+              zones={result.zones}
+              skill={selected}
+              compact
+              ariaLabel={`${selected.nameEn} activation zones on Tokyo Turf 2000m`}
+              ariaDescribedBy={summaryId}
+            />
+          </div>
+        ) : (
           <p
-            className="absolute inset-0 flex items-center justify-center bg-[var(--bg-panel)] p-6 text-center text-sm text-[var(--ink-2)]"
+            className="flex min-h-[168px] items-center justify-center rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--bg-subtle)]/50 p-6 text-center text-sm text-[var(--ink-2)]"
             role="status"
           >
             This skill&apos;s timeline is unavailable. Try another skill or open the full visualizer.

@@ -181,13 +181,25 @@
   --st-gut: #7C748F;
   --st-wit: #449C97;
 
-  /* Track Telemetry */
+  /* Track Telemetry & In-Game 2D Course Diagram */
   --track-bed: #EAE0D0;
-  --phase-0: #D89A2B;
-  --phase-1: #4CA62E;
-  --phase-2: #449C97;
-  --phase-3: #E85D8B;
+  --phase-0: #2E90EB;
+  --phase-1: #28B86A;
+  --phase-2: #F08A24;
+  --phase-3: #E85686;
   --track-hover-line: #0284c7;
+  --course-sky: #ECE7DD;
+  --course-phase-0: #2E90EB;
+  --course-phase-1: #28B86A;
+  --course-phase-2: #F08A24;
+  --course-phase-3: #E85686;
+  --course-uphill: #DC4C4C;
+  --course-downhill: #2F7CE0;
+  --course-straight: #7EC82F;
+  --course-corner: #2EA865;
+  --course-gap: #A9D46D;
+  --course-meter-bg: #FFFFFF;
+  --course-divider: #FFFFFF;
 
   /* Compat Aliases */
   --bg-app: var(--bg-canvas);
@@ -277,13 +289,25 @@
   --st-gut: #9D95B0;
   --st-wit: #57B4AE;
 
-  /* Track Telemetry */
+  /* Track Telemetry & In-Game 2D Course Diagram */
   --track-bed: #352C39;
-  --phase-0: #E5AA3E;
-  --phase-1: #5BB83B;
-  --phase-2: #57B4AE;
-  --phase-3: #F06D99;
+  --phase-0: #3B9BF0;
+  --phase-1: #34C77B;
+  --phase-2: #F59B3D;
+  --phase-3: #F06A96;
   --track-hover-line: #38bdf8;
+  --course-sky: #211B26;
+  --course-phase-0: #2E84D6;
+  --course-phase-1: #26A463;
+  --course-phase-2: #DE7E20;
+  --course-phase-3: #D84D7B;
+  --course-uphill: #EB5E5E;
+  --course-downhill: #4A94F0;
+  --course-straight: #5B9F24;
+  --course-corner: #258A52;
+  --course-gap: #466934;
+  --course-meter-bg: #241E28;
+  --course-divider: #171319;
 
   --bg-app: var(--bg-canvas);
   --text-primary: var(--ink-1);
@@ -465,97 +489,4 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ink-3);
-}
-
-/* The SVG track keeps its fixed 980px pixel size; scale it down to fit the
-   wrapper (max-width:100%) so the map never needs to scroll. Label clarity is
-   handled by overflow:visible on the band viewports, not by raw size. */
-.racetrackView {
-  max-width: 100%;
-  overflow: visible;
-  touch-action: pan-y;
-}
-
-/* Mobile: cap the track to 128px tall. The SVG keeps its 972×256 viewBox, so the
-   content letterboxes inside the shorter viewport (hover math uses the inner
-   rect's live bounding box and is unaffected by the CSS resize). */
-@media (max-width: 767px) {
-  .racetrackView {
-    height: 128px;
-  }
-}
-
-/* SVG race track text outline styling:
-   Crisp white border around black/dark text across both light and dark modes */
-.racetrackView text {
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 2px;
-  stroke-linejoin: round;
-}
-
-.racetrackView .mouseoverText {
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 2.5px;
-  stroke-linejoin: round;
-  font-weight: 600;
-}
-
-.dark .racetrackView text,
-.dark .racetrackView .mouseoverText {
-  stroke: #ffffff;
-}
-
-/* Band labels (straight/corner/phase/slope) sit inside a nested <svg> viewport
-   whose default overflow is hidden, so narrow bands clip the text.
-   Let the label draw past the band edge instead; keep labels short so overlap
-   stays minimal. */
-.racetrackView .straight,
-.racetrackView .corner,
-.racetrackView .phase,
-.racetrackView .slope,
-.racetrackView .hillArea {
-  overflow: visible;
-}
-
-.sectionText {
-  dominant-baseline: central;
-  font-size: 12px;
-  font-weight: 600;
-  fill: #000000;
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 2.5px;
-  stroke-linejoin: round;
-  text-anchor: middle;
-}
-
-.dark .sectionText {
-  fill: #000000;
-  stroke: #ffffff;
-}
-
-.distanceMarker {
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 2px;
-  stroke-linejoin: round;
-  font-weight: 600;
-}
-
-.dark .distanceMarker {
-  stroke: #ffffff;
-}
-
-.rulerText {
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 2px;
-  stroke-linejoin: round;
-  font-weight: 600;
-}
-
-.dark .rulerText {
-  stroke: #ffffff;
 }

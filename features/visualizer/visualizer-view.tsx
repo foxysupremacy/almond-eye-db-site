@@ -286,7 +286,7 @@ export default function TrackView() {
           <TrackCanvas
             course={course}
             zones={zones}
-            selectedSkillId={selectedSkillId?.toString() ?? null}
+            selectedSkill={selectedSkill}
             evaluation={evaluation}
             venueCaption={venueCaption}
           />

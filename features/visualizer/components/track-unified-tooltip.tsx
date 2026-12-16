@@ -4,6 +4,7 @@ import type { Course } from "@/lib/skill-engine/types";
 import type { SkillZoneResult } from "@/lib/skill-engine/zones";
 import type { RaceImpactResult } from "@/lib/race-impact/types";
 import { getPhaseAtMeter, meterToBaselineTime } from "@/lib/race-impact/trace";
+import { getCoursePositionInfo } from "@/features/visualizer/rendering/course-diagram-model";
 
 interface TrackUnifiedTooltipProps {
   course: Course | null;
@@ -14,7 +15,7 @@ interface TrackUnifiedTooltipProps {
   coords: { x: number; y: number } | null;
 }
 
-const PHASE_NAMES = ["Opening leg", "Middle leg", "Final leg", "Last spurt"];
+const PHASE_NAMES = ["Opening Leg", "Middle Leg", "Late Leg", "Last Spurt"];
 
 export function TrackUnifiedTooltip({
   course,
@@ -31,6 +32,7 @@ export function TrackUnifiedTooltip({
   const phaseIndex = getPhaseAtMeter(hoverMeter, courseLength, spurt);
   const phaseName = PHASE_NAMES[phaseIndex] ?? "Race";
   const section = Math.min(24, Math.max(1, Math.floor((hoverMeter / courseLength) * 24) + 1));
+  const posInfo = getCoursePositionInfo(course, hoverMeter);
 
   // Trace lookup
   const trace = impact?.trace;
@@ -107,6 +109,29 @@ export function TrackUnifiedTooltip({
           <div className="font-mono text-[11px] tabular-nums text-[var(--ink-2)]">
             Section {section}/24 {baselineTime != null && `· t = ${baselineTime.toFixed(1)}s`}
           </div>
+          {(posInfo.segmentLabel || posInfo.slopeLabel) && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+              {posInfo.segmentLabel && (
+                <span className="rounded-md bg-[var(--turf-soft)] px-1.5 py-0.5 text-[var(--turf-ink)]">
+                  {posInfo.segmentLabel}
+                </span>
+              )}
+              {posInfo.slopeLabel && (
+                <span
+                  className="rounded-md px-1.5 py-0.5 text-white"
+                  style={{
+                    backgroundColor:
+                      posInfo.slopeDirection === "up"
+                        ? "var(--course-uphill)"
+                        : "var(--course-downhill)",
+                  }}
+                >
+                  {posInfo.slopeDirection === "up" ? "↗ " : "↘ "}
+                  {posInfo.slopeLabel}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
