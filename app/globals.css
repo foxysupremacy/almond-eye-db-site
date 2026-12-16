@@ -4,12 +4,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Non-linear motion curves (web-animation-design skill):
+  /* Non-linear motion curves (web-animation-design skill + v2 Graphite system):
      out-expo for enter/exit, out-quart for micro-interactions,
-     in-out-cubic for on-screen movement. */
+     in-out-cubic for on-screen movement, ease-graphite for shell/panel transitions. */
+  --ease-graphite: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --spacing-grid: 4px;
   --animate-ancestor-highlight: ancestor-highlight 250ms var(--ease-in-out-cubic) 2;
 
   @keyframes ancestor-highlight {
@@ -91,34 +93,35 @@
 
 :root {
   color-scheme: light;
-  --bg-app: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --bg-app: #f3f3f4;
+  --graphite-surface: #fafafa;
+  --graphite-elevated: #ffffff;
+  --graphite-active: #f0f0f2;
+  --graphite-hairline: rgba(15, 15, 16, 0.08);
+  --text-primary: #111113;
   --track-hover-line: #0284c7;
   background: var(--bg-app);
   color: var(--text-primary);
   font-family:
-    "Outfit", "Satoshi", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    "Outfit", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 .dark {
   color-scheme: dark;
-  --bg-app: #09090b;
-  --bg-surface: #121215;
-  --bg-surface-elevated: #18181b;
-  --border-subtle: #27272a;
-  --border-strong: #3f3f46;
+  --bg-app: #0f0f10;
+  --graphite-surface: #141415;
+  --graphite-elevated: #19191b;
+  --graphite-active: #232325;
+  --graphite-hairline: rgba(255, 255, 255, 0.08);
   --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
   --track-hover-line: #38bdf8;
   background: var(--bg-app);
   color: var(--text-primary);
+}
+
+/* Enforce 11px minimum legible floor for Japanese subtitles. */
+[lang="ja"] {
+  font-size: max(11px, 1em);
 }
 
 body {
@@ -276,12 +279,12 @@ a {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d8;
   border-radius: 9999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: #2e2e32;
 }
 
 /* The SVG track keeps its fixed 980px pixel size; scale it down to fit the

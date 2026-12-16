@@ -17,8 +17,8 @@ import {
   charactersById as characterMap,
   charactersByCharId as characterByCharIdMap,
   characterVariantsByCharId as variantsByCharIdMap,
-} from "../data/registry";
-import { getCharacterImageUrl } from "../api";
+  getCharacterImageUrl,
+} from "../data/store-state";
 import type { KyumaruVeteranItem } from "../veterans/types";
 import type { Course } from "../skill-engine/types";
 import { distanceCategoryForLength } from "../skill-engine/distance-category";

@@ -19,7 +19,7 @@ import {
   FormattedEffectBadges,
   CalculationBreakdownPanel,
 } from "@/app/common/ui/skills/details/highlighted-numbers";
-import { AlertTriangleIcon, StarRating } from "@/app/common/ui/primitives/icons";
+import { AlertTriangleIcon, BanIcon, StarRating } from "@/app/common/ui/primitives/icons";
 import { SkillSourceBadges } from "@/app/common/ui/skills/provenance/skill-source-badges";
 import { Badge } from "@/app/common/ui/primitives/badge";
 import { StatusRankIcon } from "@/app/common/ui/primitives/status-icons";
@@ -95,7 +95,7 @@ export function SkillDetailPanel({
           onClose();
         }
       } : undefined}
-      className={`order-1 min-w-0 ${embedded ? "" : "rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl"} ${compact ? "text-xs" : "text-sm"} text-left scroll-mt-20 sm:scroll-mt-24 divide-y divide-zinc-200/80 dark:divide-zinc-800 overflow-hidden md:order-2`}
+      className={`order-1 min-w-0 ${embedded ? "" : "rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#19191b] shadow-xl"} ${compact ? "text-xs" : "text-sm"} text-left scroll-mt-20 sm:scroll-mt-24 divide-y divide-zinc-200/80 dark:divide-white/8 overflow-hidden md:order-2`}
     >
       {skillLoading ? (
         <div className="p-4 sm:p-5">
@@ -119,7 +119,7 @@ export function SkillDetailPanel({
                         {skillDetail.nameEn || skillDetail.nameJp}
                       </span>
                       {skillDetail.nameJp && (
-                        <span className={`${compact ? "text-xs" : "text-xs"} leading-tight mt-0.5 truncate ${isBanned ? "line-through text-zinc-400 dark:text-zinc-600" : "text-zinc-400 dark:text-zinc-500"}`}>
+                        <span lang="ja" className={`${compact ? "text-xs" : "text-xs"} leading-tight mt-0.5 truncate ${isBanned ? "line-through text-zinc-400 dark:text-zinc-600" : "text-zinc-400 dark:text-zinc-500"}`}>
                           {skillDetail.nameJp}
                         </span>
                       )}
@@ -136,7 +136,7 @@ export function SkillDetailPanel({
 
             {isBanned && (
               <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 p-2.5 text-xs text-rose-900 dark:text-rose-200 shadow-2xs">
-                <span className="text-base flex-none">🚫</span>
+                <BanIcon className="h-4 w-4 flex-none text-rose-600 dark:text-rose-400" />
                 <div>
                   <p className="font-bold">Banned in Special Rule (No Debuffs)</p>
                   <p className="text-[11px] text-rose-700 dark:text-rose-300">
@@ -163,7 +163,7 @@ export function SkillDetailPanel({
                       {evolvedFrom.nameEn}
                     </span>
                     {evolvedFrom.nameJp && (
-                      <span className="truncate text-[10px] text-zinc-400 dark:text-zinc-500">
+                      <span lang="ja" className="truncate text-[11px] text-zinc-400 dark:text-zinc-500">
                         {evolvedFrom.nameJp}
                       </span>
                     )}

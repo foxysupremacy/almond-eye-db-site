@@ -1,15 +1,19 @@
-import { charactersByCharId, charactersById } from "@/lib/data/registry";
-import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
+import type { SkillDetail } from "@/lib/data/types";
 import type { Course } from "@/lib/skill-engine/types";
-import { getParentInheritedUnique, hasMinimumParentSkillEffect } from "@/lib/parenting/unique-effect-filter";
-import { evaluateUniqueSkill } from "@/lib/parenting/skill-evaluator";
+import {
+  evaluateUniqueSkillFromSkill,
+  hasMinimumParentSkillEffect,
+} from "@/lib/parenting/unique-eval-pure";
 import type { LegacyUniqueEval } from "@/lib/parenting/types";
 
-interface EvaluationRequest {
+export interface EvaluationRequest {
   requestId?: number;
   cardIds: number[];
   course: Course | null;
   runningStyle: number | string | null;
+  uniqueSkillsById: Record<number, SkillDetail>;
+  cardUniqueSkillIds: Record<number, number>;
+  firstPlaceInsuranceSkillIds?: number[];
 }
 
 interface EvaluationResponse {
@@ -25,29 +29,40 @@ const workerScope = self as unknown as {
 };
 
 workerScope.onmessage = ({ data }) => {
-  const { requestId, ...params } = data;
+  const {
+    requestId,
+    cardIds,
+    course,
+    runningStyle,
+    uniqueSkillsById,
+    cardUniqueSkillIds,
+    firstPlaceInsuranceSkillIds,
+  } = data;
   try {
     const eligibleCardIds: number[] = [];
     const uniqueEvals: Array<[number, LegacyUniqueEval]> = [];
     const eligibilityBySkill = new Map<number, boolean>();
     const evaluationBySkill = new Map<number, LegacyUniqueEval>();
+    const insuranceSet = firstPlaceInsuranceSkillIds ? new Set(firstPlaceInsuranceSkillIds) : null;
 
-    for (const cardId of params.cardIds) {
-      const character = charactersById.get(cardId) ?? charactersByCharId.get(getCharaIdFromCardId(cardId));
-      const skill = getParentInheritedUnique(character?.uniqueSkillId);
+    for (const cardId of cardIds) {
+      const skillId = cardUniqueSkillIds[cardId];
+      const skill = skillId ? uniqueSkillsById[skillId] : undefined;
       if (!skill) continue;
 
       let eligible = eligibilityBySkill.get(skill.id);
       if (eligible === undefined) {
-        eligible = hasMinimumParentSkillEffect(skill, params.course, params.runningStyle);
+        eligible = hasMinimumParentSkillEffect(skill, course, runningStyle);
         eligibilityBySkill.set(skill.id, eligible);
       }
       if (eligible) eligibleCardIds.push(cardId);
 
-      if (!params.course) continue;
+      if (!course) continue;
       let evaluation = evaluationBySkill.get(skill.id);
       if (!evaluation) {
-        evaluation = evaluateUniqueSkill(skill.id, params.course, params.runningStyle);
+        evaluation = evaluateUniqueSkillFromSkill(skill, course, runningStyle, {
+          isFirstPlaceInsurance: insuranceSet ? insuranceSet.has(skill.id) : undefined,
+        });
         evaluationBySkill.set(skill.id, evaluation);
       }
       uniqueEvals.push([cardId, evaluation]);

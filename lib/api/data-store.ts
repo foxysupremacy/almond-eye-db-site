@@ -13,6 +13,7 @@ import {
   getCharacterImageUrl,
   getCharacterEvolutions,
   getCardSupportEffects,
+  loadCoreData,
   loadCharacterEvolutions,
   loadPvpRecommendations,
   loadRacetracks,
@@ -102,9 +103,13 @@ export async function initDataStore(): Promise<DataStore> {
   if (storePromise) return storePromise;
 
   const pendingStore = (async () => {
-    // Evolutions are a separate chunk fetched in parallel with the racetracks,
-    // so every synchronous getCharacterEvolutions() call after init sees data.
-    const [racetracks] = await Promise.all([loadRacetracks(), loadCharacterEvolutions()]);
+    // Hydrate versioned shards (core + parenting + evolutions + racetracks) in parallel
+    // so every synchronous registry/store accessor sees complete data after initDataStore().
+    const [, racetracks] = await Promise.all([
+      loadCoreData(),
+      loadRacetracks(),
+      loadCharacterEvolutions(),
+    ]);
 
     const cardsById = new Map<number, CardIndexEntry>(cards.map((c) => [c.id, c]));
     const charactersById = new Map<number, CharacterIndexEntry>(characters.map((c) => [c.id, c]));

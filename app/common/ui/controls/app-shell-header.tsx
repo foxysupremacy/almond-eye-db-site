@@ -4,7 +4,7 @@ import { Link as AriaLink } from "react-aria-components/Link";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { useActiveIndicator } from "@/app/common/hooks/use-active-indicator";
 import { BrandMark } from "@/app/common/ui/primitives/brand-mark";
-import { ChevronDownIcon, FilterIcon, MenuIcon } from "@/app/common/ui/primitives/icons";
+import { ChevronDownIcon, FilterIcon } from "@/app/common/ui/primitives/icons";
 import { appRouteHref, isRootAppRoute, TABS, type AppShellRoute, type RootAppRoute } from "@/app/tabs";
 
 export type { AppShellRoute, RootAppRoute } from "@/app/tabs";
@@ -33,7 +33,7 @@ export function AppShellHeader({
   // The active link carries aria-current="page"; one pill slides between links.
   const indicator = useActiveIndicator<HTMLElement>(activeRoute, '[aria-current="page"]');
   return (
-    <header className="sticky top-0 z-40 [view-transition-name:app-header] border-b border-zinc-200/80 bg-white/85 backdrop-blur-md transition-colors duration-200 dark:border-zinc-800/80 dark:bg-zinc-900/85">
+    <header className="sticky top-0 z-40 [view-transition-name:app-header] border-b border-[var(--border-hairline)] bg-[var(--graphite-surface)]/90 backdrop-blur-md transition-colors duration-200">
       <div className="flex h-14 items-center justify-between gap-3 px-4 lg:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <BrandMark />
@@ -83,7 +83,6 @@ export function AppShellHeader({
             <ChevronDownIcon className={`h-4 w-4 transition-transform duration-200 ease-in-out-cubic ${isControlsCollapsed ? "" : "rotate-180"}`} />
             <span className="hidden xl:inline">Controls</span>
           </AppButton>
-          <AppButton type="button" variant="quiet" size="sm" iconOnly aria-label="Menu" title="Menu"><MenuIcon /></AppButton>
         </div>
       </div>
     </header>

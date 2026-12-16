@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppSelect } from "@/app/common/ui/controls/app-select";
+import { BanIcon } from "@/app/common/ui/primitives/icons";
 import { G1_RACES, matchingG1Races } from "@/lib/deck/g1-races";
 
 // Unified Target Race Profile: Venue + Course + Running Style + Racers.
@@ -43,6 +44,23 @@ export function GlobalRaceControls() {
     applyPvpPreset,
   } = useDeckTrack();
   const [pickedG1, setPickedG1] = useState<number | null>(null);
+  const [racerDraft, setRacerDraft] = useState(String(racerCount));
+
+  useEffect(() => {
+    setRacerDraft(String(racerCount));
+  }, [racerCount]);
+
+  function commitRacerCount(raw: string) {
+    const trimmed = raw.trim();
+    const parsed = Number(trimmed);
+    if (!trimmed || !Number.isFinite(parsed)) {
+      setRacerDraft(String(racerCount));
+      return;
+    }
+    const clamped = Math.min(18, Math.max(9, Math.round(parsed)));
+    setRacerCount(clamped);
+    setRacerDraft(String(clamped));
+  }
 
   const masterChallengeSelection = activePreset.trackInfo.masterChallengeSelection ?? null;
   function courseLabel(courseId: number): string {
@@ -221,7 +239,7 @@ export function GlobalRaceControls() {
                   className="inline-flex items-center gap-1 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50/90 dark:bg-rose-950/60 px-1.5 py-0.5 font-bold text-rose-800 dark:text-rose-300 shadow-2xs"
                   title="Special Rule: Debuff skills cannot be used and will not activate (debuff=false)"
                 >
-                  <span>🚫</span>
+                  <BanIcon className="h-3.5 w-3.5 shrink-0" />
                   <span>No Debuff</span>
                 </span>
               )}
@@ -283,15 +301,29 @@ export function GlobalRaceControls() {
              triggerLabel="Style" label="Running style" options={RUNNING_STYLE_OPTIONS.map(o => ({ value: String(o.value ?? ""), label: o.label }))} />
 
           {/* Racers Input */}
-          <label className="flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50/80 dark:bg-zinc-800/80 px-2 py-1.5 text-zinc-700 dark:text-zinc-300 shadow-2xs md:min-h-0">
+          <label className="flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/10 bg-[var(--graphite-elevated)] px-2 py-1.5 text-zinc-700 dark:text-zinc-300 shadow-2xs md:min-h-0">
             <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Racers:</span>
             <input
               type="number"
               min={9}
               max={18}
-              value={racerCount}
-              onChange={(e) => setRacerCount(Number(e.target.value))}
-              className="w-10 bg-transparent text-xs font-semibold text-zinc-800 dark:text-zinc-100 outline-none"
+              value={racerDraft}
+              onChange={(e) => {
+                const next = e.target.value;
+                setRacerDraft(next);
+                if (next.trim() === "") return;
+                const parsed = Number(next);
+                if (Number.isFinite(parsed) && parsed >= 9 && parsed <= 18) {
+                  setRacerCount(Math.round(parsed));
+                }
+              }}
+              onBlur={(e) => commitRacerCount(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  commitRacerCount((e.target as HTMLInputElement).value);
+                }
+              }}
+              className="w-10 bg-transparent text-xs font-semibold text-zinc-800 dark:text-zinc-100 outline-none tabular-nums"
             />
           </label>
         </div>

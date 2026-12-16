@@ -1,4 +1,4 @@
-import { scoreSkillValues, type RawSkillValue, type ScoreRequest } from "@/lib/parent-autopick";
+import { scoreSkillValues, type RawSkillValue, type ScoreRequest } from "@/lib/parent-autopick/values";
 
 export type AutoPickWorkerMessage =
   | { type: "progress"; key: string; done: number; total: number }

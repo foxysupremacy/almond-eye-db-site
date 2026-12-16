@@ -4,7 +4,7 @@
 // Used to score untrained "potential veteran" candidates and to surface
 // career/track fit in the parent picker. Zero-server, 100% client-side.
 
-import { careersByCharId as rawCareersData } from "../data/registry";
+import { careersByCharId as rawCareersData, getHydrationGeneration } from "../data/store-state";
 import type { Course } from "../skill-engine/types";
 
 export interface CareerG1Race {
@@ -22,16 +22,28 @@ export interface CareerG1Race {
   mustWin: boolean;
 }
 
-const careersByCharId = new Map<number, CareerG1Race[]>();
-for (const [charaIdStr, races] of Object.entries(
-  rawCareersData as Record<string, CareerG1Race[]>
-)) {
-  careersByCharId.set(Number(charaIdStr), races ?? []);
+let cachedCareersGeneration = -1;
+let careersByCharId = new Map<number, CareerG1Race[]>();
+
+function getCareersMap(): Map<number, CareerG1Race[]> {
+  const gen = getHydrationGeneration();
+  if (cachedCareersGeneration === gen && (careersByCharId.size > 0 || Object.keys(rawCareersData).length === 0)) {
+    return careersByCharId;
+  }
+  const next = new Map<number, CareerG1Race[]>();
+  for (const [charaIdStr, races] of Object.entries(
+    rawCareersData as Record<string, CareerG1Race[]>
+  )) {
+    next.set(Number(charaIdStr), races ?? []);
+  }
+  careersByCharId = next;
+  cachedCareersGeneration = gen;
+  return careersByCharId;
 }
 
 /** All career G1 objectives for a character (may be empty when no GameTora page data exists). */
 export function getCareerG1Races(charaId: number): CareerG1Race[] {
-  return careersByCharId.get(charaId) ?? [];
+  return getCareersMap().get(charaId) ?? [];
 }
 
 /** Distinct saddle ids for the character's career G1s (potential G1 win trophies). */

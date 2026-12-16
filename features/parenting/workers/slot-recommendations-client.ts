@@ -1,8 +1,21 @@
 import type { Course } from "@/lib/skill-engine/types";
 import type { RunningStyle } from "@/lib/deck/types";
 import type { KyumaruVeteranItem } from "@/lib/veterans/types";
-import type { SlotRecommendationOptions } from "@/lib/parenting/compatibility";
-import type { getSlotRecommendations } from "@/lib/parenting";
+import type { SlotRecommendationOptions, SlotRecommendations } from "@/lib/parenting/compatibility";
+import {
+  affinityData,
+  cardsById,
+  careersByCharId,
+  characters,
+  compactFactors,
+  g1Calendar,
+  skillsById,
+  skillsInherit,
+  successionFactors,
+  uniqueInheritMap,
+} from "@/lib/data/registry";
+import { getHydrationGeneration, type ParentingWorkerDataSlice } from "@/lib/data/store-state";
+import type { CardIndexEntry, SkillDetail } from "@/lib/data/types";
 
 export interface SlotRecommendationsParams {
   targetCharaId: number;
@@ -15,7 +28,7 @@ export interface SlotRecommendationsParams {
   supportCardIds: (number | null)[];
 }
 
-export type SlotRecommendationsResult = ReturnType<typeof getSlotRecommendations>;
+export type SlotRecommendationsResult = SlotRecommendations;
 
 export interface SlotRecommendationsQueryOptions {
   onResult: (res: SlotRecommendationsResult) => void;
@@ -23,6 +36,7 @@ export interface SlotRecommendationsQueryOptions {
 }
 
 let workerInstance: Worker | null = null;
+let hydratedGeneration = -1;
 let currentRequestId = 0;
 let pendingCallback: {
   requestId: number;
@@ -30,9 +44,45 @@ let pendingCallback: {
   onError: (error: string) => void;
 } | null = null;
 
+function buildParentingWorkerSlice(): ParentingWorkerDataSlice {
+  const inheritSkillIds = new Set<number>(skillsInherit.map((s) => s.id));
+  for (const id of Object.values(uniqueInheritMap)) inheritSkillIds.add(id);
+  for (const c of characters) {
+    if (c.uniqueSkillId) inheritSkillIds.add(c.uniqueSkillId);
+  }
+  const relevantSkills: SkillDetail[] = [];
+  for (const id of inheritSkillIds) {
+    const s = skillsById.get(id);
+    if (s) relevantSkills.push(s);
+  }
+
+  return {
+    characters,
+    affinityData,
+    careersByCharId,
+    uniqueInheritMap,
+    skills: relevantSkills,
+    successionFactors,
+    compactFactors,
+    g1Calendar,
+    cards: [],
+  };
+}
+
+function getEquippedCards(supportCardIds: (number | null)[]): CardIndexEntry[] {
+  const out: CardIndexEntry[] = [];
+  for (const id of supportCardIds) {
+    if (!id) continue;
+    const card = cardsById.get(id);
+    if (card) out.push(card);
+  }
+  return out;
+}
+
 function getOrCreateWorker(): Worker | null {
   if (typeof window === "undefined" || typeof Worker === "undefined") return null;
   if (!workerInstance) {
+    hydratedGeneration = -1;
     workerInstance = new Worker(
       new URL("./slot-recommendations.worker.ts", import.meta.url),
       { type: "module" },
@@ -60,7 +110,13 @@ function getOrCreateWorker(): Worker | null {
       }
       workerInstance?.terminate();
       workerInstance = null;
+      hydratedGeneration = -1;
     };
+  }
+  const currentGen = getHydrationGeneration();
+  if (hydratedGeneration !== currentGen) {
+    workerInstance.postMessage({ type: "hydrate", slice: buildParentingWorkerSlice() });
+    hydratedGeneration = currentGen;
   }
   return workerInstance;
 }
@@ -80,7 +136,12 @@ export function querySlotRecommendations(
     onResult: options.onResult,
     onError: options.onError,
   };
-  worker.postMessage({ requestId, ...params });
+  worker.postMessage({
+    type: "query",
+    requestId,
+    ...params,
+    equippedCards: getEquippedCards(params.supportCardIds),
+  });
   return () => {
     if (pendingCallback?.requestId === requestId) {
       pendingCallback = null;

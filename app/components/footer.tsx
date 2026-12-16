@@ -35,7 +35,7 @@ export default function Footer() {
     return () => clearInterval(timer);
   }, []);
   return (
-    <footer className="mt-auto border-t border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/60 backdrop-blur-xs transition-colors">
+    <footer className="mt-auto border-t border-[var(--border-hairline)] bg-[var(--graphite-surface)]/80 backdrop-blur-xs transition-colors">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand and Description */}
@@ -70,7 +70,7 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-xs text-zinc-500 dark:text-zinc-400">
               <li>
                 <a
-                  href="#main"
+                  href="/#main"
                   className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                 >
                   Main Deck Builder
@@ -78,15 +78,15 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="#parent"
+                  href="/#parenting"
                   className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                 >
-                  Parent Deck Farm
+                  Parenting Hub
                 </a>
               </li>
               <li>
                 <a
-                  href="#visualizer"
+                  href="/#visualizer"
                   className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                 >
                   Race Track Visualizer
@@ -94,13 +94,10 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="/tournament_swiss_schedule.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors inline-flex items-center gap-1"
+                  href="/#rankings"
+                  className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                 >
-                  <span>PvP Schedule</span>
-                  <span className="text-[10px] text-zinc-400">↗</span>
+                  Character Rankings
                 </a>
               </li>
             </ul>
@@ -114,7 +111,7 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-xs text-zinc-500 dark:text-zinc-400">
               <li>
                 <a
-                  href="https://github.com"
+                  href="https://github.com/foxysupremacy/almond-eye-db-site"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors inline-flex items-center gap-1"
@@ -136,7 +133,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="https://github.com/issues"
+                  href="https://github.com/foxysupremacy/almond-eye-db-site/issues"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors inline-flex items-center gap-1"

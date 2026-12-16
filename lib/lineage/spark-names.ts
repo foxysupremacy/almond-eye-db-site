@@ -2,17 +2,20 @@
 // client's official English names, while the rest of the site shows the
 // JP-server translations from skills.json. Align skill sparks with the site.
 
-import { skillsById } from "../data/registry";
+import { getHydrationGeneration, skillsById } from "../data/store-state";
 import type { DecodedFactor } from "./factor-decoder";
 import { getCanonicalFactorName } from "./affinity-engine";
 
+let cachedGeneration = -1;
 let skillByJpName: Map<string, string> | null = null;
 function englishSkillNameForJp(nameJp: string): string | null {
-  if (!skillByJpName) {
+  const gen = getHydrationGeneration();
+  if (!skillByJpName || cachedGeneration !== gen) {
     skillByJpName = new Map();
     for (const skill of skillsById.values()) {
       if (skill.nameJp && skill.nameEn && !skillByJpName.has(skill.nameJp)) skillByJpName.set(skill.nameJp, skill.nameEn);
     }
+    cachedGeneration = gen;
   }
   return skillByJpName.get(nameJp) ?? null;
 }

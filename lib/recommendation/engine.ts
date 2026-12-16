@@ -3,7 +3,7 @@
 // that the Main Deck does NOT have, with priority boost for skills that
 // activate on the selected course geometry.
 
-import { cardMetaMap, skillMetaMap, skillIconById, skillsById, uniqueInheritMap } from "../data/registry";
+import { cardMetaMap, getHydrationGeneration, skillMetaMap, skillIconById, skillsById, uniqueInheritMap } from "../data/store-state";
 import type { Course, RaceParameters } from "../skill-engine/types";
 import type { RunningStyle } from "../deck/types";
 import { horseForStrategy } from "../skill-engine/zones";
@@ -19,7 +19,7 @@ import { matchSkillFilter } from "./skill-filter";
 
 // Dataset types (SkillMeta/CardMeta) and lookup maps live in lib/data —
 // re-exported here for existing consumers/tests (they mutate these maps as fixtures).
-export { cardMetaMap, skillMetaMap } from "../data/registry";
+export { cardMetaMap, skillMetaMap } from "../data/store-state";
 import type { SkillMeta, CardMeta, EventSkillMetadata } from "../data/types";
 export type { SkillMeta, CardMeta };
 
@@ -62,9 +62,11 @@ export interface CardRecommendation {
 }
 
 // Reverse map: inherit unique skill id -> base unique skill id
+let cachedInheritGeneration = -1;
 let inheritToUniqueMap: Map<number, number> | null = null;
 function getParentUniqueId(inheritId: number): number | undefined {
-  if (!inheritToUniqueMap) {
+  const gen = getHydrationGeneration();
+  if (!inheritToUniqueMap || cachedInheritGeneration !== gen) {
     inheritToUniqueMap = new Map();
     for (const [uStr, iId] of Object.entries(uniqueInheritMap)) {
       inheritToUniqueMap.set(iId as number, Number(uStr));
@@ -72,6 +74,7 @@ function getParentUniqueId(inheritId: number): number | undefined {
     for (const [evolStr, uId] of Object.entries(EVOL_TO_UNIQUE_MAP)) {
       inheritToUniqueMap.set(Number(evolStr), Number(uId));
     }
+    cachedInheritGeneration = gen;
   }
   return inheritToUniqueMap.get(inheritId);
 }

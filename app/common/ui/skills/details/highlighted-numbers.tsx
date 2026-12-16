@@ -85,7 +85,7 @@ export function HighlightText({
     parts.push(
       <span
         key={matchStart}
-        className={`inline-block font-mono text-[11px] px-1 py-0.2 mx-0.5 rounded ${badgeClass}`}
+        className={`inline-block font-mono text-[11px] px-1 py-0.5 mx-0.5 rounded ${badgeClass}`}
       >
         {matchedStr}
       </span>

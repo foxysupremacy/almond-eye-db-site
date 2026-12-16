@@ -24,6 +24,7 @@ export interface SkillItemProps {
   interactive?: boolean;
   isParentMode?: boolean;
   showExternalIcon?: boolean;
+  description?: string | null;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   children?: React.ReactNode;
@@ -31,6 +32,7 @@ export interface SkillItemProps {
   titleClassName?: string;
   subtitleClassName?: string;
   onClick?: () => void;
+  onInspectEffect?: () => void;
 }
 
 const SIZE_CONFIGS: Record<
@@ -46,16 +48,16 @@ const SIZE_CONFIGS: Record<
   xs: {
     iconClass: "h-3.5 w-3.5 sm:h-4 sm:w-4",
     gapClass: "gap-1.5",
-    titleClass: "text-[10px] font-semibold leading-tight",
-    subtitleClass: "text-[8px] leading-tight mt-0.5",
-    externalIconClass: "text-[8px]",
+    titleClass: "text-[11px] font-semibold leading-tight",
+    subtitleClass: "text-[11px] leading-tight mt-0.5",
+    externalIconClass: "text-[10px]",
   },
   sm: {
     iconClass: "h-5 w-5 sm:h-6 sm:w-6",
     gapClass: "gap-2",
     titleClass: "text-xs font-semibold leading-tight",
-    subtitleClass: "text-[10px] sm:text-[11px] leading-tight mt-0.5",
-    externalIconClass: "text-[9px]",
+    subtitleClass: "text-[11px] leading-tight mt-0.5",
+    externalIconClass: "text-[10px]",
   },
   md: {
     iconClass: "h-6 w-6 sm:h-7 sm:w-7",
@@ -80,6 +82,7 @@ export function SkillItem({
   interactive,
   isParentMode = false,
   showExternalIcon,
+  description,
   leading,
   trailing,
   children,
@@ -87,6 +90,7 @@ export function SkillItem({
   titleClassName = "",
   subtitleClassName = "",
   onClick,
+  onInspectEffect,
 }: SkillItemProps) {
   const config = SIZE_CONFIGS[size];
   const numId = skill.id !== undefined && skill.id !== null ? Number(skill.id) : null;
@@ -138,7 +142,7 @@ export function SkillItem({
         </div>
 
         {skill.nameJp && (
-          <p className={`${config.subtitleClass} ${subtitleColor} truncate ${subtitleClassName}`}>
+          <p lang="ja" className={`${config.subtitleClass} ${subtitleColor} truncate ${subtitleClassName}`}>
             {skill.nameJp}
           </p>
         )}
@@ -174,15 +178,46 @@ export function SkillItem({
     coreContent
   );
 
-  if (!trailing && !children) {
+  const descriptionLine = description ?? skill.descEn;
+  const hasChildrenOrDesc = Boolean(children || (description !== undefined && descriptionLine));
+  const resolvedTrailing = trailing || onInspectEffect ? (
+    <div className="flex items-center gap-1.5">
+      {trailing}
+      {onInspectEffect && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspectEffect();
+          }}
+          aria-label={`Open physics trace for ${skill.nameEn || skill.nameJp}`}
+          title="Physics Trace & Effect Details"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-zinc-400 transition-colors hover:border-zinc-200 hover:bg-zinc-100 hover:text-emerald-600 dark:text-zinc-500 dark:hover:border-white/10 dark:hover:bg-[#232325] dark:hover:text-emerald-400 cursor-pointer"
+        >
+          <span aria-hidden="true" className="text-xs leading-none">↗</span>
+        </button>
+      )}
+    </div>
+  ) : null;
+
+  if (!resolvedTrailing && !hasChildrenOrDesc) {
     return <div className={`min-w-0 ${className}`}>{interactiveTrigger}</div>;
   }
 
   return (
     <div className={`skill-item-layout ${className}`}>
       <div className="skill-item-content">{interactiveTrigger}</div>
-      {trailing && <div className="skill-item-trailing">{trailing}</div>}
-      {children && <div className="skill-item-children">{children}</div>}
+      {resolvedTrailing && <div className="skill-item-trailing">{resolvedTrailing}</div>}
+      {hasChildrenOrDesc && (
+        <div className="skill-item-children">
+          {description !== undefined && descriptionLine && (
+            <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-zinc-700 dark:text-zinc-300">
+              {descriptionLine}
+            </p>
+          )}
+          {children}
+        </div>
+      )}
     </div>
   );
 }

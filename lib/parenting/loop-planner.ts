@@ -1,7 +1,7 @@
 import { evaluateParentingMinmax, compareMinmax, type MinmaxScore, type ParentingMinmaxAssessment } from "./minmax";
 import type { CharacterIndexEntry } from "../data/types";
 import type { CareerG1Race } from "./career-engine";
-import { characters, careersByCharId, successionFactors, uniqueInheritMap } from "../data/registry";
+import { characters, careersByCharId, successionFactors, uniqueInheritMap } from "../data/store-state";
 import type { KyumaruVeteranItem } from "../veterans/types";
 import { decodeFactor, pinkFactorAptitude } from "../lineage/factor-decoder";
 import { calculateLineageAffinity, getCharaIdFromCardId } from "../lineage/affinity-engine";

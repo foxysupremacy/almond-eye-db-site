@@ -215,7 +215,7 @@ export default function DuplicateSkillBadge({
                     {c.cardName}
                   </span>
                   {isCurrent && (
-                    <span className="text-[9px] font-bold text-zinc-600 dark:text-zinc-300 bg-zinc-200/80 dark:bg-zinc-700/80 px-1 py-0.2 rounded shrink-0">
+                    <span className="text-[9px] font-bold text-zinc-600 dark:text-zinc-300 bg-zinc-200/80 dark:bg-zinc-700/80 px-1 py-0.5 rounded shrink-0">
                       This Card
                     </span>
                   )}
@@ -239,7 +239,7 @@ export default function DuplicateSkillBadge({
                 )}
                 {c.source && (
                   <span
-                    className={`text-[9px] font-bold uppercase tracking-wider px-1 py-0.2 rounded border ${
+                    className={`text-[9px] font-bold uppercase tracking-wider px-1 py-0.5 rounded border ${
                       c.source === "event"
                         ? "bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border-violet-200/80 dark:border-violet-800/80"
                         : c.source === "hint"

@@ -1,13 +1,12 @@
 import type { Course } from "../skill-engine/types";
 import { distanceCategoryForLength } from "../skill-engine/distance-category";
-import type { CharacterIndexEntry } from "../api";
-import { characters, successionFactors } from "../data/registry";
+import {
+  charactersByCharId as characterByCharIdMap,
+  charactersById as characterMap,
+  successionFactors,
+} from "../data/store-state";
 import { getCharaIdFromCardId } from "../lineage/affinity-engine";
 import type { AptitudePatchInfo } from "./types";
-
-const charactersList = characters;
-const characterMap = new Map<number, CharacterIndexEntry>(charactersList.map((c) => [c.id, c]));
-const characterByCharIdMap = new Map<number, CharacterIndexEntry>(charactersList.map((c) => [c.charId, c]));
 
 export const APTITUDE_RANK_VALUE: Record<string, number> = {
   G: 1,

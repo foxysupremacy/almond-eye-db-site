@@ -1,5 +1,10 @@
 import type { Course } from "@/lib/skill-engine/types";
+import type { SkillDetail } from "@/lib/data/types";
+import { charactersByCharId, charactersById } from "@/lib/data/registry";
+import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
+import { isFirstPlaceInsuranceUnique } from "@/lib/parenting/skill-evaluator";
 import type { LegacyUniqueEval } from "@/lib/parenting/types";
+import { getParentInheritedUnique } from "@/lib/parenting/unique-effect-filter";
 
 export interface VeteranEvaluationParams {
   cardIds: number[];
@@ -24,6 +29,31 @@ let pendingCallback: {
   onResult: (res: VeteranEvaluationResult) => void;
   onError: (error: string) => void;
 } | null = null;
+
+function buildVeteranEvaluationSlice(cardIds: number[]) {
+  const uniqueSkillsById: Record<number, SkillDetail> = {};
+  const cardUniqueSkillIds: Record<number, number> = {};
+  const firstPlaceInsuranceSkillIds: number[] = [];
+  const seenInsurance = new Set<number>();
+
+  for (const cardId of cardIds) {
+    const character =
+      charactersById.get(cardId) ?? charactersByCharId.get(getCharaIdFromCardId(cardId));
+    const skill = getParentInheritedUnique(character?.uniqueSkillId);
+    if (!skill) continue;
+
+    cardUniqueSkillIds[cardId] = skill.id;
+    if (!uniqueSkillsById[skill.id]) {
+      uniqueSkillsById[skill.id] = skill;
+      if (!seenInsurance.has(skill.id) && isFirstPlaceInsuranceUnique(skill.id)) {
+        seenInsurance.add(skill.id);
+        firstPlaceInsuranceSkillIds.push(skill.id);
+      }
+    }
+  }
+
+  return { uniqueSkillsById, cardUniqueSkillIds, firstPlaceInsuranceSkillIds };
+}
 
 function getOrCreateWorker(): Worker | null {
   if (typeof window === "undefined" || typeof Worker === "undefined") return null;
@@ -76,7 +106,8 @@ export function queryVeteranEvaluation(
     onResult: options.onResult,
     onError: options.onError,
   };
-  worker.postMessage({ requestId, ...params });
+  const slice = buildVeteranEvaluationSlice(params.cardIds);
+  worker.postMessage({ requestId, ...params, ...slice });
   return () => {
     if (pendingCallback?.requestId === requestId) {
       pendingCallback = null;

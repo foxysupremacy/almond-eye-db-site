@@ -15,9 +15,9 @@ export const RARITY_STYLES: Record<"white" | "gold" | "unique" | "evolved", Rari
     key: "white",
     label: "White",
     badgeLabel: "White",
-    badgeClass: "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700",
-    borderClass: "border-zinc-200/90 dark:border-zinc-800",
-    bgClass: "bg-white dark:bg-zinc-900",
+    badgeClass: "bg-zinc-100 dark:bg-[#232325] text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-white/10",
+    borderClass: "border-zinc-200/90 dark:border-white/10",
+    bgClass: "bg-white dark:bg-[#19191b]",
   },
   gold: {
     key: "gold",
@@ -47,6 +47,20 @@ export const RARITY_STYLES: Record<"white" | "gold" | "unique" | "evolved", Rari
 
 export function getSkillRarityStyle(rarity?: number): RarityStyleMeta {
   return RARITY_STYLES[getRarityCategory(rarity)];
+}
+
+/** Shared left-edge rarity stripe class for flat skill ledger rows. */
+export function getSkillRarityStripeClass(rarity?: number): string {
+  switch (getRarityCategory(rarity)) {
+    case "gold":
+      return "border-l-amber-500";
+    case "unique":
+      return "border-l-pink-500";
+    case "evolved":
+      return "border-l-purple-500";
+    default:
+      return "border-l-zinc-300 dark:border-l-[#3f3f46]";
+  }
 }
 
 /** Support-card rarity chips shared by feature screens. */
