@@ -379,7 +379,10 @@ phrase("run_at_full_speed_random", "==", 1, "a random point at Zenkai Spurt");
 
 // --- skill interaction -----------------------------------------------------
 phrase("is_activate_any_skill", "==", 1, "any skill activated");
+phrase("is_activate_other_skill_detail", "==", 0, "this skill has not activated yet");
 phrase("is_activate_other_skill_detail", "==", 1, "this skill already activated once");
+phrase("is_activate_other_skill_detail", "==", 2, "this skill already activated twice");
+phraseByOp("is_activate_other_skill_detail", "==", (v) => `this skill already activated ${v} times`);
 phrase("is_activate_heal_skill", "==", 1, "just recovered stamina");
 phraseByOp("is_other_character_activate_advantage_skill", "==", (v) => `another character activated an advantage skill (type ${v})`);
 phraseByOp("is_popularity_top_character_activate_advantage_skill", "==", (v) => `the top-popularity character activated an advantage skill (type ${v})`);

@@ -55,7 +55,11 @@ export function placedTriggerIndices(
   if (first < 0) return [];
   const out = [first];
   for (let i = first + 1; i < groups.length; i++) {
-    if (firable(i) && isChainedTo(groups[i], skillId)) out.push(i);
+    if (!firable(i) || !isChainedTo(groups[i], skillId)) continue;
+    const raw = `${groups[i].condition ?? ""}&${groups[i].precondition ?? ""}`;
+    const detailMatch = /is_activate_other_skill_detail\s*==\s*(\d+)/.exec(raw);
+    const requiredPrior = detailMatch ? Number(detailMatch[1]) : 1;
+    if (out.length >= requiredPrior) out.push(i);
   }
   return out;
 }

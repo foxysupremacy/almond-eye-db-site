@@ -99,6 +99,21 @@ describe('canonical condition analysis', () => {
     expect(result.scenarios[0].paths[1].dependsOn).toEqual([0]);
     expect(analyze('is_activate_other_skill_detail==1').eligibility.state).toBe('ineligible');
   });
+  test('chains 3-stage skills (Crown of Drifting Snow) with is_activate_other_skill_detail==2 and scaling code 42', () => {
+    const result = analyzeSkill({ skill: { id: 100751, rarity: 5, conditionGroups: [
+      { condition: 'phase_laterhalf==1&ground_type==1', base_time: 30000, effects: [{ type: 27, value: 2500, value_scale: 42 }] },
+      { condition: 'is_activate_other_skill_detail==1&distance_rate>=50&distance_rate<=51', base_time: 30000, effects: [{ type: 27, value: 2500, value_scale: 42 }] },
+      { condition: 'is_activate_other_skill_detail==2&phase==3', base_time: 30000, effects: [{ type: 27, value: 2500, value_scale: 42 }] },
+    ] } }, context, environment);
+    expect(result.eligibility.state).toBe('eligible');
+    expect(result.scenarios).toHaveLength(1);
+    expect(result.scenarios[0].relation).toBe('chain');
+    expect(result.scenarios[0].paths.map(p => p.triggerIndex)).toEqual([0, 1, 2]);
+    expect(result.scenarios[0].paths[2].dependsOn).toEqual([0, 1]);
+    expect(result.scenarios[0].paths[2].dependsOnCount).toBe(2);
+    expect(result.scenarios[0].paths.every(p => p.effects[0].value === 3000)).toBe(true);
+    expect(result.scenarios[0].paths.every(p => p.partialReasons.length === 0)).toBe(true);
+  });
   test('marks strict stronger conditions as enhanced and weaker ones as fallback', () => {
     const result = analyzeSkill({ skill: { id: 1, conditionGroups: [
       { condition: 'phase==1&order<=2', base_time: 20000, effects: [{ type: 27, value: 4500 }] },

@@ -14,6 +14,12 @@ describe("value scaling, ability_value_usage (engine step 4.3; mechanics §Value
     expect(scaledEffectValue({ type: 22, value: 4500, value_scale: 36 }, 4500, ctx)).toBe(6500);
     expect(scaledEffectValue({ type: 22, value: 4500, value_scale: 36 }, 4500, { ...ctx, distanceType: 2 })).toBe(4500);
   });
+  test("42 Crown of Drifting Snow: +500 on mile and middle distance, base value elsewhere", () => {
+    expect(scaledEffectValue({ type: 27, value: 2500, value_scale: 42 }, 2500, { ...ctx, distanceType: 2 })).toBe(3000);
+    expect(scaledEffectValue({ type: 27, value: 2500, value_scale: 42 }, 2500, { ...ctx, distanceType: 3 })).toBe(3000);
+    expect(scaledEffectValue({ type: 27, value: 2500, value_scale: 42 }, 2500, { ...ctx, distanceType: 1 })).toBe(2500);
+    expect(scaledEffectValue({ type: 27, value: 2500, value_scale: 42 }, 2500, { ...ctx, distanceType: 4 })).toBe(2500);
+  });
   test("35: +1000 on mile, +2000 on the Arima course (Nakayama 2500), base elsewhere", () => {
     expect(scaledEffectValue({ type: 27, value: 3500, value_scale: 35 }, 3500, { ...ctx, distanceType: 2 })).toBe(4500);
     expect(scaledEffectValue({ type: 27, value: 3500, value_scale: 35 }, 3500, { ...ctx, distanceType: 4, courseLength: 2500, trackId: 10005 })).toBe(5500);

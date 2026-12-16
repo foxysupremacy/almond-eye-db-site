@@ -159,6 +159,10 @@ describe("describeCondition", () => {
     expect(describeCondition("change_order_up_finalcorner_after>=2").when).toBe("Passed 2 girls at or after the final corner");
     expect(describeCondition("running_style==4").when).toBe("Running as a Chaser");
     expect(describeCondition("temptation_count==0").when).toBe("Never rushed");
+    expect(describeCondition("is_activate_other_skill_detail==1").when).toBe("This skill already activated once");
+    expect(describeCondition("is_activate_other_skill_detail==2&phase==3").when).toBe("This skill already activated twice and last spurt");
+    expect(describeCondition("is_activate_other_skill_detail==3").when).toBe("This skill already activated 3 times");
+    expect(describeCondition("is_activate_other_skill_detail==0").when).toBe("This skill has not activated yet");
   });
 
   test("track name lookup with fallback", () => {

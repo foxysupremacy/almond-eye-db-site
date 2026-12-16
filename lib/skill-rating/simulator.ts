@@ -132,7 +132,10 @@ export function runTimeline(context: RatingContext, events: TimelineEvent[], tar
     }
     for (const event of pending) {
       if (event.fired || meter + 1e-8 < event.meter) continue;
-      if (event.path.dependsOn.length && !event.path.dependsOn.some(id=>fired.has(id))) continue;
+      if (event.path.dependsOn.length) {
+        const required = event.path.dependsOnCount ?? 1;
+        if (event.path.dependsOn.filter(id => fired.has(id)).length < required) continue;
+      }
       const intrinsicTarget = spurt && plan ? plan.speed : baseTargetSpeed(phase,length,stats,style);
       if (event.path.intrinsicClauses?.some(c=>!intrinsicMatch(c,{hp,maxHP,time,spurt,zenkai,velocity,target:intrinsicTarget}))) continue;
       if (!event.path.regions.some(r=>meter>=r.start-1e-8&&meter<r.end)) {

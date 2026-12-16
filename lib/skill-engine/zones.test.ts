@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { computeZones } from "./zones";
+import { computeAllZones, computeZones } from "./zones";
 import type { Course } from "./types";
 
 const dummyCourse: Course = {
@@ -356,5 +356,30 @@ describe("computeZones - phase boundary frame (step 5b, Mejiro Dober 100591)", (
   });
   test("a later phase still never reaches back into an earlier one", () => {
     expect(computeZones(hanshin, "phase==2&is_finalcorner==0").regions).toHaveLength(0);
+  });
+});
+
+describe("computeAllZones - multi-stage chained skill details", () => {
+  test("is_activate_other_skill_detail==2 requires two earlier firable triggers and clamps to the second earliest", () => {
+    const groups = [
+      { condition: "phase_laterhalf==1&ground_type==1" },
+      { condition: "is_activate_other_skill_detail==1&distance_rate>=50&distance_rate<=51" },
+      { condition: "is_activate_other_skill_detail==2&phase==3" },
+    ];
+    const turf = computeAllZones(dummyCourse, groups);
+    expect(turf[0].regions).toHaveLength(1);
+    expect(turf[1].regions).toHaveLength(1);
+    expect(turf[2].regions).toHaveLength(1);
+    expect(turf[2].earliestFire).toBe(1200);
+
+    const dirt = computeAllZones({ ...dummyCourse, terrain: 2 }, groups);
+    expect(dirt.map((z) => z.regions.length)).toEqual([0, 0, 0]);
+
+    const brokenMiddle = computeAllZones(dummyCourse, [
+      { condition: "phase_laterhalf==1&ground_type==1" },
+      { condition: "is_activate_other_skill_detail==1&ground_type==2" },
+      { condition: "is_activate_other_skill_detail==2&phase==3" },
+    ]);
+    expect(brokenMiddle.map((z) => z.regions.length)).toEqual([1, 0, 0]);
   });
 });

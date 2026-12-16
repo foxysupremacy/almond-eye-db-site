@@ -45,7 +45,7 @@ export interface ResolvedSkillEffects {
 // GameTora tooltip details supplied and confirmed during this task.
 export const KNOWN_SKILL_SCALING_CODES = [
   2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 19, 20, 22, 23, 24, 25,
-  26, 27, 28, 30, 31, 32, 34, 35, 36, 37, 40,
+  26, 27, 28, 30, 31, 32, 34, 35, 36, 37, 40, 42,
 ] as const;
 
 export const SKILL_SCALING_LABELS: Record<number, string> = {
@@ -58,6 +58,7 @@ export const SKILL_SCALING_LABELS: Record<number, string> = {
   11: 'Final Leg corner overtake scaling', 34: 'Distance behind first scaling',
   35: 'Mile / Arima Kinen scaling',
   36: 'Medium-race effect bonus',
+  42: 'Mile / Medium-race effect bonus',
 };
 
 export const FAN_LOVE_MAX_THRESHOLD = 3_000_000;
@@ -86,6 +87,7 @@ const SCALING_NEEDS: Record<number, string[]> = {
   34: ['Distance behind first place when the effect activates (20 m threshold)'],
   35: ['Race course (Mile or Arima Kinen)', 'Uma fan count (146,738 threshold on Arima Kinen)'],
   36: ['Race distance category (Medium or not)'],
+  42: ['Race distance category (Mile or Medium)'],
 };
 
 function withNeeds<T extends Omit<SkillEffectScalingResolution, 'effectIndex'>>(result: T, code: number): T & { needs?: string[] } {
@@ -171,6 +173,14 @@ export function resolveSkillEffectValue(
     case 36:
       if (!course) result = { code, baseValue, value: baseValue + 2000, status: 'assumed', reason: 'Course distance type is unavailable; Medium maximum +0.2 used' };
       else result = { code, baseValue, value: baseValue + (course.distance === 3 ? 2000 : 0), status: 'resolved', reason: course.distance === 3 ? 'Medium race; +0.2 effect value' : 'Non-Medium race; base effect value' };
+      break;
+    case 42:
+      if (!course) result = { code, baseValue, value: baseValue, status: 'resolved', reason: 'No course is selected; course-specific bonus not assumed', needs: [] };
+      else if (course.distance === 2 || course.distance === 3) {
+        result = { code, baseValue, value: baseValue + 500, status: 'resolved', reason: `${course.distance === 2 ? 'Mile' : 'Medium'} race; +0.05 effect value`, needs: [] };
+      } else {
+        result = { code, baseValue, value: baseValue, status: 'resolved', reason: 'No Mile or Medium bonus applies on this course', needs: [] };
+      }
       break;
     default: result = { code, baseValue, value: baseValue, status: 'unsupported', reason: `Unknown scaling code ${code}` };
   }

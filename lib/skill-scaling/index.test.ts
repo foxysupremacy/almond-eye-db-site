@@ -54,6 +54,26 @@ describe('special skill effect scaling', () => {
     expect(noCourse.status).toBe('resolved');
   });
 
+  test('Crown of Drifting Snow (code 42) adds 0.05 on Mile and Medium courses only', () => {
+    const course = (distance: number) => ({ id: 1, length: 2000, terrain: 1, distance, turn: 1, inout: 1, corners: [], straights: [], slopes: [] });
+    const mile = resolveSkillEffectValue(2500, 42, { course: course(2) });
+    expect(mile.value).toBe(3000);
+    expect(mile.status).toBe('resolved');
+    const medium = resolveSkillEffectValue(2500, 42, { course: course(3) });
+    expect(medium.value).toBe(3000);
+    expect(medium.status).toBe('resolved');
+    const sprint = resolveSkillEffectValue(2500, 42, { course: course(1) });
+    expect(sprint.value).toBe(2500);
+    expect(sprint.status).toBe('resolved');
+    const long = resolveSkillEffectValue(2500, 42, { course: course(4) });
+    expect(long.value).toBe(2500);
+    expect(long.status).toBe('resolved');
+    const noCourse = resolveSkillEffectValue(2500, 42);
+    expect(noCourse.value).toBe(2500);
+    expect(noCourse.status).toBe('resolved');
+    expect(KNOWN_SKILL_SCALING_CODES).toContain(42);
+  });
+
   test('preserves source effects and flags formulas without evidence as unsupported', () => {
     const source = [{ type: 22, value: 4500, value_scale: 27 }];
     const resolved = resolveSkillEffects(source);

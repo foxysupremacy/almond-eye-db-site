@@ -80,6 +80,7 @@ export function scaledEffectValue(effect: RawSkillEffect, leveled: number, ctx: 
     case 34: return v + 2000; // far from the lead: +0.2, taken as satisfied
     case 35: return ctx.distanceType === 2 ? v + 1000 : ctx.courseLength === 2500 && ctx.trackId === 10005 ? v + 2000 : v;
     case 36: return ctx.distanceType === 3 ? 6500 : v; // Peerless Heroine: 6500 on middle distance
+    case 42: return ctx.distanceType === 2 || ctx.distanceType === 3 ? v + 500 : v; // Crown of Drifting Snow: +0.05 on mile/middle
     default: return MAXED_X12.has(effect.value_scale ?? 1) ? v * 1.2 : v;
   }
 }

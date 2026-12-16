@@ -41,7 +41,7 @@ function isModelableEffect(effect: RawEffect): boolean {
 }
 
 function dependsOnPreviousTrigger(condition: string | null | undefined, precondition: string | null | undefined): boolean {
-  return `${condition ?? ""}&${precondition ?? ""}`.includes("is_activate_other_skill_detail==1");
+  return /is_activate_other_skill_detail\s*==\s*[1-9]\d*/.test(`${condition ?? ""}&${precondition ?? ""}`);
 }
 
 export interface RaceImpactContext {

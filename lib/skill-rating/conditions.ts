@@ -128,7 +128,7 @@ function analyzeBranch(clauses: Clause[], source: AssumedClause['source'], trigg
     }
     if (clause.name === 'is_activate_other_skill_detail') {
       assume(clause, 'prerequisite', 'Requires the preceding detail activation state');
-      if (clause.comparator !== '==' || (clause.value !== 0 && clause.value !== 1)) result.partial.push(`Unsupported detail dependency ${text(clause)}`);
+      if (clause.comparator !== '==' || !Number.isInteger(clause.value) || clause.value < 0) result.partial.push(`Unsupported detail dependency ${text(clause)}`);
       if (triggerIndex > 0 && clause.comparator === '==' && clause.value === 0) result.partial.push('Negative detail dependency excludes paths that already activated; exclusion is not modeled');
       continue;
     }
@@ -235,12 +235,13 @@ export function analyzeSkill(request: RatingRequest, context: RatingContext, env
       const earliest = Math.min(...pre.regions.map(region => region.start));
       const regions = cond.regions.rmap(region => region.intersect(new Region(earliest, context.course!.length))).filter(region => region.end > region.start);
       if (!regions.length) continue;
-      const dependency = [...preClauses, ...condClauses].some(clause => clause.name === 'is_activate_other_skill_detail' && clause.comparator === '==' && clause.value === 1);
+      const detailDependencies = [...preClauses, ...condClauses].filter(clause => clause.name === 'is_activate_other_skill_detail' && clause.comparator === '==' && Number.isInteger(clause.value) && clause.value >= 1);
+      const dependencyCount = detailDependencies.length ? Math.max(...detailDependencies.map(clause => clause.value)) : 0;
       // A detail continuation cannot become a standalone root if its earlier
       // detail was filtered by track/style/rank conditions. Keep references to
       // source groups, not only to groups that happened to survive this course.
       const previous = Array.from({ length: triggerIndex }, (_, index) => index);
-      if (dependency && previous.length === 0) continue;
+      if (dependencyCount > 0 && previous.length < dependencyCount) continue;
       // A prerequisite may refer to another skill outside this payload. Keep it
       // as an explicit conditional assumption instead of declaring no activation.
       const effectDuration = duration(group, context.course.length);
@@ -259,7 +260,9 @@ export function analyzeSkill(request: RatingRequest, context: RatingContext, env
         sampling: cond.sampling, ...(cond.distribution ? { distribution: cond.distribution } : {}),
         assumptions: [...pre.assumptions, ...cond.assumptions], rankSet: cond.ranks,
         condition: condClauses.map(text).join('&'), precondition: preClauses.map(text).join('&'),
-        dependsOn: dependency ? previous : [], cooldownSeconds: group.cd != null && group.cd >= 0 ? group.cd / 10_000 : null,
+        dependsOn: dependencyCount > 0 ? previous : [],
+        ...(dependencyCount > 1 ? { dependsOnCount: dependencyCount } : {}),
+        cooldownSeconds: group.cd != null && group.cd >= 0 ? group.cd / 10_000 : null,
         intrinsicClauses: condClauses.filter(modeledIntrinsic).map(clause => ({ key: clause.name, comparator: clause.comparator, value: clause.value })),
         additionalActivations, duration: effectDuration, effects: scaled.effects, effectScalings: scaled.resolutions, partialReasons, warnings: [...pre.warnings, ...cond.warnings],
       };
@@ -273,7 +276,11 @@ export function analyzeSkill(request: RatingRequest, context: RatingContext, env
     for (const triggerIndex of unique(entries.filter(entry => entry.path.dependsOn.length).map(entry => entry.path.triggerIndex))) {
       const children = entries.filter(entry => entry.path.triggerIndex === triggerIndex);
       combinations = combinations.flatMap(paths => {
-        const applicable = children.filter(child => child.path.dependsOn.some(index => paths.some(path => path.triggerIndex === index)));
+        const applicable = children.filter(child => {
+          const required = child.path.dependsOnCount ?? 1;
+          const matched = child.path.dependsOn.filter(index => paths.some(path => path.triggerIndex === index)).length;
+          return matched >= required;
+        });
         return applicable.length ? applicable.map(child => [...paths, child.path]) : [paths];
       });
       if (combinations.length > MAX_BRANCHES) { combinations = combinations.slice(0, MAX_BRANCHES); base.partialReasons.push('Trigger scenarios exceed the supported branch budget'); }

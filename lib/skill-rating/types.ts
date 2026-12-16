@@ -30,6 +30,7 @@ export interface TriggerPath {
   condition: string;
   precondition: string;
   dependsOn: number[];
+  dependsOnCount?: number;
   cooldownSeconds: number | null;
   additionalActivations: number;
   duration: { kind: 'instant' | 'timed' | 'persistent' | 'unknown'; seconds: number | null };
