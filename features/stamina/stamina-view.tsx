@@ -67,8 +67,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const PROVISIONAL_NOTE =
-  "Estimates, calibrated on Champions Meeting races. Provisional parts: Zenkai Spurt, the Stamina Keep activation chance, " +
-  "and Spot Struggle, Dueling and repositioning, which are inferred from game parameters. Position keeping and Secure Lead run against a simplified generic field. " +
+  "Estimates, calibrated on Champions Meeting races. Provisional parts: Zenkai Spurt, Spot Struggle, Dueling and repositioning, " +
+  "which are inferred from game parameters. Position keeping, Conserve Power, Stamina Keep, Compete Before Spurt and Secure Lead use the documented formulas against a simplified generic field. " +
   "Pace Up Ex, blocking, and the exact entry rules for Dueling and Spot Struggle are not modelled.";
 
 export interface StaminaViewProps {

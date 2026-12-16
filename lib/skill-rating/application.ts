@@ -4,10 +4,13 @@ import type { RatingContext, RatingEnvironment, SkillVariant } from "./types";
 import { createSkillRatingSession } from "./index";
 import { BANNED_DEBUFF_SKILL_IDS } from "../pvp/events";
 
+const INHERITED_SKILL_IDS = new Set<number>(Object.values(uniqueInheritMap));
+
 /** Application data dependencies stay outside the rating algorithm. */
 export const applicationRatingEnvironment: RatingEnvironment = {
   benchmarks: skillRatingBenchmarks,
   isSkillAllowed: (skillId, context) => !context.raceParameters?.noDebuffs || !BANNED_DEBUFF_SKILL_IDS.has(skillId),
+  isInheritedSkill: (skillId) => INHERITED_SKILL_IDS.has(skillId),
   resolveVariant(skill: SkillDetailInput, variant: SkillVariant): SkillDetailInput | null {
     if (variant === "original") return skill;
     if (variant === "parent-factor") {

@@ -1,15 +1,27 @@
-import { baseStats } from "../race-impact/adjusted-stats";
+import { baseStats, type StatBlock } from "../race-impact/adjusted-stats";
 import { hpConsumptionPerSecond } from "../race-impact/trace";
 import type { RunningStyle } from "../deck/types";
 import { GENERIC_FIELD, type GenericField } from "./field";
-import { baseTargetSpeed, lastSpurtSpeedMax, spurtHpNeed, type SpurtPlan } from "./spurt";
-import { clampRaw, type RaceContext } from "./stats";
+import { lastSpurtSpeedMax, type SpurtPlan } from "./spurt";
+import { ACCEL_PHASE_COEFFICIENT, clampRaw, type RaceContext } from "./stats";
 import { GREEN_BUCKETS, type Rng, type StaminaInput } from "./types";
+
+/*
+ * "Doc §X" in lib/stamina-sim cites the section of that name in docs/references/Uma Musume Race Mechanics
+ * (ebiten0533).md (local copy, not committed), the rewrite of KuromiAK's doc. Section names match the older
+ * docs/references/Uma Musume Race Mechanics.md, which stays as the earlier reference.
+ */
 
 /** What the frame stepper shows the mechanics each frame (speed is the speed entering the frame). */
 export interface FrameView { t: number; meter: number; hp: number; speed: number; section: number; phase: number; spurtPlan: SpurtPlan | null }
-/** Per-frame modifiers: target = base x mul + add; acceleration + accelAdd; HP burn x hpMul; hpLoss HP deducted once on this frame. */
-export interface MechanicsMods { targetSpeedMul: number; targetSpeedAdd: number; accelAdd: number; hpMul: number; hpLoss: number }
+/**
+ * Per-frame modifiers: target = min(base x mul + add, targetCap) + zenkaiAdd; acceleration + accelAdd; HP burn x hpMul;
+ * hpLoss HP deducted once on this frame. targetCap is Infinity unless Zenkai Spurt is running.
+ */
+export interface MechanicsMods {
+  targetSpeedMul: number; targetSpeedAdd: number; accelAdd: number; hpMul: number; hpLoss: number;
+  zenkaiAdd: number; targetCap: number;
+}
 
 /** Position-keep modes (doc §Position Keeping). */
 const Pk = { Normal: 0, SpeedUp: 1, Overtake: 2, PaceUp: 3, PaceDown: 4 } as const;
@@ -35,14 +47,12 @@ export interface MechanicsState {
   pkGap: number;
   pkNextCheck: number;
   pkWitChance: number;
-  /** Compete before spurt: active until, cooldown until, next check, and the active effect. */
+  /** Compete before spurt: active until, next check, and the active effect. */
   compUntil: number;
-  compCoolUntil: number;
   compNextCheck: number;
   compAdd: number;
   compHp: number;
   secUntil: number;
-  secCoolUntil: number;
   secNextCheck: number;
   secAdd: number;
   secHp: number;
@@ -55,6 +65,8 @@ export interface MechanicsState {
   slbBuff: number;
   slbActive: boolean;
   zenkaiEnabled: boolean;
+  /** Raw (on-screen) speed: the Zenkai gate and its 30 − F target cap. */
+  rawSpeed: number;
   zenkaiAccel: number;
   zenkaiActive: boolean;
   zenkaiSpent: boolean;
@@ -70,12 +82,23 @@ export interface MechanicsState {
   duePartner: boolean;
   dueActive: boolean;
   dueEntryT: number;
+  /** Field roll: no Front Runner in the race (Pace Chasers never pace down). */
+  noFrontRunner: boolean;
+  /** Conserve Power: PowerStat, stored power, paused until, ActivityCoefficient, and the release window. */
+  consPower: number;
+  conserved: number;
+  consPausedUntil: number;
+  activity: number;
+  releaseDone: boolean;
+  releaseStart: number;
+  releaseUntil: number;
+  releaseAccelV: number;
   lastT: number;
   /** Precomputed per run so a check allocates nothing. */
   pre: {
-    compAdd: number; compAddSolo: number; compHpFar: number; compHpNear: number;
-    secAdd: number; secAddSolo: number; secHp: number;
-    keepMidPerMeter: number; keepSpurtNeed: number;
+    compAdd: number; compAddSolo: number; compHpFar: number; compHpNear: number; compFarChance: number;
+    secAdd: number; secAddSolo: number; secHp: number; secChance: number;
+    keepWizFactor: number;
     ssAdd: number; ssDuration: number; dueAdd: number; dueAccel: number;
   };
   out: MechanicsMods;
@@ -96,12 +119,45 @@ export function positionKeepWitChance(style: RunningStyle, wiz: number): number 
   return Math.min(1, Math.max(0, pct / 100));
 }
 
-/**
- * Doc §Stamina Keep: 30% x (Wisdom / 1000 + Wisdom^0.03). Speculative (the doc says so; a 1000-wit capture saw 93/100,
- * above this formula). Capped at 100%.
- */
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** Doc §Stamina Keep: notice chance 30 x log10(Wiz) % (90% at 1000 Wiz). */
 export function staminaKeepChance(wiz: number): number {
-  return Math.min(1, 0.3 * (wiz / 1000 + wiz ** 0.03));
+  return clamp01((30 * Math.log10(Math.max(1, wiz))) / 100);
+}
+
+/**
+ * Doc §Stamina Keep RequiredHP: mid-race distance to the late-race start at BaseSpeed (its HP per second), plus the
+ * distance from max(meter, late start) to the goal at LastSpurtSpeed_Max with the late-race guts modifier. Unlike the
+ * last-spurt estimate the final 60 m is counted. LastSpurtSpeed_Max uses uncapped Speed, so Zenkai's J is included.
+ */
+export function staminaKeepRequiredHp(ctx: RaceContext, meter: number): number {
+  const lateStart = ctx.phases[1];
+  const base = ctx.baseSpeed;
+  const vMax = lastSpurtSpeedMax(ctx);
+  const mid = (Math.max(0, lateStart - meter) / base) * hpConsumptionPerSecond(base, base, ctx.hpGroundCoef, false, ctx.stats.guts);
+  const late = (Math.max(0, ctx.courseLength - Math.max(meter, lateStart)) / vMax)
+    * hpConsumptionPerSecond(vMax, base, ctx.hpGroundCoef, true, ctx.stats.guts);
+  return mid + late;
+}
+
+/** Doc §Compete Before Spurt: far chance pf = clamp(8 x log10(Wiz)^2, 0, 100) %. */
+export function competeFarChance(wiz: number): number {
+  return clamp01((8 * Math.log10(Math.max(1, wiz)) ** 2) / 100);
+}
+
+/**
+ * Doc §Compete Before Spurt: near chance pn = min(sqrt(150 x (n + 2 ns) / NumRunners) x log10(Guts), 100) %, 0 with
+ * nobody near; n umas between 10 m ahead and 5 m behind, ns of them on the same strategy.
+ */
+export function competeNearChance(n: number, ns: number, racers: number, guts: number): number {
+  if (n <= 0) return 0;
+  return clamp01((Math.sqrt((150 * (n + 2 * ns)) / racers) * Math.log10(Math.max(1, guts))) / 100);
+}
+
+/** Doc §Secure Lead: activation chance 20 x log10(Wiz) % (60% at 1000 Wiz). */
+export function secureLeadChance(wiz: number): number {
+  return clamp01((20 * Math.log10(Math.max(1, wiz))) / 100);
 }
 
 /** Doc §Compete Before Spurt / §Secure Lead: stamina consumption course distance coefficient. */
@@ -112,30 +168,29 @@ function competitionDistanceCoef(L: number): number {
 /** Doc §Compete Before Spurt, by style (1 Nige, 2 Senkou, 3 Sashi, 4 Oikomi, 5 Oonige). */
 const COMPETE_SPEED_COEF: Record<RunningStyle, number> = { 1: 0.8, 2: 1, 3: 1, 4: 1, 5: 0.2 };
 const COMPETE_STAMINA_COEF: Record<RunningStyle, number> = { 1: 1.2, 2: 1, 3: 1, 4: 1, 5: 1.5 };
-/** Doc §Compete Before Spurt: front runner with no same-strategy uma within 10 m (the doc's 20% threshold is unexplained, ignored). */
+/** Doc §Compete Before Spurt minority bonus (nobody within ±10 m, or under 20% of them on the same strategy). */
 const COMPETE_SOLO_BONUS: Record<RunningStyle, number> = { 1: 1.1, 2: 1, 3: 1, 4: 1, 5: 2 };
-/** Doc §Compete Before Spurt: near factor when not far from first place. */
-const COMPETE_NEAR_FACTOR = 0.5;
+/** Doc §Compete Before Spurt: NearFactor 1.5 when triggered by the near check, 1.0 by the far check. */
+const COMPETE_NEAR_FACTOR = 1.5;
+/** Doc §Compete Before Spurt minority bonus: MinorBonusPerThreshold. */
+const MINORITY_SHARE = 0.2;
 
 /**
  * Doc §Compete Before Spurt: TargetSpeedIncrease = ((Power/1500)^0.5 x 2 + (Guts/3000)^0.2) x 0.1 x StrategyCoef;
- * StaminaConsumption = 20 x (StaminaStrategyCoef x DistanceCoef + NearFactor), deducted once per activation (ruling R8,
- * replacing R4's HP per second; fitted to 60 saved Kyoto 2200 races in Task 7).
+ * StaminaConsumption = 20 x StaminaStrategyCoef x DistanceCoef x NearFactor, deducted once per activation (ruling R8).
  */
 export function competeBeforeSpurtEffect(ctx: RaceContext, far: boolean, solo: boolean): { targetSpeedAdd: number; hpPerActivation: number } {
   const s = ctx.style;
   const add = (Math.sqrt(ctx.stats.power / 1500) * 2 + (ctx.stats.guts / 3000) ** 0.2) * 0.1 * COMPETE_SPEED_COEF[s] * (solo ? COMPETE_SOLO_BONUS[s] : 1);
-  const hp = 20 * (COMPETE_STAMINA_COEF[s] * competitionDistanceCoef(ctx.courseLength) + (far ? 0 : COMPETE_NEAR_FACTOR));
+  const hp = 20 * COMPETE_STAMINA_COEF[s] * competitionDistanceCoef(ctx.courseLength) * (far ? 1 : COMPETE_NEAR_FACTOR);
   return { targetSpeedAdd: add, hpPerActivation: hp };
 }
 
 /** Doc §Secure Lead: strategies with someone who should be behind (Oikomi has none). */
 const SECURE_SPEED_COEF: Record<RunningStyle, number> = { 1: 1, 2: 1, 3: 0.8, 4: 0, 5: 0.2 };
 const SECURE_STAMINA_COEF: Record<RunningStyle, number> = { 1: 1, 2: 0.8, 3: 0.8, 4: 0, 5: 1.2 };
-/** Doc §Secure Lead: nige with no same-strategy uma within 10 m; Nige 4.0 (after the 5th anniversary, as Zenkai). */
+/** Doc §Secure Lead minority bonus (same condition as compete); Front Runner 4.0 after the 5th anniversary. */
 const SECURE_SOLO_BONUS: Record<RunningStyle, number> = { 1: 4, 2: 1, 3: 1, 4: 1, 5: 7 };
-/** Doc §Secure Lead: 20% chance per check when the lead is short. */
-const SECURE_CHANCE = 0.2;
 
 /**
  * Doc §Secure Lead: TargetSpeedIncrease = (Guts/2000)^0.5 x 0.3 x StrategyCoef; StaminaConsumption = 20 x Coef x
@@ -154,32 +209,50 @@ export function staminaLimitBreakBase(stamina: number, L: number): number {
   return Math.sqrt(stamina - 1200) * 0.0085 * factor;
 }
 
+/** Doc §Stamina Limit Break RandomFactor tables, in ten-thousandths: [lower, upper]. */
+const SLB_TABLES = [[9800, 10000], [9500, 9800], [10000, 10200]] as const;
+/** Base table weights out of 1,000,000 (types 0, 1, 2). */
+const SLB_WEIGHTS = [500_000, 300_000, 200_000] as const;
+
 /**
- * Doc §Stamina Limit Break random factor: table 0 (50%) 0.98-1.00, 1 (30%) 0.95-0.98, 2 (20%) 1.00-1.02, uniform in
- * range. The doc's "TargetSpeedRandomTableChangeProbabilityByPower: 500" is unexplained and not modelled.
+ * Doc §Stamina Limit Break RandomFactor: u1 picks the table, with (RawPower − 1200) x 500 of weight moved from type 1
+ * to type 2 (unhalved raw Power, no motivation, capped at type 1's weight); u2 picks an integer step in the range.
  */
-function slbRandomFactor(rng: Rng): number {
-  const table = rng.next();
-  const u = rng.next();
-  return table < 0.5 ? 0.98 + 0.02 * u : table < 0.8 ? 0.95 + 0.03 * u : 1 + 0.02 * u;
+export function slbRandomFactor(u1: number, u2: number, rawPower: number): number {
+  const shift = Math.min(SLB_WEIGHTS[1], Math.max(0, (rawPower - 1200) * 500));
+  const w0 = SLB_WEIGHTS[0], w1 = SLB_WEIGHTS[1] - shift;
+  const roll = u1 * 1_000_000;
+  const [lower, upper] = SLB_TABLES[roll < w0 ? 0 : roll < w0 + w1 ? 1 : 2];
+  return (lower + Math.floor((upper - lower) * u2)) * 0.0001;
 }
 
-/** Doc §Zenkai Spurt with the spec §5 assumption AccelFromPower = 0.0006 x sqrt(500 x Power): 0.068 x that / (L/1000)^1.5. */
-export function zenkaiAccel(power: number, L: number): number {
-  return (0.068 * 0.0006 * Math.sqrt(500 * power)) / (L / 1000) ** 1.5;
+/**
+ * Doc §Zenkai Spurt: r = 0.068 x a / (L/1000)^1.5 with a = sqrt(500 x Power) x BaseAccel (0.0006) x ground and
+ * distance proficiency (acceleration) x the late-race strategy phase coefficient. The stamina tab has no Ability 48
+ * skills; the uphill BaseAccel (0.0004) is not modelled.
+ */
+export function zenkaiAccel(ctx: RaceContext): number {
+  const coeff = (ACCEL_PHASE_COEFFICIENT[ctx.style] ?? ACCEL_PHASE_COEFFICIENT[1])[2];
+  const a = Math.sqrt(500 * ctx.stats.power) * 0.0006 * ctx.accelMods.ground * ctx.accelMods.distance * coeff;
+  return (0.068 * a) / (ctx.courseLength / 1000) ** 1.5;
 }
 
-/** Doc §Zenkai Spurt: "more than 2000 Speed stat", read as the raw on-screen speed (the owner's framing). */
-const ZENKAI_MIN_SPEED = 2000;
+/** Doc §Zenkai Spurt: target before the Zenkai addition is capped at 30 − F (− the active SLB buff), F = min(1 + (RawSpeed − 2001)/999, 2). */
+export function zenkaiSpeedCap(rawSpeed: number, slbBuff: number): number {
+  return 30 - Math.min(1 + (rawSpeed - 2001) / 999, 2) - slbBuff;
+}
+
+/** Doc §Zenkai Spurt: RawSpeed ≥ 2001 (ExtraTargetRawSpeedParam). */
+const ZENKAI_MIN_RAW_SPEED = 2001;
 /** Doc §Stamina Keep: target 1.035-1.04x the HP needed to finish. */
 const KEEP_RATIO_MIN = 1.035;
 const KEEP_RATIO_MAX = 1.04;
 /** Doc §Position Keeping, §Compete Before Spurt, §Secure Lead, §Stamina Keep: checks every 2 s; position keep 1 s cooldown. */
 const CHECK_INTERVAL = 2;
 const PK_COOLDOWN = 1;
-/** Doc §Compete Before Spurt / §Secure Lead: 2 s active, then a 1 s cooldown. */
+/** Doc §Compete Before Spurt / §Secure Lead: ~2 s active; next check ~4 s after a success, ~2 s after a miss. */
 const COMPETE_DURATION = 2;
-const COMPETE_COOLDOWN = 1;
+const COMPETE_RECHECK_AFTER_HIT = 4;
 /** Doc §Rushed: snap-out roll every 3 s at 55%, at most 12 s; HP x1.6. */
 const RUSH_SNAP_INTERVAL = 3;
 const RUSH_SNAP_CHANCE = 0.55;
@@ -212,6 +285,39 @@ const DUEL_PROXIMITY_SECONDS = 2;
 /** Doc §HP Consumption: pace-down status modifier. */
 const PACE_DOWN_HP = 0.6;
 
+/** Doc §Conserve Power: PowerStat = BasePower + 0.5 x max(RawPower − 1200, 0) + SkillModifier (green Power). */
+export function conservePowerStat(raw: StatBlock, motivation: StaminaInput["motivation"], greenPower: number): number {
+  return baseStats(raw, motivation).power + 0.5 * Math.max(raw.power - 1200, 0) + greenPower;
+}
+
+/** Doc §Conserve Power StyleCoefficient (Oonige counts as Front Runner). */
+const CONSERVE_STYLE_COEF: Record<RunningStyle, number> = { 1: 1, 2: 0.75, 3: 1, 4: 0.7, 5: 1 };
+/** Doc §Conserve Power: stored per second = PositionKeepCoefficient (Normal 4.2, Pace Down 6.7) x StyleCoefficient. */
+export function conserveRate(paceDown: boolean, style: RunningStyle): number {
+  return (paceDown ? 6.7 : 4.2) * CONSERVE_STYLE_COEF[style];
+}
+
+/** Doc §Conserve Power StrategyDistanceCoefficient by style, [short, mile, mid, long]. */
+const RELEASE_STRATEGY_DISTANCE: Record<RunningStyle, readonly [number, number, number, number]> = {
+  1: [1, 1, 1, 1], 2: [0.7, 0.8, 0.9, 0.9], 3: [0.75, 0.7, 0.875, 1], 4: [0.7, 0.75, 0.86, 0.9], 5: [1, 1, 1, 1],
+};
+/** Doc §Conserve Power DistanceTypeCoef, [short, mile, mid, long]. */
+const RELEASE_DISTANCE_TYPE = [0.45, 1, 0.875, 0.8] as const;
+
+/** Doc §Conserve Power release: Accel = sqrt((PowerStat − 1200) x 130) x 0.001 x StrategyDistanceCoef x ActivityCoef. */
+export function releaseAccel(power: number, style: RunningStyle, distanceType: 1 | 2 | 3 | 4, activity: number): number {
+  if (power <= 1200) return 0;
+  return Math.sqrt((power - 1200) * 130) * 0.001 * RELEASE_STRATEGY_DISTANCE[style][distanceType - 1] * activity;
+}
+
+/** Doc §Conserve Power release: Duration = ConservedPower x sqrt(CourseDistance) x DistanceTypeCoef / 1450 s. */
+export function releaseDuration(conserved: number, L: number, distanceType: 1 | 2 | 3 | 4): number {
+  return (conserved * Math.sqrt(L) * RELEASE_DISTANCE_TYPE[distanceType - 1]) / 1450;
+}
+/** Doc §Conserve Power: release needs at least 0.2 s; storing resumes 1.5 s after a pausing mode ends. */
+const RELEASE_MIN_DURATION = 0.2;
+const CONSERVE_COOLDOWN = 1.5;
+
 export function initMechanics(input: StaminaInput, ctx: RaceContext, rng: Rng, field: GenericField = GENERIC_FIELD): MechanicsState {
   const style = ctx.style;
   const kakariEnabled = input.toggles.kakari;
@@ -226,43 +332,50 @@ export function initMechanics(input: StaminaInput, ctx: RaceContext, rng: Rng, f
   for (const [key, [stat, bonus]] of Object.entries(GREEN_BUCKETS)) {
     if (stat === "stamina") stamina += bonus * Math.max(0, input.greens[key as keyof typeof GREEN_BUCKETS] ?? 0);
   }
+  let greenPower = 0;
+  for (const [key, [stat, bonus]] of Object.entries(GREEN_BUCKETS)) {
+    if (stat === "power") greenPower += bonus * Math.max(0, input.greens[key as keyof typeof GREEN_BUCKETS] ?? 0);
+  }
   const slbBase = staminaLimitBreakBase(stamina, ctx.courseLength);
-  const slbBuff = slbBase > 0 ? slbBase * slbRandomFactor(rng) : 0;
+  const slbBuff = slbBase > 0 ? slbBase * slbRandomFactor(rng.next(), rng.next(), raw.power) : 0;
 
   // Field rolls (once per run, always drawn; note the Kakari roll above depends on its toggle, so toggles can shift the stream, but the same input + seed still reproduces): is there a same-style front runner / a duel partner.
   const ssPartner = rng.next() < field.pSameStyleFrontRunner;
   const duePartner = rng.next() < field.pDuelPartner;
+  const noFrontRunner = rng.next() < field.pNoFrontRunner;
   const ss = spotStruggleEffect(ctx.stats.guts, ctx.styleProf);
   const due = duelingEffect(ctx.stats.guts);
 
   const near = competeBeforeSpurtEffect(ctx, false, false);
   const farFx = competeBeforeSpurtEffect(ctx, true, false);
   const sec = secureLeadEffect(ctx, false);
-  // Stamina Keep "needed HP" (spec reading): mid-race cruise to the late-race start, then a max last spurt from there.
-  const midSpeed = baseTargetSpeed(ctx, 1);
-  const keepMidPerMeter = hpConsumptionPerSecond(midSpeed, ctx.baseSpeed, ctx.hpGroundCoef, false, ctx.stats.guts) / midSpeed;
+  const wiz = ctx.stats.wisdom;
 
   return {
     ctx, field, style, kakariEnabled, rushSection,
     rushed: false, rushDone: false, rushStart: 0, rushNextSnap: 0, rushMode: Pk.Normal,
-    pkMode: Pk.Normal, pkStartMeter: 0, pkGap: 0, pkNextCheck: 0, pkWitChance: positionKeepWitChance(style, ctx.stats.wisdom),
-    compUntil: 0, compCoolUntil: 0, compNextCheck: 0, compAdd: 0, compHp: 0,
-    secUntil: 0, secCoolUntil: 0, secNextCheck: 0, secAdd: 0, secHp: 0,
-    keepRatio, keepChance: staminaKeepChance(ctx.stats.wisdom), keepNextCheck: 0, staminaKeep: false, enteredStaminaKeep: false,
+    pkMode: Pk.Normal, pkStartMeter: 0, pkGap: 0, pkNextCheck: 0, pkWitChance: positionKeepWitChance(style, wiz),
+    compUntil: 0, compNextCheck: 0, compAdd: 0, compHp: 0,
+    secUntil: 0, secNextCheck: 0, secAdd: 0, secHp: 0,
+    keepRatio, keepChance: staminaKeepChance(wiz), keepNextCheck: 0, staminaKeep: false, enteredStaminaKeep: false,
     slbBuff, slbActive: false,
-    zenkaiEnabled: raw.speed > ZENKAI_MIN_SPEED, zenkaiAccel: zenkaiAccel(ctx.stats.power, ctx.courseLength),
+    zenkaiEnabled: raw.speed >= ZENKAI_MIN_RAW_SPEED, rawSpeed: raw.speed, zenkaiAccel: zenkaiAccel(ctx),
     zenkaiActive: false, zenkaiSpent: false, zenkaiBonus: 0,
     ssEnabled: input.toggles.spotStruggle && isFront(style), ssPartner, ssActive: false, ssDone: false, ssUntil: 0,
     dueEnabled: input.toggles.dueling, duePartner, dueActive: false, dueEntryT: -1,
+    noFrontRunner,
+    consPower: conservePowerStat(raw, input.motivation, greenPower), conserved: 0, consPausedUntil: 0, activity: 1,
+    releaseDone: false, releaseStart: 0, releaseUntil: 0, releaseAccelV: 0,
     lastT: 0,
     pre: {
       compAdd: near.targetSpeedAdd, compAddSolo: competeBeforeSpurtEffect(ctx, false, true).targetSpeedAdd,
-      compHpFar: farFx.hpPerActivation, compHpNear: near.hpPerActivation,
+      compHpFar: farFx.hpPerActivation, compHpNear: near.hpPerActivation, compFarChance: competeFarChance(wiz),
       secAdd: sec.targetSpeedAdd, secAddSolo: secureLeadEffect(ctx, true).targetSpeedAdd, secHp: sec.hpPerActivation,
-      keepMidPerMeter, keepSpurtNeed: spurtHpNeed(ctx, ctx.phases[1], lastSpurtSpeedMax(ctx)),
+      secChance: secureLeadChance(wiz),
+      keepWizFactor: (wiz / 1000) ** 0.03,
       ssAdd: ss.targetSpeedAdd, ssDuration: ss.duration, dueAdd: due.targetSpeedAdd, dueAccel: due.accelAdd,
     },
-    out: { targetSpeedMul: 1, targetSpeedAdd: 0, accelAdd: 0, hpMul: 1, hpLoss: 0 },
+    out: { targetSpeedMul: 1, targetSpeedAdd: 0, accelAdd: 0, hpMul: 1, hpLoss: 0, zenkaiAdd: 0, targetCap: Infinity },
   };
 }
 
@@ -284,7 +397,8 @@ function pkMultiplier(mode: Pk, phase: number): number {
  */
 function pkGapFor(s: MechanicsState, mode: Pk, r: number, phase: number): number {
   const oonige = s.style === 5;
-  if (mode === Pk.SpeedUp) return (oonige ? 17.5 : 4.5) * r;
+  // Doc §Speed up: 12.5 m when she is the only Front Runner (Oonige excluded).
+  if (mode === Pk.SpeedUp) return (oonige ? 17.5 : s.ssPartner ? 4.5 : 12.5) * r;
   if (mode === Pk.Overtake) return (oonige ? 27.5 : 10) + s.field.leadDeficitMax * r;
   const [min, max] = paceBand(s.style, s.ctx.courseLength);
   if (mode === Pk.PaceUp) return (max - min) * r;
@@ -327,6 +441,9 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
   } else if (!s.rushDone && s.rushSection > 0 && section >= s.rushSection) {
     s.rushed = true;
     s.rushStart = t;
+    // Doc §Conserve Power: entering Rushed keeps 80% of the stored power; ActivityCoefficient x0.8.
+    s.conserved *= 0.8;
+    s.activity *= 0.8;
     s.rushNextSnap = t + RUSH_SNAP_INTERVAL;
     s.rushMode = rushModeFor(s.style, rng.next());
     s.pkMode = Pk.Normal;
@@ -349,7 +466,8 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
       const u = rng.next();
       const chase = field.pChaseNeeded[s.style];
       if (u < chase) mode = isFront(s.style) ? Pk.Overtake : Pk.PaceUp;
-      else if (u < chase + field.pTooClose[s.style]) mode = isFront(s.style) ? Pk.SpeedUp : Pk.PaceDown;
+      // Doc §Pace down: with no Front Runner, Pace Chasers share the pacemaker's strategy and never pace down.
+      else if (u < chase + field.pTooClose[s.style]) mode = isFront(s.style) ? Pk.SpeedUp : s.style === 2 && s.noFrontRunner ? Pk.Normal : Pk.PaceDown;
       // Pace down has no wit check; the others pass the wit check.
       if (mode !== Pk.Normal && mode !== Pk.PaceDown && rng.next() >= s.pkWitChance) mode = Pk.Normal;
     }
@@ -361,47 +479,50 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
   }
 
   if (section >= 11 && section <= 15) {
-    // Doc §Stamina Keep: every 2 s, HP below ratio x needed -> chance to enter keep mode.
+    // Doc §Stamina Keep: every ~2 s, HP < RequiredHP x T x (Wiz/1000)^0.03 -> a 30·log10(Wiz) % notice roll. Entering
+    // it cancels a running compete buff and pushes the next compete check ~2 s out; only a heal ends it.
     if (t >= s.keepNextCheck - EPS) {
       s.keepNextCheck = t + CHECK_INTERVAL;
       if (!s.staminaKeep) {
-        const plan = frame.spurtPlan;
-        const needed = plan
-          ? spurtHpNeed(s.ctx, frame.meter, plan.speed)
-          : Math.max(0, s.ctx.phases[1] - frame.meter) * s.pre.keepMidPerMeter + s.pre.keepSpurtNeed;
-        if (frame.hp < s.keepRatio * needed && rng.next() < s.keepChance) {
+        const needed = staminaKeepRequiredHp(s.ctx, frame.meter) * s.keepRatio * s.pre.keepWizFactor;
+        if (frame.hp < needed && rng.next() < s.keepChance) {
           s.staminaKeep = true;
           s.enteredStaminaKeep = true;
+          s.compUntil = Math.min(s.compUntil, t);
+          s.compNextCheck = t + CHECK_INTERVAL;
         }
       }
     }
-    // Doc §Compete Before Spurt: every 2 s; far from first (pChaseNeeded) or an uma nearby (pNearbyRival).
+    // Doc §Compete Before Spurt: far (behind first by the strategy threshold: pChaseNeeded) passes on the far roll,
+    // else the near roll over the nearby pack; paused in Stamina Keep.
     if (t >= s.compNextCheck - EPS) {
-      s.compNextCheck = t + CHECK_INTERVAL;
-      if (!s.staminaKeep && t >= s.compCoolUntil - EPS) {
+      if (s.staminaKeep) s.compNextCheck = t + CHECK_INTERVAL;
+      else {
         const far = rng.next() < field.pChaseNeeded[s.style];
-        const near = rng.next() < field.pNearbyRival;
-        if (far || near) {
-          const solo = isFront(s.style) && rng.next() >= field.pSameStyleFrontRunner;
-          s.compAdd = solo ? s.pre.compAddSolo : s.pre.compAdd;
-          s.compHp = far ? s.pre.compHpFar : s.pre.compHpNear;
+        const n = rng.next() < field.pNearbyRival ? field.nearbyCount : 0;
+        const ns = sameStyleCount(s, n, rng);
+        const nearChance = competeNearChance(n, ns, field.racers, s.ctx.stats.guts);
+        const viaFar = far && rng.next() < s.pre.compFarChance;
+        if (viaFar || rng.next() < nearChance) {
+          s.compAdd = minority(n, ns) ? s.pre.compAddSolo : s.pre.compAdd;
+          s.compHp = viaFar ? s.pre.compHpFar : s.pre.compHpNear;
           hpLoss += s.compHp;
           s.compUntil = t + COMPETE_DURATION;
-          s.compCoolUntil = t + COMPETE_DURATION + COMPETE_COOLDOWN;
-        }
+          s.compNextCheck = t + COMPETE_RECHECK_AFTER_HIT;
+        } else s.compNextCheck = t + CHECK_INTERVAL;
       }
     }
-    // Doc §Secure Lead: every 2 s; lead short (pNearbyRival) then a 20% chance.
+    // Doc §Secure Lead: same cadence as compete and keeps running in Stamina Keep; a short lead (pLeadShort, rivals
+    // ahead included) then a 20·log10(Wiz) % roll. The rival pack decides the minority bonus.
     if (s.pre.secHp > 0 && t >= s.secNextCheck - EPS) {
-      s.secNextCheck = t + CHECK_INTERVAL;
-      if (!s.staminaKeep && t >= s.secCoolUntil - EPS && rng.next() < field.pNearbyRival && rng.next() < SECURE_CHANCE) {
-        const solo = isFront(s.style) && rng.next() >= field.pSameStyleFrontRunner;
-        s.secAdd = solo ? s.pre.secAddSolo : s.pre.secAdd;
+      if (rng.next() < field.pLeadShort && rng.next() < s.pre.secChance) {
+        const n = Math.max(1, field.nearbyCount);
+        s.secAdd = minority(n, sameStyleCount(s, n, rng)) ? s.pre.secAddSolo : s.pre.secAdd;
         s.secHp = s.pre.secHp;
         hpLoss += s.secHp;
         s.secUntil = t + COMPETE_DURATION;
-        s.secCoolUntil = t + COMPETE_DURATION + COMPETE_COOLDOWN;
-      }
+        s.secNextCheck = t + COMPETE_RECHECK_AFTER_HIT;
+      } else s.secNextCheck = t + CHECK_INTERVAL;
     }
   }
 
@@ -411,6 +532,9 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
   } else if (s.ssEnabled && s.ssPartner && !s.ssDone && !s.staminaKeep && frame.meter >= SS_MIN_METER && section <= SS_LAST_TRIGGER_SECTION) {
     s.ssActive = true;
     s.ssUntil = t + s.pre.ssDuration;
+    // Doc §Conserve Power: entering Spot Struggle keeps 95% of the stored power; ActivityCoefficient x0.98.
+    s.conserved *= 0.95;
+    s.activity *= 0.98;
   }
 
   // Doc §Dueling: final straight only; 2 s after entering it with a partner alongside, HP >= 15% to start, ends below 5%.
@@ -423,16 +547,37 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
     }
   }
 
-  // Doc §Stamina Limit Break / §Zenkai Spurt: on a full max spurt, once max spurt speed is reached.
-  const plan = frame.spurtPlan;
-  let zenkaiStarted = false;
-  if (plan && plan.isMax && frame.hp > 0 && frame.meter >= plan.startMeter && frame.speed >= plan.speed - 1e-6) {
-    if (s.slbBuff > 0) s.slbActive = true;
-    if (s.zenkaiEnabled && !s.zenkaiActive && !s.zenkaiSpent) { s.zenkaiActive = true; zenkaiStarted = true; }
+  // Doc §Conserve Power: stored each second in sections 1-10 above 1200 PowerStat; paused (and 1.5 s after) in Speed Up,
+  // Overtake, Pace Up, Rushed and Spot Struggle.
+  if (s.consPower > 1200 && section <= 10) {
+    const pausing = s.rushed || s.ssActive || s.pkMode === Pk.SpeedUp || s.pkMode === Pk.Overtake || s.pkMode === Pk.PaceUp;
+    if (pausing) s.consPausedUntil = t + CONSERVE_COOLDOWN;
+    else if (t >= s.consPausedUntil - EPS) s.conserved += conserveRate(s.pkMode === Pk.PaceDown, s.style) * dt;
   }
+  // Doc §Release: on entering the last spurt, extra acceleration from the next frame for the stored duration (>= 0.2 s).
+  const spurtPlan = frame.spurtPlan;
+  if (!s.releaseDone && spurtPlan && frame.meter >= spurtPlan.startMeter) {
+    s.releaseDone = true;
+    const duration = releaseDuration(s.conserved, s.ctx.courseLength, s.ctx.distanceType);
+    const accel = releaseAccel(s.consPower, s.style, s.ctx.distanceType, s.activity);
+    if (duration >= RELEASE_MIN_DURATION && accel > 0) { s.releaseStart = t; s.releaseUntil = t + duration; s.releaseAccelV = accel; }
+  }
+  const releasing = s.releaseAccelV > 0 && t > s.releaseStart + EPS && t <= s.releaseUntil + EPS;
+
+  // Doc §Stamina Limit Break: on once speed reaches the decided spurt speed (max or the lower one), off at 0 HP, and
+  // back on when HP and that speed return.
+  const plan = frame.spurtPlan;
+  const atSpurtSpeed = !!plan && frame.hp > 0 && frame.meter >= plan.startMeter && frame.speed >= plan.speed - 1e-6;
+  if (s.slbBuff > 0) {
+    if (frame.hp <= 0) s.slbActive = false;
+    else if (atSpurtSpeed) s.slbActive = true;
+  }
+  // Doc §Zenkai Spurt: needs HP for a max-speed spurt (a max plan) and starts on reaching that speed.
+  let zenkaiStarted = false;
+  if (atSpurtSpeed && plan!.isMax && s.zenkaiEnabled && !s.zenkaiActive && !s.zenkaiSpent) { s.zenkaiActive = true; zenkaiStarted = true; }
   if (s.zenkaiActive) {
     if (frame.hp <= 0) { s.zenkaiActive = false; s.zenkaiSpent = true; s.zenkaiBonus = 0; }
-    else if (!zenkaiStarted) s.zenkaiBonus += s.zenkaiAccel * dt; // no cap (spec §5)
+    else if (!zenkaiStarted) s.zenkaiBonus += s.zenkaiAccel * dt; // no limit on the addition
   }
 
   const out = s.out;
@@ -440,9 +585,12 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
   out.targetSpeedMul = pkMultiplier(pk, phase);
   const comp = t < s.compUntil - EPS;
   const sec = t < s.secUntil - EPS;
-  out.targetSpeedAdd = (comp ? s.compAdd : 0) + (sec ? s.secAdd : 0) + (s.slbActive ? s.slbBuff : 0) + s.zenkaiBonus
+  const slb = s.slbActive ? s.slbBuff : 0;
+  out.targetSpeedAdd = (comp ? s.compAdd : 0) + (sec ? s.secAdd : 0) + slb
     + (s.ssActive ? s.pre.ssAdd : 0) + (s.dueActive ? s.pre.dueAdd : 0);
-  out.accelAdd = s.dueActive ? s.pre.dueAccel : 0;
+  out.zenkaiAdd = s.zenkaiBonus;
+  out.targetCap = s.zenkaiActive ? zenkaiSpeedCap(s.rawSpeed, slb) : Infinity;
+  out.accelAdd = (s.dueActive ? s.pre.dueAccel : 0) + (releasing ? s.releaseAccelV : 0);
   // Spot struggle's multipliers are totals (they already include the rushed state), not stacked on x1.6.
   const ssHp = s.ssActive ? (s.style === 5 ? SS_HP_OONIGE : SS_HP_FRONT)[s.rushed ? 1 : 0] : 0;
   out.hpMul = (ssHp > 0 ? ssHp : s.rushed ? RUSH_HP : 1) * (pk === Pk.PaceDown ? PACE_DOWN_HP : 1);
@@ -450,9 +598,22 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
   return out;
 }
 
-/** Doc §Stamina Keep: an HP recovery skill resets keep mode. */
+/** Doc §Stamina Keep: only an HP recovery skill ends keep mode; the check runs again on the next frame. */
 export function onHeal(s: MechanicsState): void {
   s.staminaKeep = false;
+  s.keepNextCheck = 0;
+}
+
+/** Same-strategy umas among `n` nearby ones (each with the field's per-style share). */
+function sameStyleCount(s: MechanicsState, n: number, rng: Rng): number {
+  let ns = 0;
+  for (let i = 0; i < n; i++) if (rng.next() < s.field.pSameStyleNearby[s.style]) ns++;
+  return ns;
+}
+
+/** Doc §Compete Before Spurt minority bonus: nobody nearby, or under 20% of them on the same strategy. */
+function minority(n: number, ns: number): boolean {
+  return n === 0 || ns < MINORITY_SHARE * n;
 }
 
 /** Doc §Zenkai Spurt: out of HP during Zenkai drops speed to minimum at once (a confirmed bug). True = drop now. */

@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-14T20:31:21.418Z",
+  "generatedAt": "2026-12-16T14:24:13.543Z",
   "shards": {
     "core": {
-      "file": "core.bbd0f8a385.json",
-      "hash": "bbd0f8a385",
-      "bytes": 2643043,
+      "file": "core.17e43c5bab.json",
+      "hash": "17e43c5bab",
+      "bytes": 2643478,
       "datasets": [
         "cards",
         "characters",

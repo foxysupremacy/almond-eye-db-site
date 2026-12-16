@@ -3,7 +3,8 @@ import { defaultRaceImpactProfile } from '../race-impact/profile';
 import type { RatingBenchmarks, RatingContext, RatingEnvironment, RatingRequest } from './types';
 import { createSkillRatingSession } from './session';
 import { tierForScore, shapley } from './policy';
-import { advanceLaneDodge, createInwardLaneDodge, laneMoveTargetSpeedBonus, runTimeline, simulateTimeline } from './simulator';
+import { advanceLaneDodge, createInwardLaneDodge, laneMoveTargetSpeedBonus, runTimeline, simulateTimeline, witLimitBreakMultiplier, witLimitBreakPhaseCoefficient, zenkaiTargetSpeedRate } from './simulator';
+import { analyzeSkill } from './conditions';
 import type { TriggerPath } from './types';
 import { RATING_MODEL_VERSION, RECOVERY_POLICY_VERSION } from './types';
 
@@ -149,6 +150,56 @@ describe('canonical skill rating session',()=>{
    const high={...context,profile:{...context.profile,stats:{...context.profile.stats,speed:2001,stamina:3000}}};
    const low={...high,profile:{...high.profile,stats:{...high.profile.stats,speed:2000}}};
    expect(simulateTimeline(high,[{path:zenkai,meter:2000}]).benefit).toBeGreaterThan(simulateTimeline(low,[{path:zenkai,meter:2000}]).benefit);
+ });
+ test('zenkai gate ignores in-race speed stat buffs (mechanics v2: RawSpeed >= 2001)',()=>{
+   const zenkai=path({type:48,value:4000},8);
+   const buff=path({type:1,value:400000},0,'persistent');
+   const ctx={...context,profile:{...context.profile,stats:{...context.profile.stats,speed:1980,stamina:3000}}};
+   const buffOnly=simulateTimeline(ctx,[{path:buff,meter:1200}]).benefit;
+   const withZenkai=simulateTimeline(ctx,[{path:buff,meter:1200},{path:zenkai,meter:2000}]).benefit;
+   expect(withZenkai).toBeCloseTo(buffOnly,9);
+ });
+ test('ability 48 adds value x 100000 to Power inside the zenkai acceleration (mechanics v2)',()=>{
+   const rate=(power:number,L:number)=>.068*.0006*Math.sqrt(500*power)/Math.pow(L/1000,1.5);
+   expect(zenkaiTargetSpeedRate(1200,2400,0)).toBeCloseTo(rate(1200,2400),12);
+   expect(zenkaiTargetSpeedRate(1200,2400,.2)).toBeCloseTo(rate(21200,2400),12);
+   expect(Math.abs(zenkaiTargetSpeedRate(1200,2400,.2)-(rate(1200,2400)+.2*.1))>1e-3).toBe(true);
+ });
+ test('wit limit break lookup: first threshold strictly above Wit − 1200 (mechanics v2 table)',()=>{
+   const cases:[number,number][]=[[1200,0],[1201,.02],[1220,.02],[1221,.04],[1325,.14],[1400,.2],[1401,.26],[1600,.8],[1601,.81],[2000,1],[2001,1.01],[2100,1.01],[2101,1.02],[3000,1.1],[3100,1.11],[3101,1.12],[5000,1.12]];
+   for(const [wisdom,multiplier] of cases) expect(witLimitBreakMultiplier(wisdom)).toBeCloseTo(multiplier,12);
+ });
+ test('wit limit break phase coefficient follows the race phase 0–3 (the doc Last Spurt column is phase 3)',()=>{
+   expect(witLimitBreakPhaseCoefficient(4,1)).toBeCloseTo(.17,12);
+   expect(witLimitBreakPhaseCoefficient(4,2)).toBeCloseTo(.25,12);
+   expect(witLimitBreakPhaseCoefficient(4,3)).toBeCloseTo(.27,12);
+   expect(witLimitBreakPhaseCoefficient(1,0)).toBeCloseTo(.26,12);
+   expect(witLimitBreakPhaseCoefficient(5,3)).toBeCloseTo(.16,12);
+ });
+ test('wit limit break covers rarity 2–6 (★3 uniques included) and skips white and inherited skills',()=>{
+   const gain=(rarity:number,flag?:boolean)=>{
+     const p:TriggerPath={...path({type:27,value:3500},4),rarity,...(flag===undefined?{}:{witLimitBreak:flag})};
+     const at=(wisdom:number)=>simulateTimeline({...context,profile:{...context.profile,stats:{...context.profile.stats,wisdom}}},[{path:p,meter:1200}]).benefit;
+     return at(1800)-at(1200);
+   };
+   expect(gain(4)).toBeGreaterThan(1e-3);
+   expect(gain(2)).toBeGreaterThan(1e-3);
+   expect(Math.abs(gain(1))).toBeLessThan(1e-6);
+   expect(Math.abs(gain(6,false))).toBeLessThan(1e-6);
+   const unique={id:91101351,rarity:6,conditionGroups:[{condition:'phase==1',base_time:30000,effects:[{type:27,value:3500,target:1}]}]};
+   const flags=(env:RatingEnvironment)=>analyzeSkill({skill:unique},context,env).scenarios.flatMap(s=>s.paths.map(p=>p.witLimitBreak));
+   expect(flags(environment).every(f=>f===true)).toBe(true);
+   expect(flags({...environment,isInheritedSkill:id=>id===91101351}).every(f=>f===false)).toBe(true);
+ });
+ test('wit limit break: an active target-speed bonus is recalculated when the race phase changes',()=>{
+   // End Closer, Wit 2000 (x1.00): phase 2 coefficient .25, phase 3 .27. Speed 2000 and stamina 1200: no Zenkai or Stamina Limit Break to blur the comparison.
+   const ctx={...context,style:4,profile:{...context.profile,stats:{...context.profile.stats,wisdom:2000,stamina:1200,speed:2000}}};
+   const p:TriggerPath={...path({type:27,value:10000},0,'persistent'),rarity:2,regions:[{start:1700,end:2200}]};
+   const skill=runTimeline(ctx,[{path:p,meter:1700}],'self',true).points!;
+   const base=runTimeline(ctx,[],'self',true).points!;
+   const diffAt=(meter:number)=>{const s=skill.find(q=>q.x>=meter)!,b=base.find(q=>q.x>=meter)!;return s.target-b.target;};
+   expect(diffAt(1900)).toBeCloseTo(1*(1+1*.25),6);
+   expect(diffAt(2300)).toBeCloseTo(1*(1+1*.27),6);
  });
  test('style-independent benchmark lookup remains fixed while course profile changes impact',()=>{
    const fixed=environment.benchmarks.families.target_speed!.benefit;

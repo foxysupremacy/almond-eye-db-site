@@ -25,6 +25,8 @@ export interface RaceContext {
   style: RunningStyle;
   distanceSpeedMod: number;
   accelMods: { ground: number; distance: number };
+  /** Doc distance type: 1 short, 2 mile, 3 mid, 4 long (the course's bucket, else by length). */
+  distanceType: 1 | 2 | 3 | 4;
 }
 
 /** Doc §Distance Proficiency Modifier (target speed). */
@@ -34,8 +36,19 @@ const GROUND_ACCEL_MODIFIER: Record<Proficiency, number> = { S: 1.05, A: 1, B: 0
 /** Doc §Distance proficiency modifier (acceleration). */
 const DISTANCE_ACCEL_MODIFIER: Record<Proficiency, number> = { S: 1, A: 1, B: 1, C: 1, D: 1, E: 0.6, F: 0.5, G: 0.4 };
 
+/** Doc §Acceleration, strategy phase coefficient (early, mid, late & last spurt) by running style. */
+export const ACCEL_PHASE_COEFFICIENT: Record<number, readonly [number, number, number]> = {
+  1: [1, 1, 0.996], 2: [0.985, 1, 0.996], 3: [0.975, 1, 1], 4: [0.945, 1, 0.997], 5: [1.17, 0.94, 0.956],
+};
+
 /** Doc §HP Consumption ground modifier by surface (1 turf, 2 dirt) and ground condition (1 良 .. 4 不良); mirrors trace.ts. */
 const HP_GROUND_COEFFICIENT: Record<number, [number, number, number, number]> = { 1: [1, 1, 1.02, 1.02], 2: [1, 1, 1.01, 1.02] };
+
+function distanceTypeOf(course: Course): 1 | 2 | 3 | 4 {
+  if (course.distance >= 1 && course.distance <= 4) return course.distance as 1 | 2 | 3 | 4;
+  const L = course.length;
+  return L <= 1400 ? 1 : L <= 1800 ? 2 : L <= 2400 ? 3 : 4;
+}
 
 const STAT_KEYS = ["speed", "stamina", "power", "guts", "wisdom"] as const;
 
@@ -81,5 +94,6 @@ export function raceContext(input: StaminaInput, course: Course): RaceContext {
     style: input.style,
     distanceSpeedMod: DISTANCE_SPEED_MODIFIER[input.aptitude.distance],
     accelMods: { ground: GROUND_ACCEL_MODIFIER[input.aptitude.ground], distance: DISTANCE_ACCEL_MODIFIER[input.aptitude.distance] },
+    distanceType: distanceTypeOf(course),
   };
 }

@@ -18,9 +18,9 @@
       "fixtures": 78
     },
     "passive_speed": {
-      "benefit": 0.6474000047205664,
+      "benefit": 0.6428648191155162,
       "payloads": 6,
-      "fixtures": 217
+      "fixtures": 215
     },
     "passive_stamina": {
       "benefit": 1.9626810158621255,
@@ -58,13 +58,15 @@
       "fixtures": 221
     },
     "zenkai": {
-      "benefit": 0.6882601742390051,
+      "benefit": 1.3736917004369729,
       "payloads": 1,
       "fixtures": 46
     }
   },
   "provenance": [
     "docs/references/Uma Musume Race Mechanics.md snapshot sha256 b50009114debf9b820b2cdd6d252c2d2e5b506d1dda4938ec163fa747a97107a",
+    "docs/references/Uma Musume Race Mechanics (ebiten0533).md (local, mechanics v2): Zenkai gate RawSpeed >= 2001; Ability 48 adds value x 100000 Power inside the Zenkai acceleration",
+    "Wit Limit Break (mechanics v2): rarity 2-6 except inherited skills; multiplier of the first threshold above Wit - 1200; phase coefficient by race phase 0-3; target speed rescaled each frame (phase changes recalculate), current speed (22) at activation",
     "uma-tools reference solver revision 40c263ef46f5fbfcdda023127c4d16e0c665f1ea (HP and lifecycle cross-check)",
     "conditional-v2: deterministic one-Uma model, A aptitudes, neutral motivation; conditional best feasible spurt, no Wisdom acceptance roll",
     "Spurt planning starts at phase 2 following the reference solver and the detailed mechanics paragraph; the document introduction also mentions mid-race. Budget excludes final 60m; integration includes the goal.",

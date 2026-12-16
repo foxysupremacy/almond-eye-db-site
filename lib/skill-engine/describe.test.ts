@@ -248,9 +248,9 @@ describe("formatEffect", () => {
     expect(line).toBe("+0.40 m/s² Acceleration for 2.4 s");
   });
 
-  test("Zenkai spurt acceleration type 48 with duration", () => {
+  test("Zenkai spurt type 48 with duration: value x 100000 Power inside the Zenkai acceleration (mechanics v2)", () => {
     const line = formatEffect([{ type: 48, value: 4000 }], 20000, 2400);
-    expect(line).toBe("+0.40 m/s² Zenkai Spurt Acceleration for 4.8 s");
+    expect(line).toBe("+40000 Zenkai Spurt Power for 4.8 s");
   });
 
   test("negative value", () => {

@@ -707,7 +707,7 @@ export const EFFECT_LABELS: Record<number, { label: string; unit: string; scale:
   27: { label: "Target Speed", unit: "m/s", scale: 10000 },
   28: { label: "Lane Movement Speed", unit: "CW/s", scale: 10000, precision: 3 },
   31: { label: "Acceleration", unit: "m/s²", scale: 10000 },
-  48: { label: "Zenkai Spurt Acceleration", unit: "m/s²", scale: 10000 },
+  48: { label: "Zenkai Spurt Power", unit: "", scale: 0.1 }, // AddExPower: value x 100000 Power in the Zenkai accel
   22: { label: "Current Speed", unit: "m/s", scale: 10000 },
   21: { label: "Current Speed", unit: "m/s", scale: 10000 },
   9:  { label: "HP", unit: "%", scale: 100 },

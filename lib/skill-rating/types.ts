@@ -17,6 +17,8 @@ export interface RatingEnvironment {
   resolveVariant?: (skill: SkillDetailInput, variant: SkillVariant) => SkillDetailInput | null;
   benchmarks: RatingBenchmarks;
   isSkillAllowed?: (skillId: number, context: RatingContext) => boolean;
+  /** Inherited skills (inherited uniques, incl. rarity-6 ones) get no Wit Limit Break bonus. */
+  isInheritedSkill?: (skillId: number) => boolean;
 }
 export type EligibilityState = 'eligible' | 'ineligible' | 'missing-context' | 'unknown';
 export interface AssumedClause { clause: string; source: 'condition' | 'precondition'; triggerIndex: number; kind: 'rank' | 'dynamic' | 'prerequisite' | 'unknown'; description: string }
@@ -37,6 +39,8 @@ export interface TriggerPath {
   effects: RawSkillEffect[];
   effectScalings?: SkillEffectScalingResolution[];
   rarity?: number;
+  /** Wit Limit Break applies: rarity 2–6 and not inherited. Absent: decided by rarity alone. */
+  witLimitBreak?: boolean;
   intrinsicClauses?: Array<{ key: string; comparator: string; value: number }>;
   partialReasons: string[];
   warnings: string[];

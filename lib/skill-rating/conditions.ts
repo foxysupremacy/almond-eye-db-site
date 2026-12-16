@@ -213,6 +213,11 @@ function branchesDisjoint(left: Clause[], right: Clause[]): boolean {
 }
 
 /** Analyze static eligibility and conditional activation paths without scoring. */
+/** Doc §Wiz Limit Break Buff: rarity 2–6 skills (gold, uniques, evolved); white and inherited skills are unaffected. */
+export function witLimitBreakEligible(rarity: number | undefined): boolean {
+  return rarity != null && rarity >= 2 && rarity <= 6;
+}
+
 export function analyzeSkill(request: RatingRequest, context: RatingContext, environment: RatingEnvironment): SkillAnalysis {
   const variant = request.variant ?? 'original';
   const modelVersion = context.modelVersion ?? RATING_MODEL_VERSION;
@@ -257,6 +262,7 @@ export function analyzeSkill(request: RatingRequest, context: RatingContext, env
       const path: TriggerPath = {
         triggerIndex, regions: regions.map(region => ({ start: region.start, end: region.end })),
         rarity: skill.rarity,
+        witLimitBreak: witLimitBreakEligible(skill.rarity) && environment.isInheritedSkill?.(skill.id) !== true,
         sampling: cond.sampling, ...(cond.distribution ? { distribution: cond.distribution } : {}),
         assumptions: [...pre.assumptions, ...cond.assumptions], rankSet: cond.ranks,
         condition: condClauses.map(text).join('&'), precondition: preClauses.map(text).join('&'),

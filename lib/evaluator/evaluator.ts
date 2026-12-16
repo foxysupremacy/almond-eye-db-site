@@ -475,13 +475,13 @@ export function evaluateSkillForTrack(
     stars = 4;
     tier = "A";
     score = 84;
-    verdictSummary = `Zenkai Spurt Acceleration: activates at ${triggerStartMeters !== null ? Math.round(triggerStartMeters) + "m" : "the designated zone"}. Raw effect is +${(maxZenkaiAccelerationVal / 10000).toFixed(2)} m/s²; detailed Power-scaled Zenkai simulation is not modeled.`;
+    verdictSummary = `Zenkai Spurt Acceleration: activates at ${triggerStartMeters !== null ? Math.round(triggerStartMeters) + "m" : "the designated zone"}. Adds +${Math.round(maxZenkaiAccelerationVal * 10)} Power inside the Zenkai Spurt acceleration (value × 100000).`;
     specialEffects.push({
       id: "zenkai_acceleration_dynamic",
       type: "info",
       badge: "Zenkai Accel",
       title: "Zenkai Spurt Acceleration",
-      description: `Applies the raw +${(maxZenkaiAccelerationVal / 10000).toFixed(2)} m/s² Zenkai acceleration effect during this trigger window.`,
+      description: `Adds +${Math.round(maxZenkaiAccelerationVal * 10)} Power to the Zenkai Spurt acceleration during this trigger window (value × 100000).`,
       meters: triggerStartMeters !== null ? `${Math.round(triggerStartMeters)}m` : undefined,
     });
   }

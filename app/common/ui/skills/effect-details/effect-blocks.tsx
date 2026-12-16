@@ -22,7 +22,7 @@ const EFFECTS: Record<number, EffectMeta> = {
   22: { name: "Current speed", unit: "m/s", scale: 10000, decimals: 3 },
   31: { name: "Acceleration", unit: "m/s²", scale: 10000, decimals: 3 },
   9: { name: "Recovery", unit: "% HP", scale: 100, decimals: 2 },
-  48: { name: "Spurt acceleration", unit: "m/s²", scale: 10000, decimals: 3, provisional: true },
+  48: { name: "Zenkai Spurt Power", unit: "Power", scale: 0.1, decimals: 0, provisional: true },
 };
 
 const trim = (n: number) => String(Number(n.toFixed(1)));
