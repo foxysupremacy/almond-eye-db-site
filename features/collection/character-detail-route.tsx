@@ -31,7 +31,7 @@ export function CharacterDetailRoute() {
           <div>
             <AriaLink
               href="/characters"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors w-fit"
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-2)] outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-1)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-8"
             >
               <ChevronLeftIcon className="h-4 w-4" /> Back to Characters
             </AriaLink>
@@ -40,10 +40,10 @@ export function CharacterDetailRoute() {
           {alternatives.length > 0 && (
             <section className="flex flex-col gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                <h2 className="text-sm font-semibold text-[var(--ink-1)]">
                   Other costumes
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-[var(--ink-2)]">
                   Other playable variants for {character.nameEn}.
                 </p>
               </div>
@@ -52,12 +52,12 @@ export function CharacterDetailRoute() {
                   <AriaLink
                     key={alternative.id}
                     href={`/characters/${alternative.id}`}
-                    className="inline-flex max-w-full items-center gap-2 rounded-lg border border-zinc-200/80 bg-zinc-50/60 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:border-emerald-500/50 hover:bg-emerald-50/40 hover:text-emerald-700 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300 dark:hover:text-emerald-300"
+                    className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--bg-panel)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)] outline-none transition-colors hover:border-[var(--sakura)] hover:bg-[var(--bg-raised)] hover:text-[var(--turf-ink)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75"
                   >
                     <img
                       src={alternative.imgUrl}
                       alt=""
-                      className="h-6 w-6 flex-none object-contain"
+                      className="h-6 w-6 flex-none rounded-md bg-[var(--bg-subtle)] object-contain"
                     />
                     <span className="min-w-0 truncate">
                       {alternative.titleEn || alternative.titleJp || alternative.nameEn}

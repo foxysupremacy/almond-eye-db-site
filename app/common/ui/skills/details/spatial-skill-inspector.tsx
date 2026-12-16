@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AppButton } from "@/app/common/ui/controls/app-button";
 import { ChartIcon, PinIcon, XIcon } from "@/app/common/ui/primitives/icons";
 import { SkillDetailPanel } from "@/app/common/ui/skills/details/skill-detail-panel";
 import { useSpatialSkillInspector } from "@/app/common/ui/skills/details/skill-hover-card";
@@ -12,9 +11,9 @@ import type { SkillZoneResult } from "@/lib/skill-engine/zones";
 import { interpolateCoursePoint, transformCourseSpline } from "@/lib/track-geometry/course-transform";
 import { loadCourseShapes } from "@/lib/track-geometry/shape-loader";
 import type { CompactShapeEntry } from "@/lib/track-geometry/types";
-import { ZONE_COLORS } from "@/lib/visualizer/colors";
 
-const PHASE_COLORS = ["#eab308", "#8b5cf6", "#06b6d4", "#ef4444"] as const;
+const PHASE_COLORS = ["var(--phase-0)", "var(--phase-1)", "var(--phase-2)", "var(--phase-3)"] as const;
+const INSPECTOR_ZONE_COLORS = ["var(--sakura)", "var(--turf)", "var(--gold)", "var(--phase-2)"] as const;
 const PHASE_NAMES = ["Early Leg", "Mid Leg", "Late Leg", "Final Straight"] as const;
 
 function buildSplineSegmentPath(
@@ -97,7 +96,7 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
 
   if (!transform) {
     return (
-      <div className="flex h-[168px] items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] text-[11px] text-zinc-500">
+      <div className="flex h-[168px] items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg-canvas)] text-[11px] text-[var(--ink-3)]">
         Loading course geometry…
       </div>
     );
@@ -126,7 +125,7 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
         meter: pinMeter,
         start: Math.round(region.start),
         end: Math.round(region.end),
-        color: ZONE_COLORS[gi % ZONE_COLORS.length],
+        color: INSPECTOR_ZONE_COLORS[gi % INSPECTOR_ZONE_COLORS.length],
         isRandom: zone.isRandom,
         pt,
       };
@@ -134,22 +133,21 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
   );
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--graphite-elevated)]">
+    <div className="relative overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-canvas)]">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="block h-[168px] w-full select-none"
         role="img"
         aria-label={`Course geometry for ${course.length}m track`}
       >
-        {/* Base graphite track bed */}
+        {/* Base warm track bed */}
         <path
           d={fullPath}
           fill="none"
-          stroke="currentColor"
+          stroke="var(--track-bed)"
           strokeWidth={10}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="text-zinc-200 dark:text-[#232325]"
         />
 
         {/* Phase-colored track spine */}
@@ -159,7 +157,7 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
             d={buildSplineSegmentPath(transform.points, totalDistance, start, end, 22)}
             fill="none"
             stroke={PHASE_COLORS[idx]}
-            strokeOpacity={0.35}
+            strokeOpacity={0.4}
             strokeWidth={4}
             strokeLinecap="butt"
           />
@@ -168,7 +166,7 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
         {/* Skill trigger zone arcs */}
         {(zones ?? []).map((zone, gi) =>
           zone.regions.map((region) => {
-            const color = ZONE_COLORS[gi % ZONE_COLORS.length];
+            const color = INSPECTOR_ZONE_COLORS[gi % INSPECTOR_ZONE_COLORS.length];
             const isFocused = activeZoneIndex === null || activeZoneIndex === gi;
             return (
               <path
@@ -190,7 +188,8 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
           cx={startPt.x}
           cy={startPt.y}
           r={3.5}
-          className="fill-emerald-500 stroke-white dark:stroke-[#141415]"
+          fill="var(--turf)"
+          stroke="var(--bg-panel)"
           strokeWidth={1.2}
         />
         <line
@@ -198,7 +197,7 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
           y1={finishPt.y - finishPt.normalY * 7}
           x2={finishPt.x + finishPt.normalX * 7}
           y2={finishPt.y + finishPt.normalY * 7}
-          className="stroke-rose-500"
+          stroke="var(--sakura)"
           strokeWidth={2}
           strokeLinecap="round"
         />
@@ -226,7 +225,7 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
                 cy={pin.pt.y}
                 r={isActivePin ? 8 : 6.5}
                 fill={pin.color}
-                className="stroke-white dark:stroke-[#141415]"
+                stroke="var(--bg-panel)"
                 strokeWidth={1.5}
               />
               <text
@@ -245,20 +244,20 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
         })}
 
         {/* Dual-synced scrubber bead */}
-        <circle cx={scrubPt.x} cy={scrubPt.y} r={5.5} fill="#10b981" fillOpacity={0.28} />
+        <circle cx={scrubPt.x} cy={scrubPt.y} r={5.5} fill="var(--turf)" fillOpacity={0.22} />
         <circle
           cx={scrubPt.x}
           cy={scrubPt.y}
           r={3.2}
-          fill="#10b981"
-          className="stroke-white dark:stroke-[#0f0f10]"
+          fill="var(--turf)"
+          stroke="var(--bg-panel)"
           strokeWidth={1.5}
         />
       </svg>
 
       {/* Course turn badge overlay */}
-      <div className="pointer-events-none absolute left-2 top-1.5 flex items-center gap-1.5 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
-        <span className="rounded bg-black/5 px-1.5 py-0.5 dark:bg-white/10">
+      <div className="pointer-events-none absolute left-2 top-1.5 flex items-center gap-1.5 text-[10px] font-medium text-[var(--ink-2)]">
+        <span className="rounded-md border border-[var(--line)] bg-[var(--bg-panel)]/90 px-1.5 py-0.5">
           {course.turn === 2 ? "Left" : course.turn === 4 ? "Straight" : "Right"} · {course.length}m
         </span>
       </div>
@@ -269,20 +268,24 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
 export interface SpatialSkillInspectorProps {
   /** Render flat inside a mobile sheet or docked right column without outer card framing. */
   embedded?: boolean;
+  pinned?: boolean;
+  onTogglePin?: () => void;
   onClose?: () => void;
   className?: string;
 }
 
 /**
- * Docked Right Spatial Skill Inspector (Section 0):
+ * On-Demand Right Spatial Skill Inspector:
+ * - Clean solid Turf hero header with Trace ↗, Pin toggle, and ✕ close
  * - Real course spline oval from course-shapes with clickable skill pins
  * - Dual-synced meter scrubber + phase/section telemetry
  * - Full provenance & duplicate card breakdown
- * - `↗` / chart trigger into `SkillEffectDetailsModal`
  * - Embedded `SkillDetailPanel` for complete evaluation & mechanics
  */
 export function SpatialSkillInspector({
   embedded = false,
+  pinned = false,
+  onTogglePin,
   onClose,
   className = "",
 }: SpatialSkillInspectorProps) {
@@ -336,52 +339,64 @@ export function SpatialSkillInspector({
   return (
     <section
       aria-label="Spatial skill inspector"
-      className={`flex min-w-0 flex-col bg-[var(--graphite-surface)] text-left ${
-        embedded ? "" : "h-full border-l border-[var(--border-hairline)]"
+      className={`flex min-w-0 flex-col bg-[var(--bg-panel)] text-left text-[var(--ink-1)] ${
+        embedded ? "" : "h-full border-l border-[var(--line)]"
       } ${className}`}
     >
-      {/* Inspector Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
+      {/* Clean Solid Turf Hero Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 py-3 text-white">
         <div className="flex min-w-0 items-center gap-2">
-          <PinIcon className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <PinIcon className="h-4 w-4 shrink-0 text-white/90" />
           <div className="min-w-0">
-            <h2 className="truncate text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200">
-              Spatial Inspector
+            <h2 className="truncate text-sm font-semibold text-white">
+              Spatial inspector
             </h2>
-            <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{venueLabel}</p>
+            <p className="truncate text-[11px] text-white/80">{venueLabel}</p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           {pinnedTarget && course && (
-            <AppButton
+            <button
               type="button"
-              variant="secondary"
-              size="sm"
-              onPress={() => openEffectDetails(pinnedTarget.skillId)}
+              onClick={() => openEffectDetails(pinnedTarget.skillId)}
               aria-label="Open physics trace and effect details"
               title="Physics Trace & Profile"
-              className="h-7 px-2 text-[11px]"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/25 bg-white/15 px-2 text-[11px] font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
             >
-              <ChartIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <ChartIcon className="h-3.5 w-3.5" />
               <span>Trace ↗</span>
-            </AppButton>
+            </button>
+          )}
+          {onTogglePin && (
+            <button
+              type="button"
+              onClick={onTogglePin}
+              aria-pressed={pinned}
+              aria-label={pinned ? "Unpin inspector drawer" : "Pin inspector drawer"}
+              title={pinned ? "Unpin drawer" : "Pin drawer"}
+              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] transition-colors cursor-pointer ${
+                pinned
+                  ? "border-transparent bg-white font-semibold text-[var(--turf-dark)]"
+                  : "border-white/25 bg-white/15 font-medium text-white hover:bg-white/25"
+              }`}
+            >
+              <PinIcon className="h-3.5 w-3.5" />
+              <span>{pinned ? "Pinned" : "Pin"}</span>
+            </button>
           )}
           {(pinnedTarget || onClose) && (
-            <AppButton
+            <button
               type="button"
-              variant="quiet"
-              size="sm"
-              iconOnly
-              onPress={() => {
+              onClick={() => {
                 if (onClose) onClose();
                 else clearPinned();
               }}
               aria-label={onClose ? "Close inspector" : "Unpin skill"}
               title={onClose ? "Close" : "Unpin skill"}
-              className="h-7 w-7"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/25 bg-white/15 text-white transition-colors hover:bg-white/25 cursor-pointer"
             >
               <XIcon className="h-3.5 w-3.5" />
-            </AppButton>
+            </button>
           )}
         </div>
       </div>
@@ -389,7 +404,7 @@ export function SpatialSkillInspector({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {/* Course Oval + Dual-Synced Scrubber */}
         {course && (
-          <div className="space-y-2.5 border-b border-[var(--border-hairline)] p-4">
+          <div className="space-y-2.5 border-b border-[var(--divider)] p-4">
             <CourseOvalSvg
               course={course}
               zones={zones}
@@ -403,21 +418,21 @@ export function SpatialSkillInspector({
 
             {/* 1D Scrubber Strip synced with Course Oval */}
             <div className="space-y-1.5">
-              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-[#232325]">
+              <div className="relative h-2.5 w-full overflow-hidden rounded-md bg-[var(--track-bed)]">
                 {/* Phase strips */}
                 <div className="absolute inset-0 flex">
                   <span
                     style={{ width: "16.667%", backgroundColor: PHASE_COLORS[0] }}
-                    className="opacity-30"
+                    className="opacity-35"
                   />
-                  <span style={{ width: "50%", backgroundColor: PHASE_COLORS[1] }} className="opacity-30" />
+                  <span style={{ width: "50%", backgroundColor: PHASE_COLORS[1] }} className="opacity-35" />
                   <span
                     style={{ width: "16.667%", backgroundColor: PHASE_COLORS[2] }}
-                    className="opacity-30"
+                    className="opacity-35"
                   />
                   <span
                     style={{ width: "16.667%", backgroundColor: PHASE_COLORS[3] }}
-                    className="opacity-30"
+                    className="opacity-35"
                   />
                 </div>
                 {/* Trigger zone bars */}
@@ -434,18 +449,18 @@ export function SpatialSkillInspector({
                         style={{
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
-                          backgroundColor: ZONE_COLORS[gi % ZONE_COLORS.length],
+                          backgroundColor: INSPECTOR_ZONE_COLORS[gi % INSPECTOR_ZONE_COLORS.length],
                         }}
-                        className="absolute inset-y-0 rounded-full opacity-90"
+                        className="absolute inset-y-0 rounded-md opacity-90"
                       />
                     );
                   }),
                 )}
-                {/* Hairline scrubber needle */}
+                {/* Crisp hairline scrubber needle */}
                 <span
                   aria-hidden="true"
                   style={{ left: `${(clampedMeter / Math.max(1, courseLength)) * 100}%` }}
-                  className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]"
+                  className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[var(--turf-dark)] dark:bg-[var(--turf)]"
                 />
               </div>
 
@@ -457,11 +472,11 @@ export function SpatialSkillInspector({
                 value={clampedMeter}
                 aria-label="Course meter scrubber"
                 onChange={(e) => setScrubMeter(Number(e.target.value))}
-                className="h-1.5 w-full cursor-pointer accent-emerald-500"
+                className="h-1.5 w-full cursor-pointer accent-[var(--turf)]"
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-                <span className="font-mono font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-2)]">
+                <span className="font-mono font-semibold tabular-nums text-[var(--ink-1)]">
                   {clampedMeter}m / {courseLength}m
                 </span>
                 <span>
@@ -469,10 +484,10 @@ export function SpatialSkillInspector({
                 </span>
                 {pinnedTarget && (
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                       activeAtMeter
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : "bg-zinc-200/70 text-zinc-500 dark:bg-[#232325] dark:text-zinc-400"
+                        ? "bg-[var(--turf-soft)] text-[var(--turf-ink)]"
+                        : "bg-[var(--bg-subtle)] text-[var(--ink-3)]"
                     }`}
                   >
                     {activeAtMeter ? "In Trigger Zone" : "Inactive"}
@@ -485,24 +500,24 @@ export function SpatialSkillInspector({
 
         {/* Provenance & Duplicate Card Breakdown */}
         {pinnedTarget && duplicateCards.length > 1 && (
-          <div className="border-b border-[var(--border-hairline)] px-4 py-3">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Deck Duplicates ({duplicateCards.length} cards)
+          <div className="border-b border-[var(--divider)] px-4 py-3">
+            <p className="mb-2 text-xs font-semibold text-[var(--ink-2)]">
+              Deck duplicates ({duplicateCards.length} cards)
             </p>
-            <ul className="divide-y divide-[var(--border-hairline)]">
+            <ul className="divide-y divide-[var(--divider)]">
               {duplicateCards.map((card) => (
                 <li key={`${card.cardId}-${card.source}`} className="flex items-center gap-2 py-1.5 text-xs">
                   <img
                     src={card.portraitUrl || card.imgUrl || getCardImageUrl(card.cardId, "portrait")}
                     alt=""
                     loading="lazy"
-                    className="h-6 w-6 shrink-0 rounded-none border border-[var(--border-hairline)] object-contain"
+                    className="h-6 w-6 shrink-0 rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] object-contain"
                   />
-                  <span className="min-w-0 flex-1 truncate font-medium text-zinc-800 dark:text-zinc-200">
+                  <span className="min-w-0 flex-1 truncate font-medium text-[var(--ink-1)]">
                     {card.cardName}
                   </span>
                   {card.source && (
-                    <span className="rounded border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <span className="rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold capitalize text-[var(--ink-2)]">
                       {card.source}
                     </span>
                   )}
@@ -515,11 +530,11 @@ export function SpatialSkillInspector({
         {/* Skill Detail Panel or Empty Prompt */}
         {!pinnedTarget ? (
           <div className="px-4 py-10 text-center">
-            <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Click any skill row to pin it here
+            <p className="text-xs font-semibold text-[var(--ink-1)]">
+              Click any skill row to inspect it here
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Hovering previews a skill passively; clicking locks its activation zones onto the course oval
+            <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-2)]">
+              Hovering previews a skill passively; clicking opens its activation zones on the course oval
               and meter scrubber.
             </p>
           </div>

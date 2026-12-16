@@ -3,6 +3,10 @@ import React from "react";
 export type BadgeSize = "compact" | "standard" | "comfortable";
 export type BadgeTone =
   | "neutral"
+  | "turf"
+  | "sakura"
+  | "gold"
+  | "teal"
   | "emerald"
   | "sky"
   | "blue"
@@ -27,42 +31,54 @@ const ICON_SIZE_CLASSES: Record<BadgeSize, string> = {
 };
 
 const SOFT_TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700",
-  emerald: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80",
-  sky: "bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-700",
-  blue: "bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-  indigo: "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/80",
-  violet: "bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border-violet-200/80 dark:border-violet-800/80",
-  purple: "bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-200 border-purple-300 dark:border-purple-800",
-  pink: "bg-pink-100 dark:bg-pink-950/70 text-pink-800 dark:text-pink-300 border-pink-300 dark:border-pink-800",
-  amber: "bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-100 border-amber-400 dark:border-amber-700",
-  rose: "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800",
+  neutral: "bg-[var(--bg-subtle)] text-[var(--ink-2)] border-[var(--line)]",
+  turf: "bg-[var(--turf-soft)] text-[var(--turf-ink)] border-[var(--turf-line)]",
+  sakura: "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4] border-[var(--sakura-line)]",
+  gold: "bg-[var(--gold-soft)] text-[var(--gold-dark)] border-[var(--gold)]/35",
+  teal: "bg-[#E6F5F4] dark:bg-[#57B4AE]/18 text-[#246662] dark:text-[#8AD8D3] border-[#3D9893]/35",
+  emerald: "bg-[var(--turf-soft)] text-[var(--turf-ink)] border-[var(--turf-line)]",
+  sky: "bg-[#EAF3FC] dark:bg-[#549EE0]/20 text-[#245F94] dark:text-[#9FD0F8] border-[#549EE0]/35",
+  blue: "bg-[#EAF3FC] dark:bg-[#549EE0]/20 text-[#245F94] dark:text-[#9FD0F8] border-[#549EE0]/35",
+  indigo: "bg-indigo-100/80 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200/80 dark:border-indigo-800/80",
+  violet: "bg-[#F2ECFA] dark:bg-[#6C44A8]/25 text-[#5B3B8C] dark:text-[#D9C6F7] border-[#6C44A8]/30",
+  purple: "bg-[#F2ECFA] dark:bg-[#6C44A8]/25 text-[#5B3B8C] dark:text-[#D9C6F7] border-[#6C44A8]/30",
+  pink: "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4] border-[var(--sakura-line)]",
+  amber: "bg-[var(--gold-soft)] text-[var(--gold-dark)] border-[var(--gold)]/35",
+  rose: "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4] border-[var(--sakura-line)]",
 };
 
 const SOLID_TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-zinc-700 text-white border-zinc-700 dark:bg-zinc-200 dark:text-zinc-900 dark:border-zinc-200",
-  emerald: "bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-400 dark:text-emerald-950 dark:border-emerald-400",
-  sky: "bg-sky-600 text-white border-sky-600 dark:bg-sky-400 dark:text-sky-950 dark:border-sky-400",
-  blue: "bg-blue-600 text-white border-blue-600 dark:bg-blue-400 dark:text-blue-950 dark:border-blue-400",
-  indigo: "bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-400 dark:text-indigo-950 dark:border-indigo-400",
-  violet: "bg-violet-600 text-white border-violet-600 dark:bg-violet-400 dark:text-violet-950 dark:border-violet-400",
-  purple: "bg-purple-600 text-white border-purple-600 dark:bg-purple-400 dark:text-purple-950 dark:border-purple-400",
-  pink: "bg-pink-600 text-white border-pink-600 dark:bg-pink-400 dark:text-pink-950 dark:border-pink-400",
-  amber: "bg-amber-500 text-amber-950 border-amber-500 dark:bg-amber-300 dark:text-amber-950 dark:border-amber-300",
-  rose: "bg-rose-600 text-white border-rose-600 dark:bg-rose-400 dark:text-rose-950 dark:border-rose-400",
+  neutral: "bg-[var(--ink-1)] text-[var(--bg-panel)] border-black/15",
+  turf: "bg-[var(--turf-fill)] text-white border-black/15",
+  sakura: "bg-[var(--sakura-fill)] text-white border-black/15",
+  gold: "bg-[var(--gold)] text-[#2E1F08] border-black/15",
+  teal: "bg-[var(--teal)] text-white border-black/15",
+  emerald: "bg-[var(--turf-fill)] text-white border-black/15",
+  sky: "bg-sky-700 text-white border-black/15",
+  blue: "bg-blue-700 text-white border-black/15",
+  indigo: "bg-indigo-700 text-white border-black/15",
+  violet: "bg-[#5B3B8C] text-white border-black/15",
+  purple: "bg-[#5B3B8C] text-white border-black/15",
+  pink: "bg-[var(--sakura-fill)] text-white border-black/15",
+  amber: "bg-[var(--gold)] text-[#2E1F08] border-black/15",
+  rose: "bg-[var(--sakura-fill)] text-white border-black/15",
 };
 
 const OUTLINE_TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-transparent text-zinc-600 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700",
-  emerald: "bg-transparent text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700",
-  sky: "bg-transparent text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-700",
-  blue: "bg-transparent text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700",
+  neutral: "bg-transparent text-[var(--ink-2)] border-[var(--line-strong)]",
+  turf: "bg-transparent text-[var(--turf-ink)] border-[var(--turf-line)]",
+  sakura: "bg-transparent text-[var(--sakura-dark)] dark:text-[#F9A8C4] border-[var(--sakura-line)]",
+  gold: "bg-transparent text-[var(--gold-dark)] border-[var(--gold)]/50",
+  teal: "bg-transparent text-[#246662] dark:text-[#8AD8D3] border-[#3D9893]/50",
+  emerald: "bg-transparent text-[var(--turf-ink)] border-[var(--turf-line)]",
+  sky: "bg-transparent text-[#245F94] dark:text-[#9FD0F8] border-[#549EE0]/45",
+  blue: "bg-transparent text-[#245F94] dark:text-[#9FD0F8] border-[#549EE0]/45",
   indigo: "bg-transparent text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700",
-  violet: "bg-transparent text-violet-700 dark:text-violet-300 border-violet-300 dark:border-violet-700",
-  purple: "bg-transparent text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700",
-  pink: "bg-transparent text-pink-700 dark:text-pink-300 border-pink-300 dark:border-pink-700",
-  amber: "bg-transparent text-amber-800 dark:text-amber-300 border-amber-400 dark:border-amber-700",
-  rose: "bg-transparent text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700",
+  violet: "bg-transparent text-[#5B3B8C] dark:text-[#D9C6F7] border-[#6C44A8]/45",
+  purple: "bg-transparent text-[#5B3B8C] dark:text-[#D9C6F7] border-[#6C44A8]/45",
+  pink: "bg-transparent text-[var(--sakura-dark)] dark:text-[#F9A8C4] border-[var(--sakura-line)]",
+  amber: "bg-transparent text-[var(--gold-dark)] border-amber-400 dark:border-amber-700",
+  rose: "bg-transparent text-[var(--sakura-dark)] dark:text-[#F9A8C4] border-[var(--sakura-line)]",
 };
 
 export interface BadgeClassNameOptions {
@@ -92,7 +108,7 @@ export function badgeClassName({
     "inline-flex items-center justify-center gap-1 rounded-md border font-semibold leading-none whitespace-nowrap shrink-0",
     SIZE_CLASSES[size],
     toneClasses,
-    uppercase ? "uppercase tracking-wider" : "",
+    uppercase ? "uppercase tracking-wide" : "",
     fullWidth ? "w-full" : "",
   ]
     .filter(Boolean)

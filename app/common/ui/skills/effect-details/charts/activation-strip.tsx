@@ -23,13 +23,13 @@ export function ActivationStrip({ courseLength, samples, bands }: {
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
       style={{ height: H }}
-      className="w-full rounded-md bg-zinc-50 dark:bg-zinc-900"
+      className="w-full rounded-md border border-[var(--line)] bg-[var(--bg-canvas)]"
     >
       {bands.map((b) => (
         <rect key={`${b.tone}-${b.start}`} x={x(b.start)} y={0} width={Math.max(0, x(b.end) - x(b.start))} height={H} className={BAND_FILL[b.tone]} />
       ))}
       {samples.map((s) => (
-        <rect key={s.meter} data-point="" x={x(s.meter) - barW / 2} y={0} width={barW} height={H} className="fill-amber-600/70 dark:fill-amber-400/70" />
+        <rect key={s.meter} data-point="" x={x(s.meter) - barW / 2} y={0} width={barW} height={H} fill="var(--gold)" fillOpacity={0.75} />
       ))}
     </svg>
   );

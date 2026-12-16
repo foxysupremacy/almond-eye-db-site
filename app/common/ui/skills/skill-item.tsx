@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { ArrowUpRightIcon } from "@/app/common/ui/primitives/icons";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { SkillHoverCard } from "@/app/common/ui/skills/details/skill-hover-card";
 
@@ -105,15 +106,15 @@ export function SkillItem({
 
   // Primary English title styling
   const titleColor = isBanned
-    ? "line-through text-zinc-500 dark:text-zinc-400"
+    ? "line-through text-[var(--ink-3)]"
     : canHover
-    ? "text-zinc-900 dark:text-zinc-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors"
-    : "text-zinc-900 dark:text-zinc-100";
+    ? "text-[var(--ink-1)] group-hover:text-[var(--turf-ink)] transition-colors"
+    : "text-[var(--ink-1)]";
 
   // Secondary Japanese subtitle styling (always stacked directly below English, never side-by-side)
   const subtitleColor = isBanned
-    ? "line-through text-zinc-400 dark:text-zinc-600 font-normal"
-    : "text-zinc-400 dark:text-zinc-500 font-normal";
+    ? "line-through text-[var(--ink-3)] font-normal"
+    : "text-[var(--ink-2)] font-normal";
 
   const coreContent = (
     <div className={`flex items-center ${config.gapClass} min-w-0 ${isBanned ? "opacity-60" : ""}`}>
@@ -123,7 +124,7 @@ export function SkillItem({
       <SkillIcon
         iconId={parsedIconId}
         name={skill.nameEn}
-        className={`${config.iconClass} object-contain flex-none drop-shadow-2xs`}
+        className={`${config.iconClass} object-contain shrink-0 flex-none drop-shadow-2xs`}
       />
 
       {/* Stacked Bilingual Text Container */}
@@ -134,7 +135,7 @@ export function SkillItem({
           </span>
           {hasExternalIcon && (
             <span
-              className={`${config.externalIconClass} text-zinc-400 dark:text-zinc-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 opacity-60 group-hover:opacity-100 transition-opacity flex-none`}
+              className={`${config.externalIconClass} text-[var(--ink-3)] group-hover:text-[var(--turf-ink)] opacity-75 group-hover:opacity-100 transition-colors flex-none`}
             >
               ↗
             </span>
@@ -192,9 +193,9 @@ export function SkillItem({
           }}
           aria-label={`Open physics trace for ${skill.nameEn || skill.nameJp}`}
           title="Physics Trace & Effect Details"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-zinc-400 transition-colors hover:border-zinc-200 hover:bg-zinc-100 hover:text-emerald-600 dark:text-zinc-500 dark:hover:border-white/10 dark:hover:bg-[#232325] dark:hover:text-emerald-400 cursor-pointer"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-[var(--ink-3)] transition-colors hover:border-[var(--line)] hover:bg-[var(--bg-hover)] hover:text-[var(--turf-ink)] cursor-pointer"
         >
-          <span aria-hidden="true" className="text-xs leading-none">↗</span>
+          <ArrowUpRightIcon className="h-3.5 w-3.5" />
         </button>
       )}
     </div>
@@ -211,7 +212,7 @@ export function SkillItem({
       {hasChildrenOrDesc && (
         <div className="skill-item-children">
           {description !== undefined && descriptionLine && (
-            <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-zinc-700 dark:text-zinc-300">
+            <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-[var(--ink-1)]/90">
               {descriptionLine}
             </p>
           )}

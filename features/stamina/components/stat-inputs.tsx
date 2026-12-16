@@ -19,7 +19,7 @@ function StatInput({ stat, value, onChange }: { stat: keyof StatBlock; value: nu
   const rankText = `${STAT_LABELS[stat]} rank ${rank.label}`;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+      <label htmlFor={id} className="flex items-center gap-1 text-[11px] font-medium text-[var(--ink-2)]">
         <StatIcon stat={STAT_LABELS[stat]} className="h-4 w-4 flex-none" />
         {STAT_LABELS[stat]}
       </label>
@@ -44,7 +44,7 @@ function StatInput({ stat, value, onChange }: { stat: keyof StatBlock; value: nu
             setDraft(String(next));
             if (next !== value) onChange(next);
           }}
-          className="min-h-11 w-full min-w-0 rounded-lg border border-zinc-200 bg-white pl-10 pr-1.5 text-sm font-semibold tabular-nums text-zinc-900 outline-none transition-colors hover:border-zinc-300 focus-visible:ring-2 focus-visible:ring-emerald-500/70 md:min-h-9 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] pl-10 pr-1.5 font-mono text-sm font-semibold tabular-nums text-[var(--ink-1)] outline-none transition-colors hover:border-[var(--ink-2)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-9"
         />
       </div>
     </div>

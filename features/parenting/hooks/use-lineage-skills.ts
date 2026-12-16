@@ -375,6 +375,7 @@ export function useLineageSkills() {
   return {
     setup,
     characters,
+    skillsById,
     charaByCardIdMap,
     p1Chara,
     p2Chara,

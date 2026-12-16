@@ -59,7 +59,7 @@ export function StatusRankIcon({
       <span
         aria-label="Not rated"
         title="Not rated"
-        className={`inline-flex items-center justify-center font-bold text-zinc-400 dark:text-zinc-500 ${className}`}
+        className={`inline-flex items-center justify-center font-bold text-[var(--ink-3)] ${className}`}
       >
         —
       </span>

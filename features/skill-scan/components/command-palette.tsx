@@ -2,7 +2,6 @@
 
 import { useContext, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Link as AriaLink } from "react-aria-components/Link";
-import { Radio, RadioGroup } from "react-aria-components/RadioGroup";
 import CardTypeIcon from "@/app/common/ui/cards/card-type-icon";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { AppDialog } from "@/app/common/ui/controls/app-dialog";
@@ -10,6 +9,7 @@ import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 import { PickerSearchBar } from "@/app/common/ui/controls/picker-search-bar";
 import { CharacterPortrait } from "@/app/common/ui/primitives/character-portrait";
 import { FlagIcon, ScanTextIcon, SearchIcon } from "@/app/common/ui/primitives/icons";
+import { SegmentedTabs } from "@/app/common/ui/primitives/segmented-tabs";
 import { useSpatialSkillInspector } from "@/app/common/ui/skills/details/skill-hover-card";
 import { CardSourceIcon } from "@/app/common/ui/skills/skill-badges";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
@@ -152,41 +152,28 @@ export function CommandPalette({
       size="lg"
       overlayLayer="picker"
       header={
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3">
-          <RadioGroup
-            aria-label="Command palette mode"
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--divider)] px-4 py-3">
+          <SegmentedTabs
+            ariaLabel="Command palette mode"
             value={tab}
-            onChange={(value) => setTab(value as CommandPaletteTab)}
-            orientation="horizontal"
-            className="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium dark:bg-[#19191b]"
-          >
-            <Radio
-              value="search"
-              className={`flex min-h-8 items-center gap-1.5 rounded-md px-3 py-1 cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 ${
-                tab === "search"
-                  ? "bg-white text-zinc-900 font-semibold shadow-2xs dark:bg-[#232325] dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-              }`}
-            >
-              <SearchIcon className="h-3.5 w-3.5" />
-              <span>Search</span>
-            </Radio>
-            <Radio
-              value="ocr"
-              className={`flex min-h-8 items-center gap-1.5 rounded-md px-3 py-1 cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 ${
-                tab === "ocr"
-                  ? "bg-white text-zinc-900 font-semibold shadow-2xs dark:bg-[#232325] dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-              }`}
-            >
-              <ScanTextIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>OCR Scan</span>
-            </Radio>
-          </RadioGroup>
+            onChange={setTab}
+            options={[
+              {
+                value: "search",
+                label: "Search",
+                icon: <SearchIcon className="h-3.5 w-3.5" />,
+              },
+              {
+                value: "ocr",
+                label: "OCR Scan",
+                icon: <ScanTextIcon className="h-3.5 w-3.5 text-[var(--turf-ink)]" />,
+              },
+            ]}
+          />
 
           <div className="flex items-center gap-2">
-            <kbd className="hidden sm:inline-block rounded border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
-              ESC
+            <kbd className="hidden rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-2)] sm:inline-block">
+              Esc
             </kbd>
             <AppButton variant="quiet" size="sm" onPress={handleClose}>
               Close
@@ -212,7 +199,7 @@ export function CommandPalette({
             onChange={setQuery}
             autoFocus
             placeholder="Search supports, trainees, skills, G1 tracks, or presets…"
-            inputClassName="min-h-10 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] px-3.5 py-2 pr-10 text-sm text-zinc-900 outline-none focus:border-emerald-500 dark:text-zinc-100"
+            inputClassName="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3.5 py-2 pr-10 text-sm text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none focus:border-[var(--turf)] md:min-h-10"
           />
 
           {loading && !data && (
@@ -222,10 +209,10 @@ export function CommandPalette({
           {/* Skills */}
           {results.skills.length > 0 && (
             <section aria-label="Matched skills">
-              <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              <h3 className="mb-1 text-xs font-semibold text-[var(--ink-3)]">
                 Skills
               </h3>
-              <ul className="divide-y divide-[var(--border-hairline)]">
+              <ul className="divide-y divide-[var(--divider)]">
                 {results.skills.map((skill) => (
                   <li key={skill.id} className="flex items-center justify-between gap-2 py-1">
                     <button
@@ -249,7 +236,7 @@ export function CommandPalette({
                           setTab("ocr");
                         }
                       }}
-                      className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-zinc-100/80 dark:hover:bg-[#232325] cursor-pointer"
+                      className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-[var(--bg-raised)] md:min-h-10"
                     >
                       <SkillIcon
                         iconId={skill.iconId}
@@ -257,13 +244,13 @@ export function CommandPalette({
                         className="h-7 w-7 shrink-0 object-contain"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <span className="block truncate text-xs font-semibold text-[var(--ink-1)]">
                           {skill.nameEn}
                         </span>
                         {skill.nameJp && (
                           <span
                             lang="ja"
-                            className="mt-0.5 block truncate text-[11px] text-zinc-400 dark:text-zinc-500"
+                            className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]"
                           >
                             {skill.nameJp}
                           </span>
@@ -290,25 +277,25 @@ export function CommandPalette({
           {/* Support Cards */}
           {results.cards.length > 0 && (
             <section aria-label="Matched support cards">
-              <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                Support Cards
+              <h3 className="mb-1 text-xs font-semibold text-[var(--ink-3)]">
+                Support cards
               </h3>
-              <ul className="divide-y divide-[var(--border-hairline)]">
+              <ul className="divide-y divide-[var(--divider)]">
                 {results.cards.map((card) => {
                   const rarity = RARITY_META[card.rarity];
                   const inner = (
                     <>
-                      <CardSourceIcon cardId={card.id} cardName={card.nameEn} className="h-8 w-8" />
+                      <CardSourceIcon cardId={card.id} cardName={card.nameEn} className="h-8 w-8 rounded-lg" />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
                           {rarity && (
                             <span
-                              className={`inline-flex h-4 items-center rounded px-1 text-[9px] ${rarity.chip}`}
+                              className={`inline-flex h-4 items-center rounded-md px-1.5 text-[9px] font-bold ${rarity.chip}`}
                             >
                               {rarity.label}
                             </span>
                           )}
-                          <span className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                          <span className="truncate text-xs font-semibold text-[var(--ink-1)]">
                             {card.nameEn}
                           </span>
                           <CardTypeIcon type={card.type} />
@@ -316,13 +303,13 @@ export function CommandPalette({
                         {card.nameJp && (
                           <span
                             lang="ja"
-                            className="mt-0.5 block truncate text-[11px] text-zinc-400 dark:text-zinc-500"
+                            className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]"
                           >
                             {card.nameJp}
                           </span>
                         )}
                       </span>
-                      <span aria-hidden="true" className="text-xs text-zinc-400">
+                      <span aria-hidden="true" className="text-xs text-[var(--ink-3)]">
                         ↗
                       </span>
                     </>
@@ -336,7 +323,7 @@ export function CommandPalette({
                             onSelectCard(card.id);
                             handleClose();
                           }}
-                          className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-zinc-100/80 dark:hover:bg-[#232325] cursor-pointer"
+                          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[var(--bg-raised)] md:min-h-10"
                         >
                           {inner}
                         </button>
@@ -344,7 +331,7 @@ export function CommandPalette({
                         <AriaLink
                           href={`/supports/${card.id}`}
                           onClick={handleClose}
-                          className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-zinc-100/80 dark:hover:bg-[#232325]"
+                          className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--bg-raised)] md:min-h-10"
                         >
                           {inner}
                         </AriaLink>
@@ -359,26 +346,26 @@ export function CommandPalette({
           {/* Characters */}
           {results.characters.length > 0 && (
             <section aria-label="Matched characters">
-              <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              <h3 className="mb-1 text-xs font-semibold text-[var(--ink-3)]">
                 Characters
               </h3>
-              <ul className="divide-y divide-[var(--border-hairline)]">
+              <ul className="divide-y divide-[var(--divider)]">
                 {results.characters.map((ch) => {
                   const inner = (
                     <>
-                      <CharacterPortrait src={ch.imgUrl} className="h-8 w-8" />
+                      <CharacterPortrait src={ch.imgUrl} className="h-8 w-8 rounded-lg" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <span className="block truncate text-xs font-semibold text-[var(--ink-1)]">
                           {ch.nameEn}
                         </span>
                         <span
                           lang="ja"
-                          className="mt-0.5 block truncate text-[11px] text-zinc-400 dark:text-zinc-500"
+                          className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]"
                         >
                           {ch.titleEn || ch.titleJp || ch.nameJp}
                         </span>
                       </span>
-                      <span aria-hidden="true" className="text-xs text-zinc-400">
+                      <span aria-hidden="true" className="text-xs text-[var(--ink-3)]">
                         ↗
                       </span>
                     </>
@@ -392,7 +379,7 @@ export function CommandPalette({
                             onSelectCharacter(ch.id);
                             handleClose();
                           }}
-                          className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-zinc-100/80 dark:hover:bg-[#232325] cursor-pointer"
+                          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[var(--bg-raised)] md:min-h-10"
                         >
                           {inner}
                         </button>
@@ -400,7 +387,7 @@ export function CommandPalette({
                         <AriaLink
                           href={`/characters/${ch.id}`}
                           onClick={handleClose}
-                          className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-zinc-100/80 dark:hover:bg-[#232325]"
+                          className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--bg-raised)] md:min-h-10"
                         >
                           {inner}
                         </AriaLink>
@@ -415,10 +402,10 @@ export function CommandPalette({
           {/* G1 Races / Tracks */}
           {results.races.length > 0 && (
             <section aria-label="G1 Tracks">
-              <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                G1 Races & Tracks
+              <h3 className="mb-1 text-xs font-semibold text-[var(--ink-3)]">
+                G1 races &amp; tracks
               </h3>
-              <ul className="divide-y divide-[var(--border-hairline)]">
+              <ul className="divide-y divide-[var(--divider)]">
                 {results.races.map((race) => (
                   <li key={race.id}>
                     <button
@@ -427,15 +414,15 @@ export function CommandPalette({
                         trackCtx?.selectG1Race(race);
                         handleClose();
                       }}
-                      className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-zinc-100/80 dark:hover:bg-[#232325] cursor-pointer"
+                      className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs transition-colors hover:bg-[var(--bg-raised)] md:min-h-9"
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <FlagIcon className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
+                        <FlagIcon className="h-3.5 w-3.5 shrink-0 text-[var(--turf-ink)]" />
+                        <span className="truncate font-semibold text-[var(--ink-1)]">
                           {race.nameEn}
                         </span>
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink-2)]">
                         {race.terrain === 2 ? "Dirt" : "Turf"} · {race.distance}m
                       </span>
                     </button>
@@ -448,10 +435,10 @@ export function CommandPalette({
           {/* Saved Presets */}
           {results.presets.length > 0 && (
             <section aria-label="Saved presets">
-              <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                Saved Presets
+              <h3 className="mb-1 text-xs font-semibold text-[var(--ink-3)]">
+                Saved presets
               </h3>
-              <ul className="divide-y divide-[var(--border-hairline)]">
+              <ul className="divide-y divide-[var(--divider)]">
                 {results.presets.map((preset) => {
                   const active = preset.id === presetsCtx?.activePresetId;
                   return (
@@ -462,20 +449,20 @@ export function CommandPalette({
                           presetsCtx?.setActivePresetId(preset.id);
                           handleClose();
                         }}
-                        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-zinc-100/80 dark:hover:bg-[#232325] cursor-pointer"
+                        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs transition-colors hover:bg-[var(--bg-raised)] md:min-h-9"
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${
-                              active ? "bg-emerald-500" : "bg-zinc-400 dark:bg-zinc-600"
+                            className={`h-2 w-2 shrink-0 rounded-sm ${
+                              active ? "bg-[var(--turf)]" : "bg-[var(--line-strong)]"
                             }`}
                           />
-                          <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
+                          <span className="truncate font-semibold text-[var(--ink-1)]">
                             {preset.name}
                           </span>
                         </span>
                         {active && (
-                          <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span className="text-[11px] font-semibold text-[var(--turf-ink)]">
                             Active
                           </span>
                         )}
@@ -494,7 +481,7 @@ export function CommandPalette({
             results.races.length === 0 &&
             results.presets.length === 0 && (
               <div className="py-6 text-center">
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">No direct matches for “{query}”.</p>
+                <p className="text-xs text-[var(--ink-2)]">No direct matches for “{query}”.</p>
                 <AppButton
                   type="button"
                   variant="secondary"

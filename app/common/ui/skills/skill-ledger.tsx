@@ -1,17 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Radio, RadioGroup } from "react-aria-components/RadioGroup";
 import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-icon";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { AppSelect } from "@/app/common/ui/controls/app-select";
 import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
-import { MobileFilters } from "@/app/common/ui/controls/mobile-filters";
 import { PickerSearchBar } from "@/app/common/ui/controls/picker-search-bar";
 import { AnimatedList } from "@/app/common/ui/primitives/animated-list";
 import { Badge } from "@/app/common/ui/primitives/badge";
 import { CharacterPortrait } from "@/app/common/ui/primitives/character-portrait";
-import { CheckIcon, ClipboardIcon, DownloadIcon } from "@/app/common/ui/primitives/icons";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ClipboardIcon,
+  DownloadIcon,
+  FilterIcon,
+} from "@/app/common/ui/primitives/icons";
 import { useSpatialSkillInspector } from "@/app/common/ui/skills/details/skill-hover-card";
 import DuplicateSkillBadge from "@/app/common/ui/skills/provenance/duplicate-skill-badge";
 import EventChainAttribution from "@/app/common/ui/skills/provenance/event-chain-attribution";
@@ -274,7 +279,16 @@ export function SkillLedger({
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedEffects, setSelectedEffects] = useState<SkillEffectCategory[]>([]);
   const [viewMode, setViewMode] = useState<SkillLedgerViewMode>(mode === "pedigree" ? "parent" : "list");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const tier2Id = useId();
+
+  const advancedFilterCount =
+    (mode === "main" ? Number(mainSourceFilter !== "all") : 0) +
+    (mode === "parent-deck" ? Number(parentScope !== "all") : 0) +
+    (mode !== "main" ? Number(categoryFilter !== "all") : 0) +
+    selectedEffects.length;
+  const tier2Expanded = filtersOpen || advancedFilterCount > 0;
 
   const activePool = mode === "parent-deck" && parentScope === "others" ? otherSkills : skills;
 
@@ -456,11 +470,11 @@ export function SkillLedger({
     return (
       <li
         key={`${contextCardId ?? "u"}-${entry.id}-${entry.source ?? "s"}`}
-        className={`flex items-start gap-3 border-l-4 px-3.5 py-2.5 transition-colors ${getSkillRarityStripeClass(
+        className={`flex items-start gap-3 border-l-4 px-4 py-3 transition-colors ${getSkillRarityStripeClass(
           entry.rarity,
-        )} ${rStyle.bgClass ?? "bg-white dark:bg-[#19191b]"} hover:bg-zinc-100/70 dark:hover:bg-[#232325]/80 ${
-          isBanned ? "opacity-60 bg-rose-50/20 dark:bg-rose-950/10" : ""
-        } ${isPinned ? "ring-1 ring-inset ring-emerald-500/40" : ""}`}
+        )} ${rStyle.bgClass ?? "bg-[var(--bg-panel)]"} hover:brightness-[0.985] dark:hover:brightness-[1.06] ${
+          isBanned ? "opacity-60 bg-rose-50/25 dark:bg-rose-950/15" : ""
+        } ${isPinned ? "ring-1 ring-inset ring-[var(--turf)]" : ""}`}
       >
         <div className="min-w-0 flex-1">
           <SkillItem
@@ -520,7 +534,7 @@ export function SkillLedger({
             }
           >
             {entry.descEn && (
-              <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-zinc-700 dark:text-zinc-300">
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--ink-1)]/90">
                 {entry.descEn}
               </p>
             )}
@@ -529,7 +543,7 @@ export function SkillLedger({
               eventGrants.length > 0 ||
               entry.eventMeta ||
               entry.originalGoldSkill) && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--ink-2)]">
                 {iconSources.length > 0 && <SkillSourceIcons sources={iconSources} iconClassName="h-5 w-5" />}
                 {primarySource && eventGrants.length === 0 && !entry.eventMeta && (
                   <SourceBadge
@@ -555,43 +569,188 @@ export function SkillLedger({
 
   return (
     <section aria-label={resolvedTitle} className={`mt-6 ${className}`}>
-      {/* Mobile Header + Search */}
-      <div className="mb-3 md:hidden">
-        <h2 className="mb-2 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-          {resolvedTitle} <span className="text-sm font-normal text-zinc-500">({counts.total})</span>
-        </h2>
-        <PickerSearchBar
-          label={`Search ${resolvedTitle}`}
-          value={search}
-          onChange={setSearch}
-          placeholder="Search skills…"
-          inputClassName="min-h-11 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] px-3 text-base text-zinc-900 dark:text-zinc-100"
-        />
+      {/* Ledger Title Header */}
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-semibold text-[var(--ink-1)]">
+            {resolvedTitle}{" "}
+            <span className="font-mono text-sm font-normal tabular-nums text-[var(--ink-3)]">
+              ({counts.total})
+            </span>
+          </h2>
+          <p className="text-xs text-[var(--ink-2)]">{resolvedSubtitle}</p>
+        </div>
       </div>
 
-      <MobileFilters
-        count={
-          Number(rarityFilter !== "all") +
-          Number(mainSourceFilter !== "all") +
-          Number(categoryFilter !== "all") +
-          Number(selectedEffects.length > 0)
-        }
-        summary={`${filtered.length} skills · ${viewMode === "list" ? "unified" : viewMode === "card" ? "by card" : "by parent"}`}
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-                {resolvedTitle}{" "}
-                <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">({counts.total})</span>
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{resolvedSubtitle}</p>
+      {/* Turf Craft Crisp Panel Shell (12px panel / 8px controls / 6px badges) */}
+      <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)]">
+        {/* Tier 1 Filter Rail (Always Visible) */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--divider)] px-3.5 py-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <div className="w-full sm:w-52">
+              <PickerSearchBar
+                label={`Search ${resolvedTitle}`}
+                value={search}
+                onChange={setSearch}
+                placeholder="Search skills…"
+                inputClassName="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 pr-9 text-base text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none focus:border-[var(--sakura)] md:min-h-8 md:text-xs"
+              />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Rarity Chips (Active = Sakura Fill >= 5.3:1) */}
+            <RadioGroup
+              aria-label="Skill rarity"
+              value={rarityFilter}
+              onChange={(v) => setRarityFilter(v as RarityFilterKey)}
+              orientation="horizontal"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {(
+                [
+                  ["all", "All", counts.total],
+                  ["white", "White", counts.white],
+                  ["gold", "Gold", counts.gold],
+                  ["unique", "Unique", counts.unique],
+                  ["evolved", "Evolved", counts.evolved],
+                ] as const
+              ).map(([value, label, count]) => (
+                <Radio
+                  key={value}
+                  value={value}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs cursor-pointer whitespace-nowrap outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--sakura)] transition-colors md:min-h-8 ${
+                    rarityFilter === value
+                      ? "border-black/10 bg-[var(--sakura-fill)] font-semibold text-white shadow-[var(--btn-sheen)]"
+                      : "border-[var(--line)] bg-[var(--bg-canvas)] font-medium text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--ink-1)]"
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span
+                    className={`font-mono text-[11px] tabular-nums ${
+                      rarityFilter === value ? "text-white/90" : "text-[var(--ink-3)]"
+                    }`}
+                  >
+                    ({count})
+                  </span>
+                </Radio>
+              ))}
+            </RadioGroup>
+
+            {/* Pedigree Branch Scope (All / P1 / P2) */}
+            {mode === "pedigree" && (
+              <RadioGroup
+                aria-label="Pedigree branch"
+                value={pedigreeBranch}
+                onChange={(v) => setPedigreeBranch(v as PedigreeBranchFilter)}
+                orientation="horizontal"
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1 text-xs font-medium"
+              >
+                {(
+                  [
+                    ["all", "All"],
+                    ["p1", "P1"],
+                    ["p2", "P2"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <Radio
+                    key={value}
+                    value={value}
+                    className={`flex min-h-9 items-center rounded-lg px-2.5 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf)] transition-colors md:min-h-7 ${
+                      pedigreeBranch === value
+                        ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                        : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                    }`}
+                  >
+                    {label}
+                  </Radio>
+                ))}
+              </RadioGroup>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Progressive Disclosure Toggle for Tier 2 */}
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((prev) => !prev)}
+              aria-expanded={tier2Expanded}
+              aria-controls={tier2Id}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf)] md:min-h-8 ${
+                tier2Expanded
+                  ? "border-[var(--turf-line)] bg-[var(--turf-soft)] font-semibold text-[var(--turf-ink)]"
+                  : "border-[var(--line)] bg-[var(--bg-canvas)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--ink-1)]"
+              }`}
+            >
+              <FilterIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>Filters</span>
+              {advancedFilterCount > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[var(--sakura-fill)] px-1 font-mono text-[10px] font-semibold tabular-nums text-white">
+                  {advancedFilterCount}
+                </span>
+              )}
+              <ChevronDownIcon className={`h-3.5 w-3.5 shrink-0 ${tier2Expanded ? "rotate-180" : ""}`} />
+            </button>
+
+            {/* View Mode Segmented Control (12px outer rail -> 8px inner tabs) */}
+            <RadioGroup
+              aria-label="Skill view mode"
+              value={viewMode}
+              onChange={(v) => setViewMode(v as SkillLedgerViewMode)}
+              orientation="horizontal"
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1 text-xs font-medium"
+            >
+              <Radio
+                value="list"
+                className={`flex min-h-9 items-center rounded-lg px-2.5 text-xs cursor-pointer whitespace-nowrap outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf)] transition-colors md:min-h-7 ${
+                  viewMode === "list"
+                    ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                    : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                }`}
+              >
+                Unified
+              </Radio>
+              {(mode === "main" || mode === "parent-deck") && (
+                <Radio
+                  value="card"
+                  className={`flex min-h-9 items-center rounded-lg px-2.5 text-xs cursor-pointer whitespace-nowrap outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf)] transition-colors md:min-h-7 ${
+                    viewMode === "card"
+                      ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                      : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                  }`}
+                >
+                  By Card
+                </Radio>
+              )}
+              {(mode === "parent-deck" || mode === "pedigree") && (
+                <Radio
+                  value="parent"
+                  className={`flex min-h-9 items-center rounded-lg px-2.5 text-xs cursor-pointer whitespace-nowrap outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf)] transition-colors md:min-h-7 ${
+                    viewMode === "parent"
+                      ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                      : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                  }`}
+                >
+                  By Parent
+                </Radio>
+              )}
+            </RadioGroup>
+          </div>
+        </div>
+
+        {/* Tier 2 Collapsible Advanced Filter Drawer */}
+        <div
+          id={tier2Id}
+          hidden={!tier2Expanded}
+          className={
+            tier2Expanded
+              ? "flex flex-col gap-2.5 border-b border-[var(--divider)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs"
+              : "hidden"
+          }
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-3">
               {mode === "main" && onRunningStyleChange && (
-                <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  <span className="hidden sm:inline">Style</span>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink-2)]">
+                  <span>Style</span>
                   <AppSelect
                     value={String(runningStyle ?? "")}
                     onValueChange={(value) =>
@@ -606,215 +765,106 @@ export function SkillLedger({
                 </label>
               )}
 
-              <div className="hidden w-40 md:block sm:w-44">
-                <PickerSearchBar
-                  label={`Search ${resolvedTitle}`}
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Search skills…"
-                  inputClassName="min-h-8 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] px-2.5 py-1.5 pr-10 text-xs text-zinc-900 outline-none focus:border-emerald-500 dark:text-zinc-100"
-                />
-              </div>
-
-              {/* Rarity Filter */}
-              <RadioGroup
-                aria-label="Skill rarity"
-                value={rarityFilter}
-                onChange={(v) => setRarityFilter(v as RarityFilterKey)}
-                orientation="horizontal"
-                className="inline-flex flex-wrap rounded-lg bg-zinc-100 p-0.5 text-xs font-medium dark:bg-[#19191b]"
-              >
-                {(
-                  [
-                    ["all", `All (${counts.total})`],
-                    ["white", `White (${counts.white})`],
-                    ["gold", `Gold (${counts.gold})`],
-                    ["unique", `Unique (${counts.unique})`],
-                    ["evolved", `Evolved (${counts.evolved})`],
-                  ] as const
-                ).map(([value, label]) => (
-                  <Radio
-                    key={value}
-                    value={value}
-                    className={`min-h-8 flex items-center rounded-md px-2 py-1 text-xs cursor-pointer whitespace-nowrap outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 transition-colors ${
-                      rarityFilter === value
-                        ? "bg-white dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 font-semibold shadow-2xs"
-                        : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    {label}
-                  </Radio>
-                ))}
-              </RadioGroup>
-
               {/* Main Source Filter */}
               {mode === "main" && (
-                <RadioGroup
-                  aria-label="Skill source"
-                  value={mainSourceFilter}
-                  onChange={(v) => setMainSourceFilter(v as "all" | "event" | "hint")}
-                  orientation="horizontal"
-                  className="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium dark:bg-[#19191b]"
-                >
-                  {(
-                    [
-                      ["all", "All Sources"],
-                      ["event", "Event"],
-                      ["hint", "Hint"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <Radio
-                      key={value}
-                      value={value}
-                      className={`min-h-8 flex items-center rounded-md px-2.5 py-1 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 transition-colors ${
-                        mainSourceFilter === value
-                          ? "bg-white dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 font-semibold shadow-2xs"
-                          : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                      }`}
-                    >
-                      {label}
-                    </Radio>
-                  ))}
-                </RadioGroup>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-medium text-[var(--ink-3)]">Source</span>
+                  <RadioGroup
+                    aria-label="Skill source"
+                    value={mainSourceFilter}
+                    onChange={(v) => setMainSourceFilter(v as "all" | "event" | "hint")}
+                    orientation="horizontal"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {(
+                      [
+                        ["all", "All Sources"],
+                        ["event", "Event"],
+                        ["hint", "Hint"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <Radio
+                        key={value}
+                        value={value}
+                        className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf)] transition-colors md:min-h-8 ${
+                          mainSourceFilter === value
+                            ? "border-black/10 bg-[var(--turf-fill)] font-semibold text-white shadow-[var(--btn-sheen)]"
+                            : "border-[var(--line)] bg-[var(--bg-panel)] font-medium text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink-1)]"
+                        }`}
+                      >
+                        {label}
+                      </Radio>
+                    ))}
+                  </RadioGroup>
+                </div>
               )}
 
               {/* Parent Deck Scope (All / Cards / Parents / Others) */}
               {mode === "parent-deck" && (
-                <RadioGroup
-                  aria-label="Parent skill scope"
-                  value={parentScope}
-                  onChange={(v) => setParentScope(v as ParentSourceScope)}
-                  orientation="horizontal"
-                  className="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium dark:bg-[#19191b]"
-                >
-                  {(
-                    [
-                      ["all", "All"],
-                      ["cards", "Cards"],
-                      ["parents", "Parents"],
-                      ["others", "Others"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <Radio
-                      key={value}
-                      value={value}
-                      className={`min-h-8 flex items-center rounded-md px-2.5 py-1 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 transition-colors ${
-                        parentScope === value
-                          ? "bg-white dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 font-semibold shadow-2xs"
-                          : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                      }`}
-                    >
-                      {label}
-                    </Radio>
-                  ))}
-                </RadioGroup>
-              )}
-
-              {/* Pedigree Branch Scope (All / P1 / P2) */}
-              {mode === "pedigree" && (
-                <RadioGroup
-                  aria-label="Pedigree branch"
-                  value={pedigreeBranch}
-                  onChange={(v) => setPedigreeBranch(v as PedigreeBranchFilter)}
-                  orientation="horizontal"
-                  className="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium dark:bg-[#19191b]"
-                >
-                  {(
-                    [
-                      ["all", "All"],
-                      ["p1", "P1"],
-                      ["p2", "P2"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <Radio
-                      key={value}
-                      value={value}
-                      className={`min-h-8 flex items-center rounded-md px-2.5 py-1 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 transition-colors ${
-                        pedigreeBranch === value
-                          ? "bg-white dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 font-semibold shadow-2xs"
-                          : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                      }`}
-                    >
-                      {label}
-                    </Radio>
-                  ))}
-                </RadioGroup>
-              )}
-
-              {/* View Mode Switcher */}
-              <RadioGroup
-                aria-label="Skill view mode"
-                value={viewMode}
-                onChange={(v) => setViewMode(v as SkillLedgerViewMode)}
-                orientation="horizontal"
-                className="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium dark:bg-[#19191b]"
-              >
-                <Radio
-                  value="list"
-                  className={`min-h-8 flex items-center rounded-md px-2.5 py-1 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 transition-colors ${
-                    viewMode === "list"
-                      ? "bg-white dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 font-semibold shadow-2xs"
-                      : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                  }`}
-                >
-                  Unified
-                </Radio>
-                {(mode === "main" || mode === "parent-deck") && (
-                  <Radio
-                    value="card"
-                    className={`min-h-8 flex items-center rounded-md px-2.5 py-1 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 transition-colors ${
-                      viewMode === "card"
-                        ? "bg-white dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 font-semibold shadow-2xs"
-                        : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                    }`}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-medium text-[var(--ink-3)]">Scope</span>
+                  <RadioGroup
+                    aria-label="Parent skill scope"
+                    value={parentScope}
+                    onChange={(v) => setParentScope(v as ParentSourceScope)}
+                    orientation="horizontal"
+                    className="flex flex-wrap items-center gap-1.5"
                   >
-                    Group by Card
-                  </Radio>
-                )}
-                {(mode === "parent-deck" || mode === "pedigree") && (
-                  <Radio
-                    value="parent"
-                    className={`min-h-8 flex items-center rounded-md px-2.5 py-1 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 transition-colors ${
-                      viewMode === "parent"
-                        ? "bg-white dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 font-semibold shadow-2xs"
-                        : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    Group by Parent
-                  </Radio>
-                )}
-              </RadioGroup>
-
-              {/* Export actions for Parent Deck & Pedigree */}
-              {mode !== "main" && filtered.length > 0 && (
-                <div className="flex items-center gap-1">
-                  <AppButton variant="secondary" size="sm" onPress={handleCopyExport}>
-                    {copied ? (
-                      <CheckIcon className="h-3.5 w-3.5 text-emerald-500" />
-                    ) : (
-                      <ClipboardIcon className="h-3.5 w-3.5" />
-                    )}
-                    <span>{copied ? "Copied" : `Copy (${filtered.length})`}</span>
-                  </AppButton>
-                  <AppButton
-                    variant="secondary"
-                    size="sm"
-                    onPress={handleDownloadExport}
-                    title="Download .txt"
-                  >
-                    <DownloadIcon className="h-3.5 w-3.5" />
-                    <span>.txt</span>
-                  </AppButton>
+                    {(
+                      [
+                        ["all", "All"],
+                        ["cards", "Cards"],
+                        ["parents", "Parents"],
+                        ["others", "Others"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <Radio
+                        key={value}
+                        value={value}
+                        className={`inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf)] transition-colors md:min-h-8 ${
+                          parentScope === value
+                            ? "border-black/10 bg-[var(--turf-fill)] font-semibold text-white shadow-[var(--btn-sheen)]"
+                            : "border-[var(--line)] bg-[var(--bg-panel)] font-medium text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink-1)]"
+                        }`}
+                      >
+                        {label}
+                      </Radio>
+                    ))}
+                  </RadioGroup>
                 </div>
               )}
             </div>
+
+            {/* Export actions for Parent Deck & Pedigree */}
+            {mode !== "main" && filtered.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <AppButton variant="secondary" size="sm" onPress={handleCopyExport}>
+                  {copied ? (
+                    <CheckIcon className="h-3.5 w-3.5 text-[var(--turf)]" />
+                  ) : (
+                    <ClipboardIcon className="h-3.5 w-3.5" />
+                  )}
+                  <span>{copied ? "Copied" : `Copy (${filtered.length})`}</span>
+                </AppButton>
+                <AppButton
+                  variant="secondary"
+                  size="sm"
+                  onPress={handleDownloadExport}
+                  title="Download .txt"
+                >
+                  <DownloadIcon className="h-3.5 w-3.5" />
+                  <span>.txt</span>
+                </AppButton>
+              </div>
+            )}
           </div>
 
           {/* Secondary Category Filter Tabs + Effect Filter */}
           {(mode === "parent-deck" || mode === "pedigree" || skillDetailsById) && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--divider)] pt-2.5">
               {mode !== "main" && (
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-medium text-[var(--ink-3)]">Category</span>
                   {(mode === "parent-deck" ? PARENT_CATEGORY_TABS : PEDIGREE_CATEGORY_TABS).map((tab) => {
                     const active = categoryFilter === tab.id;
                     return (
@@ -822,10 +872,10 @@ export function SkillLedger({
                         key={tab.id}
                         type="button"
                         onClick={() => setCategoryFilter(tab.id)}
-                        className={`min-h-7 rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer md:min-h-8 ${
                           active
-                            ? "bg-zinc-900 text-white font-semibold dark:bg-zinc-100 dark:text-zinc-900"
-                            : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-[#232325] dark:hover:text-zinc-200"
+                            ? "border-black/10 bg-[var(--turf-fill)] font-semibold text-white shadow-[var(--btn-sheen)]"
+                            : "border-[var(--line)] bg-[var(--bg-panel)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink-1)]"
                         }`}
                       >
                         {tab.label}
@@ -848,138 +898,142 @@ export function SkillLedger({
             </div>
           )}
         </div>
-      </MobileFilters>
 
-      {/* Body */}
-      {loading && !hasDeck ? (
-        <LoadingAnimation
-          active={loading && !hasDeck}
-          variant="inline"
-          label="Loading skills…"
-          className="mt-4"
-        />
-      ) : !hasDeck ? (
-        <div className="mt-4 border-t border-[var(--border-hairline)] py-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
-          {emptyMessage ?? "No cards or parents equipped yet."}
-        </div>
-      ) : viewMode === "card" && cardGroups.length > 0 ? (
-        <div className="mt-4 space-y-6">
-          {filteredCardGroups.map(({ card, slotIndex, skills: groupSkills }) => {
-            const cardLabel = card.nameEn || card.nameJp || `Card #${card.id}`;
-            return (
-              <div key={card.id} className="pt-2">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] py-2.5">
-                  <div className="flex items-center gap-3">
-                    {(card.portraitUrl || card.imgUrl) && (
-                      <img
-                        src={card.portraitUrl || card.imgUrl}
-                        alt=""
-                        loading="lazy"
-                        className="h-10 w-10 shrink-0 rounded-lg bg-zinc-50 object-contain p-0.5 dark:bg-[#232325]"
-                      />
-                    )}
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                          Slot {slotIndex + 1}: {cardLabel}
-                        </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                            RARITY_META[card.rarity]?.chip ??
-                            "bg-zinc-200 dark:bg-[#232325] text-zinc-700 dark:text-zinc-300"
-                          }`}
-                        >
-                          {RARITY_META[card.rarity]?.label ?? "R"}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 text-[11px] capitalize text-zinc-500 dark:text-zinc-400">
-                          <CardTypeIcon type={card.type} className="h-3.5 w-3.5 object-contain" />
-                          <span>{formatCardType(card.type)}</span>
-                        </span>
-                        {card.nameJp && (
-                          <>
-                            <span className="text-zinc-300 dark:text-zinc-700">·</span>
-                            <span lang="ja" className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                              {card.nameJp}
-                            </span>
-                          </>
-                        )}
+        {/* Body */}
+        {loading && !hasDeck ? (
+          <LoadingAnimation
+            active={loading && !hasDeck}
+            variant="inline"
+            label="Loading skills…"
+            className="py-6"
+          />
+        ) : !hasDeck ? (
+          <div className="py-10 text-center text-xs text-[var(--ink-3)]">
+            {emptyMessage ?? "No cards or parents equipped yet."}
+          </div>
+        ) : viewMode === "card" && cardGroups.length > 0 ? (
+          <div className="divide-y divide-[var(--line)]">
+            {filteredCardGroups.map(({ card, slotIndex, skills: groupSkills }) => {
+              const cardLabel = card.nameEn || card.nameJp || `Card #${card.id}`;
+              return (
+                <div key={card.id}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider)] bg-[var(--bg-subtle)]/70 px-4 py-2.5">
+                    <div className="flex items-center gap-3">
+                      {(card.portraitUrl || card.imgUrl) && (
+                        <img
+                          src={card.portraitUrl || card.imgUrl}
+                          alt=""
+                          loading="lazy"
+                          className="h-10 w-10 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-panel)] object-contain p-0.5"
+                        />
+                      )}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-[var(--ink-1)]">
+                            Slot {slotIndex + 1}: {cardLabel}
+                          </span>
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                              RARITY_META[card.rarity]?.chip ??
+                              "bg-[var(--bg-subtle)] text-[var(--ink-2)]"
+                            }`}
+                          >
+                            {RARITY_META[card.rarity]?.label ?? "R"}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1 text-[11px] capitalize text-[var(--ink-2)]">
+                            <CardTypeIcon type={card.type} className="h-3.5 w-3.5 object-contain" />
+                            <span>{formatCardType(card.type)}</span>
+                          </span>
+                          {card.nameJp && (
+                            <>
+                              <span className="text-[var(--ink-3)]">·</span>
+                              <span lang="ja" className="text-[11px] text-[var(--ink-2)]">
+                                {card.nameJp}
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
+                    <Badge size="standard" tone="emerald" className="font-semibold">
+                      {groupSkills.length} skills granted
+                    </Badge>
                   </div>
-                  <Badge size="standard" tone="emerald" className="font-bold">
-                    {groupSkills.length} skills granted
+                  {groupSkills.length === 0 ? (
+                    <p className="px-4 py-3 text-xs text-[var(--ink-3)]">
+                      No skills match current filter for this card.
+                    </p>
+                  ) : (
+                    <AnimatedList
+                      rowCount={groupSkills.length}
+                      className="divide-y divide-[var(--divider)]"
+                    >
+                      {groupSkills.map((entry) => renderSkillRow(entry, card.id))}
+                    </AnimatedList>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : viewMode === "parent" && parentGroups.length > 0 ? (
+          <div className="divide-y divide-[var(--line)]">
+            {filteredParentGroups.map((group) => (
+              <div key={group.slotKey}>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider)] bg-[var(--bg-subtle)]/70 px-4 py-2.5">
+                  <div className="flex items-center gap-3">
+                    {group.imgUrl && <CharacterPortrait src={group.imgUrl} className="h-9 w-9" />}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          size="compact"
+                          tone={group.branch === "p2" ? "sky" : "emerald"}
+                          uppercase
+                          className="font-semibold"
+                        >
+                          {group.slotLabel}
+                        </Badge>
+                        <span className="text-xs font-semibold text-[var(--ink-1)]">
+                          {group.nameEn}
+                        </span>
+                      </div>
+                      {group.nameJp && (
+                        <p lang="ja" className="mt-0.5 text-[11px] text-[var(--ink-2)]">
+                          {group.nameJp}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Badge size="standard" tone="neutral" className="font-semibold">
+                    {group.skills.length} skills
                   </Badge>
                 </div>
-                {groupSkills.length === 0 ? (
-                  <p className="p-3 text-xs text-zinc-400">No skills match current filter for this card.</p>
+                {group.skills.length === 0 ? (
+                  <p className="px-4 py-3 text-xs text-[var(--ink-3)]">
+                    No skills match current filter for this parent.
+                  </p>
                 ) : (
                   <AnimatedList
-                    rowCount={groupSkills.length}
-                    className="divide-y divide-[var(--border-hairline)]"
+                    rowCount={group.skills.length}
+                    className="divide-y divide-[var(--divider)]"
                   >
-                    {groupSkills.map((entry) => renderSkillRow(entry, card.id))}
+                    {group.skills.map((entry) => renderSkillRow(entry))}
                   </AnimatedList>
                 )}
               </div>
-            );
-          })}
-        </div>
-      ) : viewMode === "parent" && parentGroups.length > 0 ? (
-        <div className="mt-4 space-y-6">
-          {filteredParentGroups.map((group) => (
-            <div key={group.slotKey} className="pt-2">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] py-2.5">
-                <div className="flex items-center gap-3">
-                  {group.imgUrl && <CharacterPortrait src={group.imgUrl} className="h-9 w-9" />}
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        size="compact"
-                        tone={group.branch === "p2" ? "sky" : "emerald"}
-                        uppercase
-                        className="font-bold"
-                      >
-                        {group.slotLabel}
-                      </Badge>
-                      <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                        {group.nameEn}
-                      </span>
-                    </div>
-                    {group.nameJp && (
-                      <p lang="ja" className="mt-0.5 text-[11px] text-zinc-400 dark:text-zinc-500">
-                        {group.nameJp}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <Badge size="standard" tone="neutral" className="font-bold">
-                  {group.skills.length} skills
-                </Badge>
-              </div>
-              {group.skills.length === 0 ? (
-                <p className="p-3 text-xs text-zinc-400">No skills match current filter for this parent.</p>
-              ) : (
-                <AnimatedList
-                  rowCount={group.skills.length}
-                  className="divide-y divide-[var(--border-hairline)]"
-                >
-                  {group.skills.map((entry) => renderSkillRow(entry))}
-                </AnimatedList>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <p className="mt-4 py-6 text-center text-sm text-zinc-400 dark:text-zinc-500">
-          No skills match the selected filters.
-        </p>
-      ) : (
-        <AnimatedList rowCount={filtered.length} className="mt-4 divide-y divide-[var(--border-hairline)]">
-          {filtered.map((entry) => renderSkillRow(entry))}
-        </AnimatedList>
-      )}
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <p className="py-8 text-center text-sm text-[var(--ink-3)]">
+            No skills match the selected filters.
+          </p>
+        ) : (
+          <AnimatedList rowCount={filtered.length} className="divide-y divide-[var(--divider)]">
+            {filtered.map((entry) => renderSkillRow(entry))}
+          </AnimatedList>
+        )}
+      </div>
     </section>
   );
 }

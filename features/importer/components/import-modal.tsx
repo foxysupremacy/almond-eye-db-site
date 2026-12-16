@@ -81,39 +81,39 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
         title="Sync / Import Game Data"
         description="Load inventory or trained veterans from Kyumaru."
         size="md"
-        className="max-w-lg p-6"
-        bodyClassName="min-h-0 flex-1 overflow-y-auto"
+        className="max-w-lg"
+        bodyClassName="min-h-0 flex-1 overflow-y-auto p-5"
         overlayLayer="picker"
         ariaLabel="Sync / Import Game Data"
       >
         {/* Current status summary */}
         <div className="mb-3 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] p-2">
-            <div className="text-lg font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2.5">
+            <div className="font-mono text-lg font-bold tabular-nums text-[var(--ink-1)]">
               {totalCards}
             </div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{mlbCount} MLB Cards</div>
+            <div className="text-[11px] text-[var(--ink-2)]">{mlbCount} MLB Cards</div>
           </div>
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] p-2">
-            <div className="text-lg font-bold tabular-nums text-sky-600 dark:text-sky-400">{totalUmas}</div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Owned Umas</div>
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2.5">
+            <div className="font-mono text-lg font-bold tabular-nums text-[#245F94] dark:text-[#9FD0F8]">{totalUmas}</div>
+            <div className="text-[11px] text-[var(--ink-2)]">Owned Umas</div>
           </div>
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--graphite-elevated)] p-2">
-            <div className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2.5">
+            <div className="font-mono text-lg font-bold tabular-nums text-[var(--turf-ink)]">
               {veteransCount}
             </div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Trained Veterans</div>
+            <div className="text-[11px] text-[var(--ink-2)]">Trained Veterans</div>
           </div>
         </div>
 
-        <div className="mb-4 flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="mb-4 flex items-center justify-between gap-2 text-[11px] text-[var(--ink-2)]">
           <span>Last sync: {lastSync ? new Date(lastSync).toLocaleString() : "Never"}</span>
           <AppButton
             type="button"
             variant="quiet"
             size="sm"
             onPress={() => setIsResetConfirmOpen(true)}
-            className="text-[11px] font-medium text-rose-600 hover:underline dark:text-rose-400"
+            className="text-[11px] font-semibold text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] dark:text-[#F9A8C4]"
           >
             Reset Data
           </AppButton>
@@ -122,10 +122,10 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
         {statusMessage && (
           <div
             role="status"
-            className={`mb-4 rounded-xl border p-3 text-xs ${
+            className={`mb-4 rounded-xl border p-3 text-xs font-medium ${
               statusMessage.type === "success"
-                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                : "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                ? "border-[var(--turf-line)] bg-[var(--turf-soft)] text-[var(--turf-ink)]"
+                : "border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
             }`}
           >
             {statusMessage.text}
@@ -148,15 +148,15 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
           }}
           className={`mb-4 cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
             isDragging
-              ? "border-emerald-500 bg-emerald-500/10"
-              : "border-zinc-300 bg-zinc-50/50 hover:border-zinc-400 dark:border-white/15 dark:bg-[#0f0f10]/60 dark:hover:border-white/25"
+              ? "border-[var(--turf)] bg-[var(--turf-soft)]"
+              : "border-[var(--line-strong)] bg-[var(--bg-subtle)]/70 hover:border-[var(--sakura)]"
           }`}
         >
-          <DownloadIcon className="mx-auto mb-2 h-6 w-6 text-emerald-600 dark:text-emerald-400" />
-          <p className="mb-0.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+          <DownloadIcon className="mx-auto mb-2 h-6 w-6 text-[var(--turf-ink)]" />
+          <p className="mb-0.5 text-xs font-semibold text-[var(--ink-1)]">
             Drop inventory.json or veterans.json
           </p>
-          <p className="mb-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <p className="mb-3 text-[11px] text-[var(--ink-2)]">
             Located in <code>%USERPROFILE%\Documents\Kyumaru\</code>
           </p>
           <FileTrigger
@@ -174,7 +174,7 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
 
         {/* Or Paste Code */}
         <div className="space-y-2">
-          <p className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          <p className="block text-xs font-medium text-[var(--ink-2)]">
             Or paste sync URL / JSON snippet:
           </p>
           <div className="flex gap-2">
@@ -186,7 +186,7 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
             >
               <Input
                 placeholder="#data=... or raw JSON"
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white/15 dark:bg-[#0f0f10] dark:text-zinc-100"
+                className="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 py-2 text-xs text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-8"
               />
             </SearchField>
             <AppButton
@@ -202,7 +202,7 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-[11px] text-zinc-400">
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--divider)] pt-3 text-[11px] text-[var(--ink-3)]">
           <span>Zero data sent to any server</span>
           <AppButton type="button" variant="quiet" size="sm" onPress={onClose}>
             Close
@@ -234,7 +234,7 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
           </div>
         }
       >
-        <div className="px-5 py-3 text-xs text-zinc-600 dark:text-zinc-400">
+        <div className="px-5 py-3 text-xs text-[var(--ink-2)]">
           You can re-import anytime from Kyumaru or your <code>inventory.json</code> /{" "}
           <code>veterans.json</code> backup.
         </div>

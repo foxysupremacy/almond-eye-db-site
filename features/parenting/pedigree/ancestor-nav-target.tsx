@@ -29,6 +29,6 @@ export function AncestorNavTarget({ slot, layout, navigation, className, childre
   const props = navigation.targetProps(slot, layout);
   return <div {...props} className={className ? `${props.className} ${className}` : props.className} aria-label={`${label.generation}, ${label.location}`}>
     {children}
-    {highlightKey !== null && <span key={highlightKey} aria-hidden="true" className="pointer-events-none absolute -inset-1 z-30 rounded-lg bg-amber-400/10 ring-2 ring-amber-500 animate-ancestor-highlight motion-reduce:animate-none" />}
+    {highlightKey !== null && <span key={highlightKey} aria-hidden="true" className="pointer-events-none absolute -inset-1 z-30 rounded-xl bg-[var(--gold-soft)]/50 ring-2 ring-[var(--gold)] animate-ancestor-highlight motion-reduce:animate-none" />}
   </div>;
 }

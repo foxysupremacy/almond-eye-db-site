@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type CharacterIndexEntry } from "@/lib/api";
 import { useOwnedUmas } from "@/app/common/hooks/use-owned-umas";
 import { filterCollectionCharacters } from "../model/filters";
+import type { CharacterAptitudeFilter, OwnershipFilter } from "../model/types";
 
 export interface CharactersCollectionViewModelState {
   readonly characters: CharacterIndexEntry[];
   readonly loading: boolean;
   readonly query: string;
   readonly charaRarity: number | "all";
+  readonly ownershipFilter: OwnershipFilter;
+  readonly aptitudeFilter: CharacterAptitudeFilter;
   readonly ownedFirst: boolean;
   readonly isImportModalOpen: boolean;
   readonly filteredCharacters: CharacterIndexEntry[];
@@ -21,6 +24,8 @@ export interface CharactersCollectionViewModelState {
 export interface CharactersCollectionViewModelCommands {
   readonly setQuery: (q: string) => void;
   readonly setCharaRarity: (rarity: number | "all") => void;
+  readonly setOwnershipFilter: (filter: OwnershipFilter) => void;
+  readonly setAptitudeFilter: (aptitude: CharacterAptitudeFilter) => void;
   readonly setOwnedFirst: (val: boolean | ((prev: boolean) => boolean)) => void;
   readonly openImportModal: () => void;
   readonly closeImportModal: () => void;
@@ -39,6 +44,8 @@ export function useCharactersCollectionViewModel(): CharactersCollectionViewMode
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [charaRarity, setCharaRarity] = useState<number | "all">("all");
+  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>("all");
+  const [aptitudeFilter, setAptitudeFilter] = useState<CharacterAptitudeFilter>("all");
   const [ownedFirst, setOwnedFirst] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
@@ -60,8 +67,13 @@ export function useCharactersCollectionViewModel(): CharactersCollectionViewMode
   }, [loadData]);
 
   const filteredCharacters = useMemo(
-    () => filterCollectionCharacters(characters, query, charaRarity),
-    [characters, charaRarity, query],
+    () =>
+      filterCollectionCharacters(characters, query, charaRarity, {
+        ownership: ownershipFilter,
+        getUmaDetails,
+        aptitudeFilter,
+      }),
+    [characters, charaRarity, query, ownershipFilter, getUmaDetails, aptitudeFilter],
   );
 
   const openImportModal = useCallback(() => setIsImportModalOpen(true), []);
@@ -73,6 +85,8 @@ export function useCharactersCollectionViewModel(): CharactersCollectionViewMode
       loading,
       query,
       charaRarity,
+      ownershipFilter,
+      aptitudeFilter,
       ownedFirst,
       isImportModalOpen,
       filteredCharacters,
@@ -83,6 +97,8 @@ export function useCharactersCollectionViewModel(): CharactersCollectionViewMode
     commands: {
       setQuery,
       setCharaRarity,
+      setOwnershipFilter,
+      setAptitudeFilter,
       setOwnedFirst,
       openImportModal,
       closeImportModal,

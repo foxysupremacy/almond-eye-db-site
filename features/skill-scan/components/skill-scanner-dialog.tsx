@@ -170,8 +170,8 @@ export function SkillScannerContent({
         }}
         className={`flex flex-col gap-3 rounded-xl border-2 border-dashed p-4 transition-colors sm:flex-row sm:items-center ${
           isDragging
-            ? "border-emerald-500 bg-emerald-500/10"
-            : "border-zinc-300 bg-zinc-50/50 dark:border-white/15 dark:bg-[#0f0f10]/60"
+            ? "border-[var(--turf)] bg-[var(--turf-soft)]"
+            : "border-[var(--line-strong)] bg-[var(--bg-subtle)]/70 hover:border-[var(--sakura)]"
         }`}
       >
         {imageUrl ? (
@@ -182,10 +182,10 @@ export function SkillScannerContent({
           />
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+          <p className="text-xs font-semibold text-[var(--ink-1)]">
             {imageUrl ? "Scan another image" : "Drop, paste or pick a screenshot"}
           </p>
-          <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 text-[11px] text-[var(--ink-2)]">
             Crop close to the skill name for the best result. Text is read on your device.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
@@ -222,12 +222,12 @@ export function SkillScannerContent({
           value={Math.round(progress.progress * 100)}
           className="flex flex-col gap-1"
         >
-          <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+          <span className="text-[11px] font-medium text-[var(--ink-2)]">
             {OCR_STATUS_LABELS[progress.status] ?? "Working…"}
           </span>
-          <div className="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-[#232325]">
+          <div className="h-1.5 overflow-hidden rounded-md bg-[var(--bg-subtle)]">
             <div
-              className="h-full bg-emerald-600 transition-[width] duration-200 motion-reduce:transition-none"
+              className="h-full bg-[var(--turf-fill)] transition-[width] duration-200 motion-reduce:transition-none"
               style={{ width: `${Math.round(progress.progress * 100)}%` }}
             />
           </div>
@@ -235,19 +235,19 @@ export function SkillScannerContent({
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">
+        <p role="alert" className="rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-3 py-2 text-xs text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
           {error}
         </p>
       )}
 
       <label className="block">
-        <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">Recognized text</span>
+        <span className="text-[11px] font-semibold text-[var(--ink-2)]">Recognized text</span>
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
           rows={3}
           placeholder="OCR output appears here — you can also correct it or type a name (Japanese or English)."
-          className="mt-1 block w-full resize-y rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-xs text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-emerald-500 dark:border-white/10 dark:bg-[#19191b] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className="mt-1 block w-full resize-y rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-2.5 py-2 text-xs text-[var(--ink-1)] outline-none placeholder:text-[var(--ink-3)] focus:border-[var(--turf)]"
         />
       </label>
 
@@ -255,7 +255,7 @@ export function SkillScannerContent({
         !isScanning &&
         (matches.length === 0 ? (
           data ? (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[var(--ink-2)]">
               No skill name recognized. Try a tighter crop or fix the text above.
             </p>
           ) : (
@@ -263,20 +263,20 @@ export function SkillScannerContent({
           )
         ) : (
           <section aria-label="Matched skills">
-            <h3 className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+            <h3 className="text-xs font-semibold text-[var(--ink-2)]">
               {matches.length === 1 ? "Matched skill" : `Possible matches (${matches.length})`}
             </h3>
             <RadioGroup
               aria-label="Matched skills"
               value={selectedSkillId === null ? null : String(selectedSkillId)}
               onChange={(value) => setSelectedSkillId(Number(value))}
-              className="mt-1 divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)]"
+              className="mt-1 divide-y divide-[var(--divider)] rounded-xl border border-[var(--line)]"
             >
               {matches.map(({ skill, score }) => (
                 <Radio
                   key={skill.id}
                   value={String(skill.id)}
-                  className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 outline-none first:rounded-t-xl last:rounded-b-xl data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-emerald-500 data-[selected]:bg-emerald-500/10"
+                  className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 outline-none first:rounded-t-xl last:rounded-b-xl data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-[var(--turf-fill)] data-[selected]:bg-[var(--turf-soft)]"
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <SkillIcon
@@ -285,18 +285,18 @@ export function SkillScannerContent({
                       className="h-7 w-7 flex-none shrink-0 object-contain"
                     />
                     <span className="min-w-0">
-                      <span className="block truncate text-xs font-semibold leading-snug text-zinc-900 dark:text-zinc-100">
+                      <span className="block truncate text-xs font-semibold leading-snug text-[var(--ink-1)]">
                         {skill.nameEn}
                       </span>
                       <span
                         lang="ja"
-                        className="mt-0.5 block truncate text-[11px] leading-tight text-zinc-400 dark:text-zinc-500"
+                        className="mt-0.5 block truncate text-[11px] leading-tight text-[var(--ink-3)]"
                       >
                         {skill.nameJp}
                       </span>
                     </span>
                   </span>
-                  <span className="flex-none text-[10px] font-medium tabular-nums text-zinc-500 dark:text-zinc-400">
+                  <span className="flex-none font-mono text-[11px] font-medium tabular-nums text-[var(--ink-2)]">
                     {score >= 0.999 ? "Exact" : `${Math.round(score * 100)}%`}
                   </span>
                 </Radio>
@@ -308,7 +308,7 @@ export function SkillScannerContent({
       {selected && !isScanning && (
         <section
           aria-label={`Sources of ${selected.nameEn}`}
-          className="border-t border-[var(--border-hairline)] pt-3"
+          className="border-t border-[var(--divider)] pt-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SkillHoverCard
@@ -319,7 +319,7 @@ export function SkillScannerContent({
                 rarity: selected.rarity,
                 iconId: selected.iconId,
               }}
-              className="group inline-flex min-w-0 items-center gap-2.5 cursor-pointer"
+              className="group inline-flex min-w-0 cursor-pointer items-center gap-2.5"
             >
               <SkillIcon
                 iconId={selected.iconId}
@@ -327,12 +327,12 @@ export function SkillScannerContent({
                 className="h-8 w-8 flex-none shrink-0 object-contain"
               />
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold leading-snug text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+                <span className="block truncate text-sm font-semibold leading-snug text-[var(--ink-1)] group-hover:text-[var(--turf-ink)]">
                   {selected.nameEn}
                 </span>
                 <span
                   lang="ja"
-                  className="mt-0.5 block truncate text-[11px] leading-tight text-zinc-400 dark:text-zinc-500"
+                  className="mt-0.5 block truncate text-[11px] leading-tight text-[var(--ink-3)]"
                 >
                   {selected.nameJp}
                 </span>
@@ -352,7 +352,7 @@ export function SkillScannerContent({
           </div>
 
           {sourceGroups.length === 0 ? (
-            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-3 text-xs text-[var(--ink-2)]">
               No support card or trainee in the local data grants this skill. It may come from a scenario or
               another source not tracked here.
             </p>
@@ -360,11 +360,11 @@ export function SkillScannerContent({
             <div className="mt-3 space-y-3">
               {sourceGroups.map((group) => (
                 <div key={group.kind}>
-                  <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <h4 className="text-xs font-semibold text-[var(--ink-2)]">
                     {SKILL_SOURCE_LABELS[group.kind]}{" "}
-                    <span className="font-medium tabular-nums">({group.sources.length})</span>
+                    <span className="font-mono font-medium tabular-nums text-[var(--ink-3)]">({group.sources.length})</span>
                   </h4>
-                  <ul className="mt-1 divide-y divide-[var(--border-hairline)]">
+                  <ul className="mt-1 divide-y divide-[var(--divider)]">
                     {group.sources.map((source, index) => (
                       <SourceRow
                         key={sourceKey(source, index)}
@@ -444,17 +444,17 @@ function SourceRow({
     const rarity = RARITY_META[card.rarity];
     const body = (
       <>
-        <CardSourceIcon cardId={card.id} cardName={card.nameEn} className="h-9 w-9" />
+        <CardSourceIcon cardId={card.id} cardName={card.nameEn} className="h-9 w-9 rounded-lg" />
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
             {rarity && (
               <span
-                className={`inline-flex h-4 flex-none items-center rounded px-1 text-[9px] ${rarity.chip}`}
+                className={`inline-flex h-4 flex-none items-center rounded-md px-1.5 text-[9px] font-bold ${rarity.chip}`}
               >
                 {rarity.label}
               </span>
             )}
-            <span className="truncate text-xs font-semibold text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+            <span className="truncate text-xs font-semibold text-[var(--ink-1)] group-hover:text-[var(--turf-ink)]">
               {card.nameEn}
             </span>
             <CardTypeIcon type={card.type} />
@@ -462,12 +462,12 @@ function SourceRow({
           {source.kind === "card-hint" ? (
             <span
               lang="ja"
-              className="mt-0.5 block truncate text-[11px] leading-tight text-zinc-400 dark:text-zinc-500"
+              className="mt-0.5 block truncate text-[11px] leading-tight text-[var(--ink-3)]"
             >
               {card.titleJa || card.nameJp}
             </span>
           ) : (
-            <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] leading-tight text-violet-700 dark:text-violet-300">
+            <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] leading-tight text-[#5B3B8C] dark:text-[#D9C6F7]">
               {source.kind === "card-chain" && (
                 <ChainArrowIcon step={source.chainStep ?? 1} size="sm" className="flex-none" />
               )}
@@ -481,7 +481,7 @@ function SourceRow({
         </span>
         <span
           aria-hidden="true"
-          className="shrink-0 text-xs text-zinc-400 opacity-60 transition-opacity group-hover:opacity-100"
+          className="shrink-0 text-xs text-[var(--ink-3)] opacity-60 transition-opacity group-hover:opacity-100"
         >
           ↗
         </span>
@@ -497,7 +497,7 @@ function SourceRow({
               onSelectCard(card.id);
               onClose();
             }}
-            className="group flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-zinc-100/80 dark:hover:bg-[#232325] cursor-pointer"
+            className="group flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-[var(--bg-raised)]"
           >
             {body}
           </button>
@@ -505,7 +505,7 @@ function SourceRow({
           <AriaLink
             href={`/supports/${card.id}`}
             onClick={() => onClose()}
-            className="group flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-zinc-100/80 dark:hover:bg-[#232325]"
+            className="group flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-[var(--bg-raised)]"
           >
             {body}
           </AriaLink>
@@ -517,12 +517,12 @@ function SourceRow({
   const { character } = source;
   const body = (
     <>
-      <CharacterPortrait src={character.imgUrl} className="h-9 w-9" />
+      <CharacterPortrait src={character.imgUrl} className="h-9 w-9 rounded-lg" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+        <span className="block truncate text-xs font-semibold text-[var(--ink-1)] group-hover:text-[var(--turf-ink)]">
           {character.nameEn}
         </span>
-        <span className="mt-0.5 block truncate text-[11px] leading-tight text-zinc-400 dark:text-zinc-500">
+        <span className="mt-0.5 block truncate text-[11px] leading-tight text-[var(--ink-3)]">
           {character.titleEn || character.titleJp}
           {source.kind === "character-awakening" && source.awakeningLevel
             ? ` · Potential Lv ${source.awakeningLevel}`
@@ -531,7 +531,7 @@ function SourceRow({
       </span>
       <span
         aria-hidden="true"
-        className="shrink-0 text-xs text-zinc-400 opacity-60 transition-opacity group-hover:opacity-100"
+        className="shrink-0 text-xs text-[var(--ink-3)] opacity-60 transition-opacity group-hover:opacity-100"
       >
         ↗
       </span>
@@ -547,7 +547,7 @@ function SourceRow({
             onSelectCharacter(character.id);
             onClose();
           }}
-          className="group flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-zinc-100/80 dark:hover:bg-[#232325] cursor-pointer"
+          className="group flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-[var(--bg-raised)]"
         >
           {body}
         </button>
@@ -555,7 +555,7 @@ function SourceRow({
         <AriaLink
           href={`/characters/${character.id}`}
           onClick={() => onClose()}
-          className="group flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-zinc-100/80 dark:hover:bg-[#232325]"
+          className="group flex min-h-11 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-[var(--bg-raised)]"
         >
           {body}
         </AriaLink>

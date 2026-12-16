@@ -14,6 +14,7 @@ import { evaluateSkillForTrack } from "@/lib/evaluator";
 import { TrackCanvas } from "./components/track-canvas";
 import { TrackSkillSidebar } from "./components/track-skill-sidebar";
 import { SkillDetailPanel } from "@/app/common/ui/skills/details/skill-detail-panel";
+import { useSpatialSkillInspector } from "@/app/common/ui/skills/details/skill-hover-card";
 import { isSkillBanned } from "@/lib/pvp/events";
 import { useRaceImpactProfile } from "@/app/common/hooks/use-race-impact-profile";
 import { useParentingSetup } from "@/features/parenting/hooks";
@@ -60,6 +61,7 @@ export default function TrackView() {
   const activeSkills: VisualizerSkill[] = visualizerDeck === "main" ? pools.main : pools.parent;
 
   const [selectedSkillId, setSelectedSkillId] = useState<number | null>(null);
+  const spatial = useSpatialSkillInspector();
   const [skillDetail, setSkillDetail] = useState<SkillDetail | null>(null);
   const [skillLoading, setSkillLoading] = useState(false);
   const [zones, setZones] = useState<SkillZoneResult[] | null>(null);
@@ -214,6 +216,29 @@ export default function TrackView() {
   }, [course, activeSkills, fetchSkillCached, styleHorse, raceParams]);
 
   const selectedSkill = activeSkills.find((skill) => skill.id === selectedSkillId) ?? null;
+
+  const handleSelectSkill = useCallback(
+    (id: number) => {
+      setSelectedSkillId(id);
+      const skill = activeSkills.find((item) => item.id === id);
+      if (skill && spatial) {
+        spatial.pinSkill({
+          key: `visualizer-${skill.id}`,
+          skillId: skill.id,
+          anchor: document.body,
+          fallbackSkill: {
+            nameEn: skill.nameEn,
+            nameJp: skill.nameJp,
+            rarity: skill.rarity,
+            iconId: skill.iconId,
+          },
+          origins: skill.origins,
+          isParentMode: visualizerDeck === "parent",
+        });
+      }
+    },
+    [activeSkills, spatial, visualizerDeck],
+  );
   const hasContent = activeSkills.length > 0;
 
   // Whether a skill fires on the current course (null while zones haven't
@@ -251,7 +276,7 @@ export default function TrackView() {
   return (
     <div className="flex flex-col gap-3">
       {!hasContent ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-sm text-zinc-400 dark:text-zinc-500">
+        <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--bg-panel)] p-8 text-center text-sm text-[var(--ink-2)]">
           {visualizerDeck === "main"
             ? "Select an exact trainee costume in Parenting or add Main Deck cards."
             : "Configure parents and grandparents in Parenting or add Parent Deck cards."}
@@ -275,7 +300,7 @@ export default function TrackView() {
               activeSkills={activeSkills}
               displayedSkills={displayedSkills}
               selectedSkillId={selectedSkillId}
-              onSelectSkill={setSelectedSkillId}
+              onSelectSkill={handleSelectSkill}
               firesOnCourse={firesOnCourse}
               conditionViewerRef={conditionViewerRef}
               isSkillBanned={(id) => isSkillBanned(id, activePvpEvent)}

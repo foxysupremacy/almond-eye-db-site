@@ -58,7 +58,7 @@ describe("landing skill-zone demo", () => {
   test("missing demo data presents an accessible fallback and a working tool link", () => {
     render(<SkillZoneDemo data={null} />);
     expect(screen.getByRole("status").textContent).toContain("The sample course is unavailable");
-    expect(screen.getByRole("link", { name: "Open the full visualizer" }).getAttribute("href")).toBe("/#visualizer");
+    expect(screen.getByRole("link", { name: "Open the full visualizer" }).getAttribute("href")).toBe("/race-lab");
     expect(screen.queryByRole("button")).toBeNull();
   });
 

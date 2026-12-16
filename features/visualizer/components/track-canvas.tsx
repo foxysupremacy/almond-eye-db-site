@@ -8,6 +8,7 @@ import type { SkillZoneResult } from "@/lib/skill-engine/zones";
 import type { SkillEvaluationResult } from "@/lib/evaluator/types";
 import { CourseMapCanvas } from "./course-map-canvas";
 import { TrackUnifiedTooltip } from "./track-unified-tooltip";
+import { SurfaceCard } from "@/app/common/ui/primitives/surface-card";
 
 function LayoutDashboardIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
@@ -95,10 +96,10 @@ export function TrackCanvas({
   const defaultCaption = course ? `${course.length.toLocaleString("en-US")}m Course` : "Course";
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Header Toolbar: Venue Caption & Flat Pill View Mode Switcher */}
+    <SurfaceCard className="flex flex-col gap-3 p-3.5 sm:p-4">
+      {/* Header Toolbar: Venue Caption & Segmented View Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+        <p className="text-xs font-semibold text-[var(--ink-1)]">
           {venueCaption || defaultCaption}
         </p>
 
@@ -113,27 +114,27 @@ export function TrackCanvas({
               const key = [...keys][0];
               setViewMode(key === "1d" || key === "map" ? key : "all");
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 p-0.5 text-xs dark:bg-zinc-800"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1 text-xs"
           >
             <ToggleButton
               id="all"
-              className={`flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${
+              className={`flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
                 viewMode === "all"
-                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-900 dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                  : "font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
               aria-description="Course Map 2.5D and 1D Linear Timeline"
             >
-              <LayoutDashboardIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <LayoutDashboardIcon className="h-3.5 w-3.5 text-[var(--turf-ink)]" />
               <span>Map + timeline</span>
             </ToggleButton>
 
             <ToggleButton
               id="1d"
-              className={`flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${
+              className={`flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
                 viewMode === "1d"
-                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-900 dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                  : "font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
               aria-description="1D Timeline Only"
             >
@@ -143,10 +144,10 @@ export function TrackCanvas({
 
             <ToggleButton
               id="map"
-              className={`flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${
+              className={`flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
                 viewMode === "map"
-                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-900 dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                  : "font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
               aria-description="Course Map 2.5D Only"
             >
@@ -157,12 +158,12 @@ export function TrackCanvas({
         </div>
       </div>
 
-      {/* Main Track Display: Course Map + 1D Timeline (Flat, unboxed like Rankings) */}
+      {/* Main Track Display: Course Map + 1D Timeline */}
       {course ? (
         <div className="flex flex-col gap-4">
           {/* Board 1: 2D/2.5D Course Map */}
           {(viewMode === "all" || viewMode === "map") && (
-            <div className="w-full overflow-hidden">
+            <div className="w-full overflow-hidden rounded-xl border border-[var(--divider)] bg-[var(--bg-subtle)]/50">
               <CourseMapCanvas
                 course={course}
                 activeSkillZones={zones}
@@ -190,8 +191,8 @@ export function TrackCanvas({
           />
         </div>
       ) : (
-        <p className="text-sm text-zinc-400">Select a course.</p>
+        <p className="text-sm text-[var(--ink-3)]">Select a course.</p>
       )}
-    </div>
+    </SurfaceCard>
   );
 }

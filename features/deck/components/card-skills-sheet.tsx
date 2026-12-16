@@ -149,20 +149,20 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
     return (
       <div
         key={`${s.id}-${source}`}
-        className={`flex items-start gap-2.5 rounded-xl border p-2.5 transition-all hover:border-zinc-300 dark:hover:border-zinc-700 ${
+        className={`flex items-start gap-2.5 rounded-xl border p-2.5 transition-colors hover:border-[var(--line-strong)] ${
           rStyle.borderClass
         } ${
           isBanned
-            ? "opacity-60 bg-rose-50/40 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/50"
+            ? "border-[var(--sakura-line)] bg-[var(--sakura-soft)]/50 opacity-65"
             : isParent && !canActivate
-              ? "opacity-75 bg-zinc-50/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800"
+              ? "border-[var(--line)] bg-[var(--bg-subtle)]/70 opacity-75"
               : isDupAcrossParents
-                ? "bg-sky-50/40 dark:bg-sky-950/20"
+                ? "bg-[#EAF3FC]/70 dark:bg-[#549EE0]/15"
                 : inMainDeck
-                  ? "bg-amber-50/40 dark:bg-amber-950/20"
+                  ? "bg-[var(--gold-soft)]/60"
                   : isUniqueTarget
-                    ? "bg-emerald-50/40 dark:bg-emerald-950/20"
-                    : rStyle.bgClass ?? "bg-white dark:bg-zinc-900"
+                    ? "bg-[var(--turf-soft)]/70"
+                    : rStyle.bgClass ?? "bg-[var(--bg-panel)]"
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -202,7 +202,7 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
             }
           >
             {s.descEn && (
-              <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-zinc-600 dark:text-zinc-300">
+              <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-[var(--ink-2)]">
                 {s.descEn}
               </p>
             )}
@@ -222,40 +222,40 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
   return (
     <AppDialog isOpen={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}
       title={cardTitle} ariaLabel={cardTitle} size="sheet" overlayLayer="inspection"
-      header={<></>} bodyClassName="contents" className="max-h-[92dvh] sm:max-h-[88vh] sm:max-w-lg text-left pb-6 sm:pb-0">
+      header={<></>} bodyClassName="contents" className="max-h-[92dvh] pb-6 text-left sm:max-h-[88vh] sm:max-w-lg sm:pb-0">
         {/* Mobile handle */}
-        <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-zinc-300 dark:bg-zinc-700 sm:hidden" />
+        <div className="mx-auto mt-2 h-1.5 w-12 rounded-md bg-[var(--line-strong)] sm:hidden" />
 
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-zinc-100 dark:border-zinc-800 p-4 bg-zinc-50/50 dark:bg-zinc-900/50">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start justify-between border-b border-[var(--divider)] bg-[var(--bg-panel)] p-4">
+          <div className="flex min-w-0 items-center gap-3">
             <img
               src={card.portraitUrl || card.imgUrl}
               alt={cardTitle}
-              className="h-12 w-12 shrink-0 object-contain"
+              className="h-12 w-12 shrink-0 rounded-lg object-contain"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${RARITY_META[card.rarity]?.chip ?? "bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"}`}>
+                <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${RARITY_META[card.rarity]?.chip ?? "bg-[var(--bg-subtle)] text-[var(--ink-2)]"}`}>
                   {RARITY_META[card.rarity]?.label ?? "R"}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400 capitalize">
-                  <CardTypeIcon type={card.type} className="h-3.5 w-3.5 object-contain flex-none" />
+                <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-3)] capitalize">
+                  <CardTypeIcon type={card.type} className="h-3.5 w-3.5 flex-none object-contain" />
                   <span>{formatCardType(card.type)}</span>
                 </span>
               </div>
-              <h3 id="card-skills-title" className="mt-0.5 truncate text-sm font-bold text-zinc-900 dark:text-zinc-100">
+              <h3 id="card-skills-title" className="mt-0.5 truncate text-sm font-bold text-[var(--ink-1)]">
                 {cardTitle}
               </h3>
-              <p className="truncate text-[11px] text-zinc-400 dark:text-zinc-500">{card.nameJp}</p>
+              <p lang="ja" className="truncate text-[11px] text-[var(--ink-3)]">{card.nameJp}</p>
             </div>
           </div>
 
-          <AppButton variant="quiet"
+          <AppButton
+            variant="quiet"
             type="button"
             onPress={onClose}
             iconOnly
-
             aria-label="Close"
           >
             <XIcon className="h-4 w-4" />
@@ -263,24 +263,24 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
         </div>
 
         {/* Subtitle count banner */}
-        <div className="flex items-center justify-between px-4 py-2 bg-zinc-100/60 dark:bg-zinc-800/40 border-b border-zinc-100 dark:border-zinc-800 text-xs">
-          <span className="text-zinc-600 dark:text-zinc-300 font-medium">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] bg-[var(--bg-subtle)]/70 px-4 py-2 text-xs">
+          <span className="font-semibold text-[var(--ink-1)]">
             Granted Skills ({totalCount})
           </span>
-          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+          <span className="text-[11px] text-[var(--ink-3)]">
             Tap or hover any skill to inspect course triggers
           </span>
         </div>
 
         {/* Skills list */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
           {eventSkills.length > 0 && (
             <div>
-              <div className="flex items-center gap-1.5 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
-                  Event Skills
+              <div className="mb-2 flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-[#5B3B8C] dark:text-[#D9C6F7]">
+                  Event skills
                 </span>
-                <span className="text-[11px] text-zinc-400">({eventSkills.length})</span>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">({eventSkills.length})</span>
               </div>
               <div className="space-y-1.5">
                 {eventSkills.map((s) => renderSkillRow(s, "event"))}
@@ -290,11 +290,11 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
 
           {hintSkills.length > 0 && (
             <div>
-              <div className="flex items-center gap-1.5 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  Hint Skills
+              <div className="mb-2 flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-[var(--turf-ink)]">
+                  Hint skills
                 </span>
-                <span className="text-[11px] text-zinc-400">({hintSkills.length})</span>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">({hintSkills.length})</span>
               </div>
               <div className="space-y-1.5">
                 {hintSkills.map((s) => renderSkillRow(s, "hint"))}
@@ -313,18 +313,19 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
           )}
 
           {!loading && totalCount === 0 && (
-            <p className="py-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
+            <p className="py-8 text-center text-xs text-[var(--ink-3)]">
               No skills found for this card.
             </p>
           )}
         </div>
 
         {onPick && (
-          <div className="border-t border-zinc-100 dark:border-zinc-800 p-3 bg-zinc-50 dark:bg-zinc-900/80 flex items-center justify-between">
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+          <div className="flex items-center justify-between border-t border-[var(--divider)] bg-[var(--bg-panel)] p-3">
+            <span className="text-xs text-[var(--ink-2)]">
               Ready to equip this support card?
             </span>
-            <AppButton variant="primary"
+            <AppButton
+              variant="primary"
               type="button"
               onPress={() => {
                 onPick(card);

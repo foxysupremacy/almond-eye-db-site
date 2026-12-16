@@ -10,6 +10,7 @@ import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { AppSelect } from "@/app/common/ui/controls/app-select";
 import { StatIcon, StatusRankIcon } from "@/app/common/ui/primitives/status-icons";
+import { ZapIcon } from "@/app/common/ui/primitives/icons";
 import { BucketCounter } from "./components/bucket-counter";
 import { MechanicToggles } from "./components/mechanic-toggles";
 import { ResultCircles } from "./components/result-circles";
@@ -48,8 +49,8 @@ function Section({ title, caption, children }: { title: string; caption?: string
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2 px-4 py-3.5 sm:px-5">
       <div>
-        <h2 id={id} className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{title}</h2>
-        {caption ? <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{caption}</p> : null}
+        <h2 id={id} className="text-xs font-semibold text-[var(--ink-1)]">{title}</h2>
+        {caption ? <p className="mt-0.5 text-[11px] text-[var(--ink-2)]">{caption}</p> : null}
       </div>
       {children}
     </section>
@@ -59,7 +60,7 @@ function Section({ title, caption, children }: { title: string; caption?: string
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span aria-hidden="true" className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{label}</span>
+      <span aria-hidden="true" className="text-[11px] font-medium text-[var(--ink-2)]">{label}</span>
       {children}
     </div>
   );
@@ -81,14 +82,14 @@ export interface StaminaViewProps {
 
 function StaminaScreen({ vm }: { vm: StaminaViewModel }) {
   const { state, commands } = vm;
-  const { course, loading, caption, input, status, result, error, stale } = state;
+  const { course, loading, caption, input, status, result, error, stale, autofill } = state;
   const { update, setCount, resetInputs, calculate } = commands;
 
   if (!course) {
     return (
       <section aria-label="Stamina" className="relative flex flex-col gap-3">
         {!loading && (
-          <p className="py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">Pick a race in the header to calculate stamina.</p>
+          <p className="py-10 text-center text-sm text-[var(--ink-2)]">Pick a race in the header to calculate stamina.</p>
         )}
         <LoadingAnimation active={loading} label="Loading race…" />
       </section>
@@ -97,12 +98,51 @@ function StaminaScreen({ vm }: { vm: StaminaViewModel }) {
 
   return (
     <section aria-label="Stamina" className="flex flex-col gap-3">
-      {caption ? <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">{caption}</p> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] px-4 py-2.5 shadow-[var(--card-shadow)]">
+        {caption ? <p className="text-xs font-semibold text-[var(--ink-1)]">{caption}</p> : <span />}
+        {autofill && (
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              onPress={autofill.onFillFromDeck}
+              title="Populate stats from Race Impact Profile, running style, and green/recovery skills from your active Main Deck"
+            >
+              <ZapIcon className="h-3.5 w-3.5 text-[var(--turf-ink)]" />
+              <span>Fill from Active Deck{autofill.mainSkillCount > 0 ? ` (${autofill.mainSkillCount})` : ""}</span>
+            </AppButton>
+            {autofill.veteranOptions.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <AppSelect
+                  label="Select veteran"
+                  value={autofill.selectedVeteranKey}
+                  onValueChange={autofill.onSelectVeteranKey}
+                  options={autofill.veteranOptions}
+                  className="max-w-[200px]"
+                />
+                <AppButton
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onPress={autofill.onFillFromVeteran}
+                  title="Populate stats, aptitudes, style, and green/recovery skills from the selected veteran"
+                >
+                  <span>Fill Veteran</span>
+                </AppButton>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {autofill?.statusMessage && (
+        <p className="text-xs font-semibold text-[var(--turf-ink)]">{autofill.statusMessage}</p>
+      )}
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
         <form
           aria-label="Stamina inputs"
           onSubmit={(e) => { e.preventDefault(); calculate(); }}
-          className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800/80 dark:border-zinc-800 dark:bg-zinc-900"
+          className="divide-y divide-[var(--divider)] rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)]"
         >
           <Section title="Stats" caption="Raw stats as shown in game, 1–2500.">
             <StatInputs stats={input.stats} onChange={(stats) => update({ stats })} />
@@ -128,12 +168,12 @@ function StaminaScreen({ vm }: { vm: StaminaViewModel }) {
           </Section>
 
           <Section title="Green skills" caption="Passive stat skills, always active. A skill that raises two stats counts once under each.">
-            <div className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/80">
+            <div className="flex flex-col divide-y divide-[var(--divider)]">
               {GREEN_STATS.map((stat) => {
                 const statLabel = GREEN_STAT_LABELS[stat];
                 return (
                   <div key={stat} role="group" aria-label={`${statLabel} green skills`} className="py-1.5 first:pt-0 last:pb-0">
-                    <p className="flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400"><StatIcon stat={statLabel} className="h-4 w-4 flex-none" />{statLabel}</p>
+                    <p className="flex items-center gap-1 text-[11px] font-medium text-[var(--ink-2)]"><StatIcon stat={statLabel} className="h-4 w-4 flex-none" />{statLabel}</p>
                     <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-3">
                       {GREEN_KEYS.filter((k) => GREEN_BUCKETS[k][0] === stat).map((k) => {
                         const bonus = GREEN_BUCKETS[k][1];
@@ -178,10 +218,10 @@ function StaminaScreen({ vm }: { vm: StaminaViewModel }) {
         </form>
 
         <div className="flex flex-col gap-3 lg:sticky lg:top-20">
-          <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] px-4 py-3.5 shadow-[var(--card-shadow)]">
             <ResultCircles status={status} result={result} error={error} stale={stale} />
           </div>
-          <p role="note" className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">{PROVISIONAL_NOTE}</p>
+          <p role="note" className="text-[11px] leading-relaxed text-[var(--ink-2)]">{PROVISIONAL_NOTE}</p>
         </div>
       </div>
     </section>

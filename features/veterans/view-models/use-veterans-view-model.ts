@@ -1,22 +1,23 @@
 "use client";
 
-import { useState, useEffect, useMemo, useTransition, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { api, type CharacterIndexEntry } from "@/lib/api";
-import { getAllVeterans, saveVeterans, clearVeterans } from "@/lib/IndexDB/veterans-db";
-import type { KyumaruVeteranItem } from "@/lib/veterans/types";
-import { calculateLineageBlueStars } from "@/lib/lineage/factor-decoder";
-import { calculateAffinity } from "@/lib/lineage/affinity-engine";
+import { ingestKyumaruData } from "@/features/importer/ingest-kyumaru";
+import { useDeckSlots, useDeckTrack } from "@/features/deck/state";
 import { useParentingSetup } from "@/features/parenting/hooks";
-import { useDeckTrack, useDeckSlots } from "@/features/deck/state";
+import { clearVeterans, getAllVeterans } from "@/lib/IndexDB/veterans-db";
+import { calculateAffinity } from "@/lib/lineage/affinity-engine";
+import { calculateLineageBlueStars, pinkFactorAptitude, type PinkFactorAptitude } from "@/lib/lineage/factor-decoder";
 import {
+  evaluateVeteranTargetFactors,
+  extractActiveParentTargetSkills,
+  getVeteranKey,
   isRankInParentRange,
   loadParentManualOverrides,
   saveParentManualOverrides,
-  getVeteranKey,
-  extractActiveParentTargetSkills,
-  evaluateVeteranTargetFactors,
   type VeteranTargetFactorMatch,
 } from "@/lib/lineage/parent-factor-matcher";
+import type { KyumaruVeteranItem } from "@/lib/veterans/types";
 
 export type VeteranSortOption =
   | "newest"
@@ -25,18 +26,30 @@ export type VeteranSortOption =
   | "speed"
   | "stamina"
   | "power"
+  | "guts"
+  | "wiz"
   | "blue_stars"
   | "target_factors";
+
+export type PinkSparkFilter = "all" | PinkFactorAptitude;
+
+export interface VeteranCharacterOption {
+  readonly charId: number;
+  readonly nameEn: string;
+}
 
 export interface VeteransViewModelState {
   readonly loading: boolean;
   readonly veterans: KyumaruVeteranItem[];
   readonly characters: CharacterIndexEntry[];
   readonly charaMap: Map<number, CharacterIndexEntry>;
+  readonly availableCharacters: VeteranCharacterOption[];
   readonly filteredVeterans: KyumaruVeteranItem[];
   readonly query: string;
   readonly sortBy: VeteranSortOption;
   readonly minBlueStars: number;
+  readonly pinkSparkFilter: PinkSparkFilter;
+  readonly characterFilter: number | "all";
   readonly onlyParents: boolean;
   readonly parentCount: number;
   readonly hasTargetSkills: boolean;
@@ -44,6 +57,8 @@ export interface VeteransViewModelState {
   readonly selectedVeteran: KyumaruVeteranItem | null;
   readonly isDetailModalOpen: boolean;
   readonly isImportModalOpen: boolean;
+  readonly isClearConfirmOpen: boolean;
+  readonly errorNotice: string | null;
   readonly isParent: (vet: KyumaruVeteranItem) => boolean;
 }
 
@@ -51,6 +66,8 @@ export interface VeteransViewModelCommands {
   readonly setQuery: (q: string) => void;
   readonly setSortBy: (sort: VeteranSortOption) => void;
   readonly setMinBlueStars: (stars: number) => void;
+  readonly setPinkSparkFilter: (pink: PinkSparkFilter) => void;
+  readonly setCharacterFilter: (charId: number | "all") => void;
   readonly setOnlyParents: (only: boolean | ((prev: boolean) => boolean)) => void;
   readonly toggleParent: (vet: KyumaruVeteranItem, e?: React.MouseEvent) => void;
   readonly inspectVeteran: (vet: KyumaruVeteranItem) => void;
@@ -58,7 +75,10 @@ export interface VeteransViewModelCommands {
   readonly openImportModal: () => void;
   readonly closeImportModal: () => void;
   readonly handleFileDrop: (file: File) => Promise<void>;
-  readonly handleClear: () => Promise<void>;
+  readonly handleClear: () => void;
+  readonly confirmClear: () => Promise<void>;
+  readonly cancelClear: () => void;
+  readonly dismissError: () => void;
   readonly reload: () => Promise<void>;
 }
 
@@ -72,9 +92,13 @@ export function useVeteransViewModel(): VeteransViewModel {
   const [characters, setCharacters] = useState<CharacterIndexEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<VeteranSortOption>("newest");
   const [minBlueStars, setMinBlueStars] = useState<number>(0);
+  const [pinkSparkFilter, setPinkSparkFilter] = useState<PinkSparkFilter>("all");
+  const [characterFilter, setCharacterFilter] = useState<number | "all">("all");
   const [onlyParents, setOnlyParents] = useState(false);
   const [parentOverrides, setParentOverrides] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
@@ -114,24 +138,30 @@ export function useVeteransViewModel(): VeteransViewModel {
     };
   }, [loadData]);
 
-  const isParent = useCallback((vet: KyumaruVeteranItem): boolean => {
-    const key = getVeteranKey(vet);
-    if (parentOverrides[key] !== undefined) {
-      return parentOverrides[key];
-    }
-    return isRankInParentRange(vet.rank, vet.rank_score);
-  }, [parentOverrides]);
+  const isParent = useCallback(
+    (vet: KyumaruVeteranItem): boolean => {
+      const key = getVeteranKey(vet);
+      if (parentOverrides[key] !== undefined) {
+        return parentOverrides[key];
+      }
+      return isRankInParentRange(vet.rank, vet.rank_score);
+    },
+    [parentOverrides],
+  );
 
-  const toggleParent = useCallback((vet: KyumaruVeteranItem, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const key = getVeteranKey(vet);
-    const currentlyParent = isParent(vet);
-    setParentOverrides((prev) => {
-      const next = { ...prev, [key]: !currentlyParent };
-      saveParentManualOverrides(next);
-      return next;
-    });
-  }, [isParent]);
+  const toggleParent = useCallback(
+    (vet: KyumaruVeteranItem, e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      const key = getVeteranKey(vet);
+      const currentlyParent = isParent(vet);
+      setParentOverrides((prev) => {
+        const next = { ...prev, [key]: !currentlyParent };
+        saveParentManualOverrides(next);
+        return next;
+      });
+    },
+    [isParent],
+  );
 
   const activeTargetSkillsMap = useMemo(() => {
     return extractActiveParentTargetSkills(parentSkills, course, runningStyle, activeRaceParameters);
@@ -149,13 +179,26 @@ export function useVeteransViewModel(): VeteransViewModel {
     return map;
   }, [veterans, activeTargetSkillsMap]);
 
-  const parentCount = useMemo(() => {
-    return veterans.filter(isParent).length;
-  }, [veterans, isParent]);
+  const parentCount = useMemo(() => veterans.filter(isParent).length, [veterans, isParent]);
 
-  const charaMap = useMemo(() => {
-    return new Map<number, CharacterIndexEntry>(characters.map((c) => [c.id, c]));
-  }, [characters]);
+  const charaMap = useMemo(
+    () => new Map<number, CharacterIndexEntry>(characters.map((c) => [c.id, c])),
+    [characters],
+  );
+
+  const availableCharacters = useMemo<VeteranCharacterOption[]>(() => {
+    const byCharId = new Map<number, string>();
+    for (const vet of veterans) {
+      const chara = charaMap.get(vet.card_id);
+      const charId = chara?.charId ?? Math.floor(vet.card_id / 100);
+      if (!byCharId.has(charId)) {
+        byCharId.set(charId, chara?.nameEn || vet.name || `Chara ${charId}`);
+      }
+    }
+    return [...byCharId.entries()]
+      .map(([charId, nameEn]) => ({ charId, nameEn }))
+      .sort((a, b) => a.nameEn.localeCompare(b.nameEn));
+  }, [veterans, charaMap]);
 
   const filteredVeterans = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -166,6 +209,18 @@ export function useVeteransViewModel(): VeteransViewModel {
       }
 
       const chara = charaMap.get(vet.card_id);
+      const vetCharId = chara?.charId ?? Math.floor(vet.card_id / 100);
+      if (characterFilter !== "all" && vetCharId !== characterFilter) {
+        return false;
+      }
+
+      if (pinkSparkFilter !== "all") {
+        const hasPink = (vet.factor_info_array ?? []).some(
+          (f) => pinkFactorAptitude(f.factor_id) === pinkSparkFilter,
+        );
+        if (!hasPink) return false;
+      }
+
       const nameEn = (chara?.nameEn || vet.name || "").toLowerCase();
       const nameJp = (chara?.nameJp || "").toLowerCase();
       const titleEn = (chara?.titleEn || chara?.titleJp || "").toLowerCase();
@@ -213,6 +268,8 @@ export function useVeteransViewModel(): VeteransViewModel {
       if (sortBy === "speed") return b.speed - a.speed;
       if (sortBy === "stamina") return b.stamina - a.stamina;
       if (sortBy === "power") return b.power - a.power;
+      if (sortBy === "guts") return b.guts - a.guts;
+      if (sortBy === "wiz") return b.wiz - a.wiz;
 
       return (b.rank_score || 0) - (a.rank_score || 0);
     });
@@ -224,6 +281,8 @@ export function useVeteransViewModel(): VeteransViewModel {
     query,
     sortBy,
     minBlueStars,
+    pinkSparkFilter,
+    characterFilter,
     setup.targetCharaId,
     onlyParents,
     isParent,
@@ -247,28 +306,42 @@ export function useVeteransViewModel(): VeteransViewModel {
     setIsImportModalOpen(false);
   }, []);
 
-  const handleFileDrop = useCallback(async (file: File) => {
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        await saveVeterans(parsed as KyumaruVeteranItem[]);
-        loadData();
-      } else {
-        alert("Expected a valid veterans.json file.");
+  const handleFileDrop = useCallback(
+    async (file: File) => {
+      try {
+        const result = await ingestKyumaruData(file, { sourceName: file.name });
+        if (!result.isVeterans) {
+          setErrorNotice(
+            "Imported inventory data, but no Hall of Fame veterans were found in that file. Please drop veterans.json.",
+          );
+          return;
+        }
+        await loadData();
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        setErrorNotice(`Failed to import veterans file: ${message}`);
       }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      alert("Failed to read JSON: " + message);
-    }
+    },
+    [loadData],
+  );
+
+  const handleClear = useCallback(() => {
+    setIsClearConfirmOpen(true);
+  }, []);
+
+  const confirmClear = useCallback(async () => {
+    await clearVeterans();
+    setIsClearConfirmOpen(false);
+    await loadData();
   }, [loadData]);
 
-  const handleClear = useCallback(async () => {
-    if (confirm("Are you sure you want to clear all uploaded veteran horses?")) {
-      await clearVeterans();
-      loadData();
-    }
-  }, [loadData]);
+  const cancelClear = useCallback(() => {
+    setIsClearConfirmOpen(false);
+  }, []);
+
+  const dismissError = useCallback(() => {
+    setErrorNotice(null);
+  }, []);
 
   return {
     state: {
@@ -276,10 +349,13 @@ export function useVeteransViewModel(): VeteransViewModel {
       veterans,
       characters,
       charaMap,
+      availableCharacters,
       filteredVeterans,
       query,
       sortBy,
       minBlueStars,
+      pinkSparkFilter,
+      characterFilter,
       onlyParents,
       parentCount,
       hasTargetSkills,
@@ -287,12 +363,16 @@ export function useVeteransViewModel(): VeteransViewModel {
       selectedVeteran,
       isDetailModalOpen,
       isImportModalOpen,
+      isClearConfirmOpen,
+      errorNotice,
       isParent,
     },
     commands: {
       setQuery,
       setSortBy,
       setMinBlueStars,
+      setPinkSparkFilter,
+      setCharacterFilter,
       setOnlyParents,
       toggleParent,
       inspectVeteran,
@@ -301,6 +381,9 @@ export function useVeteransViewModel(): VeteransViewModel {
       closeImportModal,
       handleFileDrop,
       handleClear,
+      confirmClear,
+      cancelClear,
+      dismissError,
       reload: loadData,
     },
   };

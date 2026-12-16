@@ -14,24 +14,24 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   }, [error]);
 
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body className="min-h-dvh bg-[#fafafa] text-[#171717] antialiased dark:bg-[#141415] dark:text-[#ededed]">
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-1)] antialiased">
         <main className="flex min-h-dvh items-center justify-center px-4 py-12">
           <section
             role="alert"
-            className="w-full max-w-md rounded-xl border border-[#e4e4e7] bg-[#ffffff] p-6 shadow-xs dark:border-[#27272a] dark:bg-[#19191b]"
+            className="w-full max-w-md rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-6 shadow-[var(--card-shadow)]"
           >
-            <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-              Fatal Error
+            <p className="text-xs font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+              Fatal error
             </p>
-            <h1 className="mt-2 text-lg font-semibold tracking-tight text-[#171717] dark:text-[#ededed]">
+            <h1 className="mt-2 text-lg font-semibold tracking-tight text-[var(--ink-1)]">
               AlmondEye DB encountered a critical error
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--ink-2)]">
               The root layout failed to render. Retry to recover the session or reload the home page.
             </p>
             {error.digest && (
-              <p className="mt-3 rounded-md border border-[#e4e4e7] bg-[#fafafa] px-2.5 py-1.5 font-mono text-xs text-zinc-500 dark:border-[#27272a] dark:bg-[#141415] dark:text-zinc-400">
+              <p className="mt-3 rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--ink-2)]">
                 Digest: {error.digest}
               </p>
             )}
@@ -39,13 +39,13 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg bg-[#171717] px-3.5 text-sm font-medium text-[#fafafa] transition-opacity hover:opacity-90 dark:bg-[#ededed] dark:text-[#141415]"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-black/15 bg-[var(--turf-fill)] px-3.5 text-sm font-semibold text-white shadow-[var(--btn-sheen)] transition-colors hover:bg-[var(--turf-hover)] active:scale-[0.98] md:min-h-9"
               >
                 Try again
               </button>
               <a
                 href="/"
-                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#e4e4e7] bg-transparent px-3.5 text-sm font-medium text-[#171717] transition-colors hover:bg-zinc-100 dark:border-[#27272a] dark:text-[#ededed] dark:hover:bg-zinc-800/60"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-3.5 text-sm font-semibold text-[var(--ink-1)] transition-colors hover:border-[var(--ink-2)] hover:bg-[var(--bg-raised)] md:min-h-9"
               >
                 Reload home
               </a>

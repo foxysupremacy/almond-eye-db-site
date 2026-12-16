@@ -1,5 +1,5 @@
-/** Shared control styling for the desktop header action row. */
+/** Shared Crisp Surface control styling for header/toolbar action controls (`8px` radius). */
 export const HEADER_ACTION_CLASS =
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-zinc-200/80 bg-white px-2.5 text-xs font-semibold text-zinc-700 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer";
+  "inline-flex min-h-11 md:min-h-8 h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-2.5 text-xs font-medium text-[var(--ink-1)] transition-colors duration-150 hover:border-[var(--ink-2)] hover:bg-[var(--bg-raised)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/70 cursor-pointer";
 
-export const HEADER_ICON_ACTION_CLASS = `${HEADER_ACTION_CLASS} w-8 px-0`;
+export const HEADER_ICON_ACTION_CLASS = `${HEADER_ACTION_CLASS} w-11 md:w-8 px-0`;

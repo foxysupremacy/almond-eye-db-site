@@ -236,7 +236,7 @@ for (const stars of [0, 1, 5]) test(`${stars} pink stars do not show off-target 
   render(<GeneticIndicator context={ctx} assessment={evaluateParentingMinmax(ctx).slots[0]} />);
   const trigger = screen.getByRole("button", { name: /P1 genetics/ });
   expect(trigger.textContent).toBe("Good genetic planning");
-  expect(trigger.className).toContain("text-emerald-700 dark:text-emerald-400");
+  expect(trigger.className).toContain("text-[var(--turf-ink)]");
   await userEvent.setup().click(trigger);
   const dialog = screen.getByRole("dialog");
   expect(dialog.textContent).toContain("Pink totals below 6★");

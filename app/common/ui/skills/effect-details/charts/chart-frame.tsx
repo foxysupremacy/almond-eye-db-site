@@ -26,8 +26,8 @@ export function ChartFrame({ title, readout, children }: { title: string; readou
   return (
     <figure className="flex flex-col gap-1">
       <figcaption className="flex min-h-5 items-baseline justify-between gap-2 text-xs">
-        <span className="font-semibold text-zinc-700 dark:text-zinc-300">{title}</span>
-        <span role="status" aria-live="polite" className="tabular-nums text-zinc-500 dark:text-zinc-400">{readout}</span>
+        <span className="font-semibold text-[var(--ink-1)]">{title}</span>
+        <span role="status" aria-live="polite" className="font-mono tabular-nums text-[var(--ink-2)]">{readout}</span>
       </figcaption>
       {children}
     </figure>
@@ -37,7 +37,7 @@ export function ChartFrame({ title, readout, children }: { title: string; readou
 export function EmptyChart({ title }: { title: string }) {
   return (
     <ChartFrame title={title} readout="">
-      <p className="py-6 text-center text-xs text-zinc-400 dark:text-zinc-500">No modeled effect on this course</p>
+      <p className="py-6 text-center text-xs text-[var(--ink-3)]">No modeled effect on this course</p>
     </ChartFrame>
   );
 }

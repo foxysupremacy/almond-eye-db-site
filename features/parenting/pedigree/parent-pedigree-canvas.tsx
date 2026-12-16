@@ -16,7 +16,8 @@ import { AncestorNavTarget } from "./ancestor-nav-target";
 import { SparkInput } from "./pedigree-tree";
 import { SLOT_LABEL } from "./pedigree-slots";
 import { AncestorPortrait } from "./ancestor-portrait";
-import { XIcon } from "@/app/common/ui/primitives/icons";
+import { MinusIcon, PlusIcon, SparklesIcon, XIcon } from "@/app/common/ui/primitives/icons";
+import { AppButton } from "@/app/common/ui/controls/app-button";
 
 /** Small "×" that clears one ancestor slot. Shown on hover/focus for mouse users, always on touch. */
 function ClearSlotButton({ slot, name, onClear }: { slot: LoopUmaSlot; name?: string; onClear: () => void }) {
@@ -24,7 +25,7 @@ function ClearSlotButton({ slot, name, onClear }: { slot: LoopUmaSlot; name?: st
     <Button
       onPress={onClear}
       aria-label={`Clear ${SLOT_LABEL[slot]}${name ? `: ${name}` : ""}`}
-      className="absolute left-1 top-1 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-200 bg-white/95 text-zinc-500 shadow-2xs outline-none transition-[opacity,color,background-color] duration-150 hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-red-500 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/card:opacity-100 dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-400 dark:hover:bg-red-950/60 dark:hover:text-red-400"
+      className="absolute left-1 top-1 z-20 flex h-5 w-5 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--bg-panel)]/95 text-[var(--ink-3)] outline-none transition-[opacity,color,background-color,border-color] duration-150 hover:border-[var(--sakura-line)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-fill)] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)] [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/card:opacity-100"
     >
       <XIcon className="h-3 w-3" />
     </Button>
@@ -52,10 +53,10 @@ export function AncestorIdentityButton({
       onPress={onOpenPicker}
       aria-label={`Choose ${SLOT_LABEL[slot]}${candidate ? `: ${candidate.name}` : ""}`}
       data-ancestor-identity={density}
-      className="group/avatar flex flex-col items-center justify-center min-h-9 max-w-full outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-lg"
+      className="group/avatar flex flex-col items-center justify-center min-h-9 max-w-full outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/70 rounded-lg"
     >
       <AncestorPortrait candidate={candidate} className={size} />
-      <span className={`mt-0.5 sm:mt-1 w-full ${isPhone ? "max-w-[64px] text-[7.5px]" : "max-w-[78px] text-[8px] sm:text-[9px]"} truncate text-center font-bold text-zinc-800 dark:text-zinc-100 leading-tight transition-colors duration-150 group-hover/avatar:text-emerald-700 dark:group-hover/avatar:text-emerald-400`}>
+      <span className={`mt-0.5 sm:mt-1 w-full ${isPhone ? "max-w-[64px] text-[7.5px]" : "max-w-[78px] text-[8px] sm:text-[9px]"} truncate text-center font-semibold text-[var(--ink-1)] leading-tight transition-colors duration-150 group-hover/avatar:text-[var(--turf-ink)]`}>
         {candidate?.name ?? "Select parent"}
       </span>
     </Button>
@@ -109,10 +110,10 @@ export function AncestorCard({
         <div className="mt-0.5 sm:mt-1">
           <ParentingPopover
             label={`${SLOT_LABEL[slot]} Red factor: ${factorGoal.pink ?? (factorGoal.pink === null ? "No factor" : "Not set")}`}
-            className={`parenting-aptitude-cell flex ${isPhone ? "h-6 text-[9px] px-1" : "h-8 text-[10px] px-1.5"} w-full min-w-0 items-center justify-center gap-1 rounded-lg border border-pink-300 bg-pink-50/80 text-center font-bold text-pink-900 transition-colors hover:bg-pink-100/90 cursor-pointer dark:border-pink-800 dark:bg-pink-950/25 dark:text-pink-100 dark:hover:bg-pink-900/40 outline-none focus-visible:ring-2 focus-visible:ring-pink-500 shadow-2xs`}
+            className={`parenting-aptitude-cell flex ${isPhone ? "h-6 text-[9px] px-1" : "h-8 text-[10px] px-1.5"} w-full min-w-0 items-center justify-center gap-1 rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-center font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4] transition-colors hover:border-[var(--sakura)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)]`}
             trigger={
               <div className="flex items-center justify-center gap-0.5 sm:gap-1 w-full truncate">
-                <span className={`${isPhone ? "text-[8.5px]" : "text-[10px]"} font-bold ${factorGoal.pink ? "text-pink-600 dark:text-pink-400" : "text-zinc-700 dark:text-zinc-300"}`}>
+                <span className={`${isPhone ? "text-[8.5px]" : "text-[10px]"} font-semibold ${factorGoal.pink ? "text-[var(--sakura-dark)] dark:text-[#F9A8C4]" : "text-[var(--ink-2)]"}`}>
                   {factorGoal.pink ? <AptitudeName value={factorGoal.pink} /> : "Aptitude"}
                 </span>
                 <div className="flex items-center gap-px sm:gap-0.5">
@@ -121,8 +122,8 @@ export function AncestorCard({
                       key={star}
                       className={`${isPhone ? "text-[8.5px]" : "text-[10px]"} leading-none ${
                         star <= (factorGoal.pinkStars ?? (factorGoal.pink ? 3 : 0))
-                          ? "text-pink-600 dark:text-pink-400"
-                          : "text-zinc-400/60 dark:text-zinc-600"
+                          ? "text-[var(--sakura)]"
+                          : "text-[var(--ink-3)]/40"
                       }`}
                     >
                       ★
@@ -152,7 +153,7 @@ export function AncestorCard({
   // Unified P & GP card
   return (
     <div className={`relative min-w-0 ${cardWidthClass} flex justify-center`}>
-      <div className={`group/card relative ${cardWidthClass} flex flex-col justify-between rounded-xl sm:rounded-2xl border border-zinc-200/90 bg-white/95 shadow-sm transition-all duration-150 hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-800/95 overflow-hidden text-center`}>
+      <div className={`group/card relative ${cardWidthClass} flex flex-col justify-between rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-150 hover:border-[var(--sakura)] hover:shadow-[var(--card-shadow-hover)] overflow-hidden text-center`}>
         {clearButton}
         <div className={`@container w-full min-w-0 flex flex-col ${isPhone ? "gap-1 p-1 pt-1.5" : "gap-1.5 p-1 pt-2 sm:p-1.5 sm:pt-3"}`}>
           {/* Row 1: Portrait / Avatar (col-span-2) + Surface Aptitudes (Turf & Dirt, col-span-2) */}
@@ -162,18 +163,18 @@ export function AncestorCard({
                 onPress={onOpenPicker}
                 aria-label={`Choose ${SLOT_LABEL[slot]}${candidate ? `: ${candidate.name}` : ""}`}
                 data-ancestor-identity={density}
-                className="group/avatar flex flex-col items-center justify-center min-h-9 sm:min-h-10 max-w-full outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-lg relative"
+                className="group/avatar flex flex-col items-center justify-center min-h-9 sm:min-h-10 max-w-full outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/70 rounded-lg relative"
               >
                 <AncestorPortrait candidate={candidate} className={portraitSize} />
-                <span className={`mt-0.5 w-full ${isPhone ? "max-w-[68px] text-[7.5px]" : "max-w-[85px] text-[8.5px] sm:text-[9.5px]"} truncate text-center font-bold text-zinc-800 dark:text-zinc-100 leading-tight transition-colors duration-150 group-hover/avatar:text-emerald-700 dark:group-hover/avatar:text-emerald-400`}>
+                <span className={`mt-0.5 w-full ${isPhone ? "max-w-[68px] text-[7.5px]" : "max-w-[85px] text-[8.5px] sm:text-[9.5px]"} truncate text-center font-semibold text-[var(--ink-1)] leading-tight transition-colors duration-150 group-hover/avatar:text-[var(--turf-ink)]`}>
                   {candidate?.name ?? "Select parent"}
                 </span>
-                {geneticIndicator && (
-                  <div className="absolute -top-1 -right-1 z-20">
-                    {geneticIndicator}
-                  </div>
-                )}
               </Button>
+              {geneticIndicator && (
+                <div className="absolute -top-1 -right-1 z-20">
+                  {geneticIndicator}
+                </div>
+              )}
             </div>
             <div data-aptitude-group="Surface" className="col-span-2 grid grid-cols-2 gap-0.5 sm:gap-1">
               <AptitudeCell aptitude="Turf" assessment={assessment} label={SLOT_LABEL[slot]} sources={sources} onTargetChange={onAptitudeTargetChange} allowTargetSelection compactCell isGeneticTarget={whiteTargets.includes("Turf")} />
@@ -201,10 +202,10 @@ export function AncestorCard({
           <div>
             <ParentingPopover
               label={`${SLOT_LABEL[slot]} Red factor: ${factorGoal.pink ?? (factorGoal.pink === null ? "No factor" : "Not set")}`}
-              className={`flex ${isPhone ? "h-6 sm:h-7" : "h-7 sm:h-8.5"} w-full min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-pink-300 bg-pink-50/80 px-1 sm:px-2.5 text-center font-bold text-[9px] sm:text-[11px] text-pink-900 transition-colors cursor-pointer hover:bg-pink-100 dark:border-pink-800 dark:bg-pink-950/25 dark:text-pink-100 dark:hover:bg-pink-900/40 outline-none focus-visible:ring-2 focus-visible:ring-pink-500 shadow-2xs`}
+              className={`flex ${isPhone ? "h-6 sm:h-7" : "h-7 sm:h-8.5"} w-full min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-1 sm:px-2.5 text-center font-semibold text-[9px] sm:text-[11px] text-[var(--sakura-dark)] dark:text-[#F9A8C4] transition-colors cursor-pointer hover:border-[var(--sakura)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)]`}
               trigger={
                 <div className="flex items-center justify-center gap-1 sm:gap-1.5 w-full">
-                  <span className="text-[9px] sm:text-[11px] font-bold text-pink-700 dark:text-pink-300 truncate">
+                  <span className="text-[9px] sm:text-[11px] font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4] truncate">
                     {factorGoal.pink ? <AptitudeName value={factorGoal.pink} /> : "Aptitude"}
                   </span>
                   <div className="flex items-center gap-px sm:gap-0.5 flex-none">
@@ -213,8 +214,8 @@ export function AncestorCard({
                         key={star}
                         className={`text-[9.5px] sm:text-[12px] leading-none ${
                           star <= (factorGoal.pinkStars ?? (factorGoal.pink ? 3 : 0))
-                            ? "text-pink-600 dark:text-pink-400"
-                            : "text-zinc-400/60 dark:text-zinc-600"
+                            ? "text-[var(--sakura)]"
+                            : "text-[var(--ink-3)]/40"
                         }`}
                       >
                         ★
@@ -239,16 +240,16 @@ export function AncestorCard({
                 skillId={uniqueSkill.id}
                 fallbackSkill={uniqueSkill}
                 isParentMode
-                className="group inline-flex h-full w-full min-w-0 cursor-pointer items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-zinc-200/90 bg-white/95 px-2 py-0.5 shadow-2xs transition-colors hover:bg-zinc-50 dark:border-zinc-700/80 dark:bg-zinc-800/95 dark:hover:bg-zinc-700/90"
+                className="group inline-flex h-full w-full min-w-0 cursor-pointer items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-canvas)] px-2 py-0.5 transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)]"
               >
-                <SkillIcon iconId={uniqueSkill.iconId} name={uniqueSkill.nameEn} className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-none object-contain drop-shadow-2xs" />
-                <span className={`truncate ${isPhone ? "text-[8px]" : "text-[9px] sm:text-[10px]"} font-semibold leading-tight text-zinc-900 transition-colors group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400`}>
+                <SkillIcon iconId={uniqueSkill.iconId} name={uniqueSkill.nameEn} className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-none object-contain" />
+                <span className={`truncate ${isPhone ? "text-[8px]" : "text-[9px] sm:text-[10px]"} font-semibold leading-tight text-[var(--ink-1)] transition-colors group-hover:text-[var(--turf-ink)]`}>
                   {uniqueSkill.nameEn}
                 </span>
               </SkillHoverCard>
             ) : (
               <div aria-hidden="true" className="h-8 w-full">
-                <div className="h-full w-full flex items-center justify-center rounded-lg border border-dashed border-zinc-200 dark:border-zinc-700/60 bg-zinc-50/50 dark:bg-zinc-800/30 text-[8px] sm:text-[9px] text-zinc-400 dark:text-zinc-500">
+                <div className="h-full w-full flex items-center justify-center rounded-lg border border-dashed border-[var(--line)] bg-[var(--bg-subtle)]/60 text-[8px] sm:text-[9px] text-[var(--ink-3)]">
                   <span>No unique skill</span>
                 </div>
               </div>
@@ -357,23 +358,21 @@ export function AutoFitPedigreeTree({ children, tier = "desktop" }: { children: 
         <div
           role="toolbar"
           aria-label="Pedigree zoom controls"
-          className="inline-flex items-center gap-1 rounded-full border border-zinc-200/90 bg-white/90 p-1 shadow-2xs backdrop-blur-xs dark:border-zinc-700/80 dark:bg-zinc-800/90"
+          className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-1 shadow-[var(--card-shadow)]"
         >
           <Button
             onPress={handleZoomOut}
             aria-label="Zoom out"
             isDisabled={userZoom <= 0.45}
-            className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-100 cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-lg text-[var(--ink-2)] outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-1)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] disabled:opacity-30 cursor-pointer"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M5 12h14" />
-            </svg>
+            <MinusIcon className="h-3.5 w-3.5" />
           </Button>
 
           <Button
             onPress={handleResetZoom}
             aria-label={`Current zoom ${Math.round(effectiveScale * 100)}%, click to reset`}
-            className="min-w-[42px] px-1.5 py-0.5 text-center text-[10px] font-bold text-zinc-700 transition-colors hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-zinc-200 dark:hover:text-emerald-400 cursor-pointer"
+            className="min-w-[44px] rounded-lg px-1.5 py-0.5 text-center font-mono text-[10px] font-semibold tabular-nums text-[var(--ink-1)] outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--turf-ink)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] cursor-pointer"
           >
             {Math.round(effectiveScale * 100)}%
           </Button>
@@ -382,11 +381,9 @@ export function AutoFitPedigreeTree({ children, tier = "desktop" }: { children: 
             onPress={handleZoomIn}
             aria-label="Zoom in"
             isDisabled={userZoom >= 1.5}
-            className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-100 cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-lg text-[var(--ink-2)] outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-1)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] disabled:opacity-30 cursor-pointer"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <PlusIcon className="h-3.5 w-3.5" />
           </Button>
         </div>
       </div>
@@ -422,7 +419,7 @@ export function AutoFitPedigreeTree({ children, tier = "desktop" }: { children: 
   );
 }
 
-const SUGGEST_CHIP = "inline-flex h-6 min-h-6 items-center justify-center gap-1 rounded-full border px-2.5 text-[9.5px] font-bold leading-none transition-all duration-150 ease-out-quart cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-violet-500";
+const SUGGEST_CHIP = "inline-flex h-7 min-h-7 items-center justify-center gap-1 rounded-lg border px-2.5 text-[10px] font-semibold leading-none transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]";
 
 /** Per-branch automation trigger: suggests pink plans for the GGP/GGGP slots
  * once the branch has all three trainees selected. Nothing is written until
@@ -439,9 +436,9 @@ function BranchSparkSuggester({ model, branch }: { model: PedigreeModel; branch:
         disabled
         aria-disabled="true"
         title={`Select ${SLOT_LABEL[branch]} and both of its grandparents to auto-plan their sparks`}
-        className={`${SUGGEST_CHIP} border-dashed border-zinc-300 bg-zinc-50/60 text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800/40 dark:text-zinc-500 cursor-not-allowed`}
+        className={`${SUGGEST_CHIP} border-dashed border-[var(--line-strong)] bg-[var(--bg-subtle)]/70 text-[var(--ink-3)] cursor-not-allowed`}
       >
-        <SparkGlyph /> Suggest sparks
+        <SparklesIcon className="h-3 w-3 flex-none text-[var(--ink-3)]" /> Suggest sparks
       </button>
     );
   }
@@ -451,37 +448,37 @@ function BranchSparkSuggester({ model, branch }: { model: PedigreeModel; branch:
       label={`Suggest ${SLOT_LABEL[branch]} branch sparks`}
       isOpen={open}
       onOpenChange={setOpen}
-      className={`${SUGGEST_CHIP} group/suggest border-violet-300/90 bg-violet-50/90 text-violet-700 hover:bg-violet-100 hover:border-violet-400 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:bg-violet-900/50 shadow-2xs`}
+      className={`${SUGGEST_CHIP} group/suggest border-[var(--turf-line)] bg-[var(--turf-soft)] text-[var(--turf-ink)] hover:border-[var(--turf)]`}
       trigger={
         <span className="flex items-center gap-1">
-          <SparkGlyph /> Suggest sparks
+          <SparklesIcon className="h-3 w-3 flex-none text-[var(--gold)]" /> Suggest sparks
         </span>
       }
     >
       {suggestion ? (
         <div className="space-y-2">
-          <p className="text-sm font-semibold">{SLOT_LABEL[branch]} branch spark plan</p>
-          <p className="text-xs text-zinc-500">
-            On-target genetics: <span className="font-bold text-violet-700 dark:text-violet-300">{suggestion.obtainableGenetics} obtainable</span>
+          <p className="text-sm font-semibold text-[var(--ink-1)]">{SLOT_LABEL[branch]} branch spark plan</p>
+          <p className="text-xs text-[var(--ink-2)] tabular-nums">
+            On-target genetics: <span className="font-semibold text-[var(--turf-ink)]">{suggestion.obtainableGenetics} obtainable</span>
             {" "}· ≈{suggestion.expectedGenetics.toFixed(1)} expected per run
             {suggestion.kept.length > 0 && ` · ${suggestion.kept.length} manual slot${suggestion.kept.length > 1 ? "s" : ""} kept`}
           </p>
           {suggestion.trainees.map((trainee) => (
-            <div key={trainee.slot} className="rounded-lg border border-zinc-200 p-2 text-xs dark:border-zinc-800">
-              <p className="flex items-center gap-1.5 font-semibold">
+            <div key={trainee.slot} className="rounded-lg border border-[var(--line)] bg-[var(--bg-subtle)]/60 p-2 text-xs">
+              <p className="flex items-center gap-1.5 font-semibold text-[var(--ink-1)]">
                 {SLOT_LABEL[trainee.slot]}
-                {trainee.retrainingNote && <span className="rounded bg-zinc-100 px-1 py-px text-[9px] font-bold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">retraining</span>}
+                {trainee.retrainingNote && <span className="rounded-md bg-[var(--bg-panel)] border border-[var(--line)] px-1.5 py-px text-[9px] font-semibold text-[var(--ink-2)]">retraining</span>}
               </p>
-              <p className="mt-1 text-zinc-600 dark:text-zinc-300">
+              <p className="mt-1 text-[var(--ink-2)]">
                 {trainee.genetics.filter((genetic) => genetic.status !== "insufficient").length
                   ? trainee.genetics.filter((genetic) => genetic.status !== "insufficient").map((genetic) => (
-                    <span key={genetic.aptitude} className={`mr-1.5 inline-flex items-center gap-0.5 rounded px-1 py-px font-semibold ${genetic.status === "guaranteed" ? "bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300" : "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"}`}>
+                    <span key={genetic.aptitude} className={`mr-1.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-px font-semibold tabular-nums ${genetic.status === "guaranteed" ? "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]" : "bg-[var(--turf-soft)] text-[var(--turf-ink)]"}`}>
                       {SHORT[genetic.aptitude]} {genetic.stars}★{genetic.status === "guaranteed" ? " · 100%" : " · ≈40%"}
                     </span>
                   ))
-                  : <span className="text-zinc-400">No on-target genetic in reach</span>}
+                  : <span className="text-[var(--ink-3)]">No on-target genetic in reach</span>}
               </p>
-              <p className="mt-1 text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 text-[var(--ink-3)]">
                 {(() => {
                   const unmet = trainee.targets.filter((entry) => !entry.met);
                   return unmet.length
@@ -491,34 +488,26 @@ function BranchSparkSuggester({ model, branch }: { model: PedigreeModel; branch:
               </p>
             </div>
           ))}
-          {suggestion.junkWarnings.map((warning) => <p key={warning} className="rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">{warning}</p>)}
-          {suggestion.warnings.map((warning) => <p key={warning} className="text-[11px] text-zinc-500 dark:text-zinc-400">{warning}</p>)}
-          <div className="flex gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-800">
-            <button
-              type="button"
-              onClick={() => {
+          {suggestion.junkWarnings.map((warning) => <p key={warning} className="rounded-md bg-[var(--gold-soft)] px-2 py-1 text-[11px] text-[var(--gold-dark)]">{warning}</p>)}
+          {suggestion.warnings.map((warning) => <p key={warning} className="text-[11px] text-[var(--ink-3)]">{warning}</p>)}
+          <div className="flex gap-2 border-t border-[var(--divider)] pt-2">
+            <AppButton
+              variant="primary"
+              size="sm"
+              onPress={() => {
                 model.applyBranchSparks(suggestion.assignments);
                 setOpen(false);
               }}
-              className="min-h-9 flex-1 rounded-md bg-violet-600 px-2 text-xs font-bold text-white transition-all duration-150 ease-out-quart hover:bg-violet-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              className="flex-1"
             >
               Apply to {Object.keys(suggestion.assignments).length} slots
-            </button>
+            </AppButton>
           </div>
         </div>
       ) : (
-        <p className="text-xs text-zinc-500">Planning…</p>
+        <p className="text-xs text-[var(--ink-3)]">Planning…</p>
       )}
     </ParentingPopover>
-  );
-}
-
-function SparkGlyph() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-3 w-3 flex-none text-amber-500 transition-transform duration-150 ease-out-quart group-hover/suggest:scale-110 dark:text-amber-400">
-      <path d="M12 2.5 13.8 8.2 19.5 10 13.8 11.8 12 17.5 10.2 11.8 4.5 10 10.2 8.2Z" />
-      <path d="M19 14.5 19.9 17.1 22.5 18 19.9 18.9 19 21.5 18.1 18.9 15.5 18 18.1 17.1Z" opacity="0.7" />
-    </svg>
   );
 }
 
@@ -620,7 +609,7 @@ export function ParentPedigreeCanvas({
       <section
         key={parentSlot}
         aria-label={`${parentSlot.toUpperCase()} lineage branch`}
-        className={`min-w-0 ${isPhone ? "px-1" : "sm:px-3"} ${parentSlot === "p2" ? "sm:border-l sm:border-zinc-200/70 dark:sm:border-zinc-800" : ""}`}
+        className={`min-w-0 ${isPhone ? "px-1" : "sm:px-3"} ${parentSlot === "p2" ? "sm:border-l sm:border-[var(--divider)]" : ""}`}
       >
         <div className="flex w-full justify-center pb-1">
           <BranchSparkSuggester model={model} branch={parentSlot} />
@@ -633,7 +622,7 @@ export function ParentPedigreeCanvas({
         <svg
           data-pedigree-connector="parent-to-grandparent"
           aria-hidden="true"
-          className="pointer-events-none block h-5 sm:h-6 w-full text-emerald-700/50 dark:text-emerald-300/50"
+          className="pointer-events-none block h-5 sm:h-6 w-full text-[var(--turf-line)]"
           viewBox="0 0 1000 24"
           preserveAspectRatio="none"
         >
@@ -653,7 +642,7 @@ export function ParentPedigreeCanvas({
             return (
               <div
                 key={gpSlot}
-                className={`flex min-w-0 flex-col ${isPhone ? "px-0.5" : "sm:px-2"} ${gpIndex === 1 ? "sm:border-l sm:border-zinc-200/70 dark:sm:border-zinc-800" : ""}`}
+                className={`flex min-w-0 flex-col ${isPhone ? "px-0.5" : "sm:px-2"} ${gpIndex === 1 ? "sm:border-l sm:border-[var(--divider)]" : ""}`}
               >
                 <div className="w-full flex justify-center">
                   <div className={`${cardWidthClass} flex justify-center`}>
@@ -664,7 +653,7 @@ export function ParentPedigreeCanvas({
                   <svg
                     data-pedigree-connector="grandparent-to-great-grandparent"
                     aria-hidden="true"
-                    className="pointer-events-none block h-3.5 sm:h-4 w-full text-emerald-700/50 dark:text-emerald-300/50"
+                    className="pointer-events-none block h-3.5 sm:h-4 w-full text-[var(--turf-line)]"
                     viewBox="0 0 1000 16"
                     preserveAspectRatio="none"
                   >
@@ -683,7 +672,7 @@ export function ParentPedigreeCanvas({
                         <svg
                           data-pedigree-connector="great-grandparent-to-great-great-grandparent"
                           aria-hidden="true"
-                          className="pointer-events-none block h-3.5 sm:h-4 w-full text-emerald-700/50 dark:text-emerald-300/50"
+                          className="pointer-events-none block h-3.5 sm:h-4 w-full text-[var(--turf-line)]"
                           viewBox="0 0 1000 16"
                           preserveAspectRatio="none"
                         >
@@ -717,7 +706,7 @@ export function ParentPedigreeCanvas({
       <div className="relative">
         <svg
           aria-hidden="true"
-          className="pointer-events-none block h-6 sm:h-7 w-full text-emerald-700/50 dark:text-emerald-300/50"
+          className="pointer-events-none block h-6 sm:h-7 w-full text-[var(--turf-line)]"
           viewBox="0 0 1000 28"
           preserveAspectRatio="none"
         >

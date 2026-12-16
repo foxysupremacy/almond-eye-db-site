@@ -330,8 +330,8 @@ export function StarRating({
           filled={i < stars}
           className={`${starClassName} ${
             i < stars
-              ? "text-amber-500 fill-amber-500"
-              : "text-zinc-300 dark:text-zinc-600 fill-transparent"
+              ? "text-[var(--gold)] fill-[var(--gold)]"
+              : "text-[var(--line-strong)] fill-transparent"
           }`}
         />
       ))}

@@ -142,13 +142,13 @@ export function GameRecommendedBrowser({
   }
 
   return (
-    <section className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800" aria-label={isFallback ? "Track-active skill suggestions" : "Game recommendations"}>
+    <section className="mt-4 border-t border-[var(--divider)] pt-3" aria-label={isFallback ? "Track-active skill suggestions" : "Game recommendations"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{isFallback ? "Track-Active Skills" : "Game Recommendations"}</h4>
-          <Badge size="compact" tone={isFallback ? "emerald" : "sky"}>{isFallback ? "Track data" : "Game data"}</Badge>
+          <h4 className="text-xs font-semibold text-[var(--ink-1)]">{isFallback ? "Track-Active Skills" : "Game Recommendations"}</h4>
+          <Badge size="compact" tone={isFallback ? "turf" : "sky"}>{isFallback ? "Track data" : "Game data"}</Badge>
         </div>
-        <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+        <span className="text-[11px] text-[var(--ink-3)]">
           {course
             ? activeView === "skills"
               ? `${recommendedSkills.length} skills for ${runningStyle ? "selected style" : "all styles"}`
@@ -163,12 +163,12 @@ export function GameRecommendedBrowser({
         onSelectionChange={(key) => { if (key === "skills" || key === "cards") setActiveView(key); }}
         className="mt-2"
       >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-2 dark:border-zinc-800">
-        <TabList className="flex min-h-8 w-fit items-center justify-center gap-1">
-          <Tab id="skills" className="inline-flex min-h-7 items-center justify-center rounded-md px-2.5 text-center text-[11px] font-semibold text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-800 data-[selected]:bg-emerald-500/15 data-[selected]:text-emerald-800 data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 dark:data-[selected]:bg-emerald-400/15 dark:data-[selected]:text-emerald-300">By Skill</Tab>
-          <Tab id="cards" className="inline-flex min-h-7 items-center justify-center rounded-md px-2.5 text-center text-[11px] font-semibold text-zinc-500 outline-none transition-colors hover:bg-zinc-100 hover:text-zinc-800 data-[selected]:bg-emerald-500/15 data-[selected]:text-emerald-800 data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 dark:data-[selected]:bg-emerald-400/15 dark:data-[selected]:text-emerald-300">By Card</Tab>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--divider)] pb-2">
+        <TabList className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1">
+          <Tab id="skills" className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg px-2.5 text-center text-xs font-medium text-[var(--ink-2)] outline-none transition-colors hover:text-[var(--ink-1)] data-[selected]:bg-[var(--bg-panel)] data-[selected]:font-semibold data-[selected]:text-[var(--ink-1)] data-[selected]:shadow-[var(--card-shadow)] data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf-fill)] md:min-h-7">By Skill</Tab>
+          <Tab id="cards" className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg px-2.5 text-center text-xs font-medium text-[var(--ink-2)] outline-none transition-colors hover:text-[var(--ink-1)] data-[selected]:bg-[var(--bg-panel)] data-[selected]:font-semibold data-[selected]:text-[var(--ink-1)] data-[selected]:shadow-[var(--card-shadow)] data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf-fill)] md:min-h-7">By Card</Tab>
         </TabList>
-        <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500">Effect filters apply to both views</span>
+        <span className="text-[11px] font-medium text-[var(--ink-3)]">Effect filters apply to both views</span>
       </div>
 
       <div className="mt-2">
@@ -182,7 +182,7 @@ export function GameRecommendedBrowser({
 
       <TabPanel id="cards" className="mt-2 outline-none">
       {!course ? (
-        <p className="text-xs text-zinc-400 dark:text-zinc-500">
+        <p className="text-xs text-[var(--ink-3)]">
           Select a course to find skills that can activate on it.
         </p>
       ) : (
@@ -204,9 +204,9 @@ export function GameRecommendedBrowser({
       </TabPanel>
       <TabPanel id="skills" aria-label={isFallback ? "Track-active skills" : "Game recommended skills"} className="mt-2 outline-none">
         {!course ? (
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">Select a course to find skills that can activate on it.</p>
+          <p className="text-xs text-[var(--ink-3)]">Select a course to find skills that can activate on it.</p>
         ) : !isFallback && runningStyle === 5 ? (
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">The game data does not include a separate Runaway style recommendation.</p>
+          <p className="text-xs text-[var(--ink-3)]">The game data does not include a separate Runaway style recommendation.</p>
         ) : (
           <>
           <div className="mt-2 flex items-center gap-2">
@@ -217,7 +217,7 @@ export function GameRecommendedBrowser({
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={isFallback ? "Search track-active skills…" : "Search game recommended skills…"}
-                className="h-8 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                className="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-2.5 text-xs text-[var(--ink-1)] outline-none placeholder:text-[var(--ink-3)] focus:border-[var(--turf)] md:min-h-8"
               />
             </label>
             <AppButton variant="secondary" onPress={() => setIsScannerOpen(true)} title="Scan a Japanese skill name from a screenshot">
@@ -232,10 +232,10 @@ export function GameRecommendedBrowser({
           />
 
           {recommendedSkills.length === 0 ? (
-            <p className="mt-2 text-xs text-zinc-400 dark:text-zinc-500">{isFallback ? "No eligible support-card skills activate on this track and style." : "No game recommended skills match this style and search."}</p>
+            <p className="mt-2 text-xs text-[var(--ink-3)]">{isFallback ? "No eligible support-card skills activate on this track and style." : "No game recommended skills match this style and search."}</p>
           ) : (
             <>
-              <ul className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800/60">
+              <ul className="mt-1 divide-y divide-[var(--divider)]">
                 {recommendedSkills.slice(0, visibleCount).map((entry) => {
                   const detail = skillDetailMap.get(entry.skillId);
                   const skillName = detail?.nameEn || `Skill ${entry.skillId}`;
@@ -257,15 +257,15 @@ export function GameRecommendedBrowser({
                             rarity: detail?.rarity,
                             iconId: detail?.iconId,
                           }}
-                          className="group inline-flex min-w-0 items-center gap-2 cursor-pointer"
+                          className="group inline-flex min-w-0 cursor-pointer items-center gap-2"
                         >
                           <SkillIcon iconId={detail?.iconId} name={skillName} className="h-6 w-6 flex-none object-contain" />
                           <span className="min-w-0">
-                            <span className="block truncate text-xs font-semibold leading-snug text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">
+                            <span className="block truncate text-xs font-semibold leading-snug text-[var(--ink-1)] group-hover:text-[var(--turf-ink)]">
                               {skillName}
                             </span>
                             {detail?.nameJp && (
-                              <span className="mt-0.5 block truncate text-[10px] font-normal leading-tight text-zinc-400 dark:text-zinc-500">
+                              <span lang="ja" className="mt-0.5 block truncate text-[11px] font-normal leading-tight text-[var(--ink-3)]">
                                 {detail.nameJp}
                               </span>
                             )}
@@ -275,7 +275,7 @@ export function GameRecommendedBrowser({
                           type="button"
                           onClick={() => setExpandedSkillId(expanded ? null : entry.skillId)}
                           aria-expanded={expanded}
-                          className="min-h-8 flex-none rounded-lg px-2 text-[10px] font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40"
+                          className="min-h-11 flex-none cursor-pointer rounded-lg px-2 text-[11px] font-semibold text-[#245F94] transition-colors hover:bg-[#EAF3FC] dark:text-[#9FD0F8] dark:hover:bg-[#549EE0]/15 md:min-h-8"
                         >
                           Support cards ({sourceCards.length})
                         </button>
@@ -286,17 +286,17 @@ export function GameRecommendedBrowser({
                             <span
                               key={id}
                               title={card ? `${card.nameEn}${card.nameJp ? ` · ${card.nameJp}` : ""}` : `Card ${id} is not in the local card registry`}
-                              className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-zinc-100 px-1.5 py-1 text-[10px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                              className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-1.5 py-1 text-[10px] text-[var(--ink-1)]"
                             >
                               {card?.portraitUrl || card?.imgUrl ? (
-                                <img src={card.portraitUrl || card.imgUrl} alt="" className="h-6 w-6 flex-none object-contain" loading="lazy" />
+                                <img src={card.portraitUrl || card.imgUrl} alt="" className="h-6 w-6 flex-none rounded-md object-contain" loading="lazy" />
                               ) : (
-                                <span className="grid h-6 w-6 flex-none place-items-center rounded bg-zinc-200 text-[8px] dark:bg-zinc-700">#{id}</span>
+                                <span className="grid h-6 w-6 flex-none place-items-center rounded-md bg-[var(--bg-panel)] font-mono text-[9px] text-[var(--ink-3)]">#{id}</span>
                               )}
                               <span className="truncate">{card?.nameEn || `Card #${id}`}</span>
                             </span>
                           )) : (
-                            <span className="text-[10px] text-zinc-400 dark:text-zinc-500">No support card source listed.</span>
+                            <span className="text-[11px] text-[var(--ink-3)]">No support card source listed.</span>
                           )}
                         </div>
                       )}
@@ -305,13 +305,14 @@ export function GameRecommendedBrowser({
                 })}
               </ul>
               {recommendedSkills.length > visibleCount && (
-                <button
+                <AppButton
                   type="button"
-                  onClick={() => setVisibleCount((count) => count + INITIAL_SKILL_COUNT)}
-                  className="mt-2 min-h-8 rounded-lg px-2.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                  variant="quiet"
+                  onPress={() => setVisibleCount((count) => count + INITIAL_SKILL_COUNT)}
+                  className="mt-2 text-[var(--turf-ink)]"
                 >
                   Show more ({recommendedSkills.length - visibleCount} remaining)
-                </button>
+                </AppButton>
               )}
             </>
           )}

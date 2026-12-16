@@ -145,35 +145,35 @@ export default function DuplicateSkillBadge({
       onMouseEnter={handleOpen}
       onMouseLeave={handleClose}
       onClick={(e) => e.stopPropagation()}
-      className="w-72 sm:w-80 max-h-[340px] overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/98 dark:bg-zinc-900/98 backdrop-blur-md p-3 shadow-2xl dark:shadow-zinc-950/80 text-left data-[entering]:animate-in data-[entering]:fade-in data-[entering]:zoom-in-95 data-[entering]:duration-200 data-[entering]:ease-out-expo"
+      className="w-72 sm:w-80 max-h-[340px] overflow-y-auto overscroll-contain rounded-xl border border-[var(--line-strong)] bg-[var(--bg-panel)] p-3 shadow-[var(--float-shadow)] text-left data-[entering]:animate-in data-[entering]:fade-in data-[entering]:zoom-in-95 data-[entering]:duration-200 data-[entering]:ease-out-expo"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-zinc-100 dark:border-zinc-800">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider)]">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             className={`flex h-5 w-5 items-center justify-center rounded-md shrink-0 ${
               isAmber
-                ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                ? "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200"
                 : "bg-sky-500/15 text-sky-700 dark:text-sky-400"
             }`}
           >
             <CopyIcon className="h-3 w-3" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+            <p className="text-xs font-semibold text-[var(--ink-1)] truncate">
               {currentCardId && otherCards.length === 1
                 ? `Duplicate with ${otherCards[0].cardName}`
                 : `Duplicate Skill (${cards.length} cards)`}
             </p>
-            <p className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
+            <p className="text-[11px] text-[var(--ink-3)] truncate">
               {skillName ? `${skillName} · ` : ""}Present on {cards.length} cards in deck
             </p>
           </div>
         </div>
         <span
-          className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 border ${
+          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 border ${
             isAmber
-              ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300/80 dark:border-amber-700/80"
+              ? "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200 border-[var(--gold)]/45"
               : "bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-300/80 dark:border-sky-700/80"
           }`}
         >
@@ -182,7 +182,7 @@ export default function DuplicateSkillBadge({
       </div>
 
       {/* Cards List */}
-      <div className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+      <div className="mt-2 divide-y divide-[var(--divider)]">
         {cards.map((c) => {
           const isCurrent = currentCardId === c.cardId;
           const imageSrc =
@@ -193,8 +193,8 @@ export default function DuplicateSkillBadge({
               key={`${c.cardId}-${c.source}`}
               className={`flex items-center gap-2.5 py-2 transition-colors ${
                 isCurrent
-                  ? "bg-zinc-100/90 dark:bg-zinc-800/80"
-                  : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                  ? "bg-[var(--bg-subtle)]"
+                  : "hover:bg-[var(--bg-hover)]"
               }`}
             >
               {/* Card Portrait Thumbnail */}
@@ -202,7 +202,7 @@ export default function DuplicateSkillBadge({
                 src={imageSrc}
                 alt=""
                 loading="lazy"
-                className="h-8 w-8 rounded-md object-contain border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-zinc-800 shrink-0"
+                className="h-8 w-8 rounded-lg object-contain border border-[var(--line)] bg-[var(--bg-subtle)] shrink-0"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = "none";
                 }}
@@ -211,17 +211,17 @@ export default function DuplicateSkillBadge({
               {/* Name & Subtitle */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                  <span className="text-xs font-semibold text-[var(--ink-1)] truncate">
                     {c.cardName}
                   </span>
                   {isCurrent && (
-                    <span className="text-[9px] font-bold text-zinc-600 dark:text-zinc-300 bg-zinc-200/80 dark:bg-zinc-700/80 px-1 py-0.5 rounded shrink-0">
+                    <span className="text-[10px] font-semibold text-[var(--ink-2)] bg-[var(--bg-subtle)] border border-[var(--line)] px-1 py-0.5 rounded-md shrink-0">
                       This Card
                     </span>
                   )}
                 </div>
                 {c.cardNameJp && (
-                  <p className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
+                  <p lang="ja" className="text-[11px] text-[var(--ink-2)] truncate">
                     {c.cardNameJp}
                   </p>
                 )}
@@ -233,18 +233,18 @@ export default function DuplicateSkillBadge({
               {/* Type & Source Badges */}
               <div className="flex flex-col items-end gap-1 shrink-0">
                 {c.type && (
-                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium capitalize">
+                  <span className="text-[10px] text-[var(--ink-2)] font-medium capitalize">
                     {formatCardType(c.type)}
                   </span>
                 )}
                 {c.source && (
                   <span
-                    className={`text-[9px] font-bold uppercase tracking-wider px-1 py-0.5 rounded border ${
+                    className={`text-[10px] font-semibold capitalize px-1.5 py-0.5 rounded-md border ${
                       c.source === "event"
                         ? "bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border-violet-200/80 dark:border-violet-800/80"
                         : c.source === "hint"
-                        ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80"
-                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
+                        ? "bg-[var(--turf-soft)] text-[var(--turf-ink)] border-[var(--turf-line)]"
+                        : "bg-[var(--bg-subtle)] text-[var(--ink-2)] border-[var(--line)]"
                     }`}
                   >
                     {c.source}
@@ -268,7 +268,7 @@ export default function DuplicateSkillBadge({
         onHoverStart={handleOpen}
         onHoverEnd={handleClose}
         aria-description={titleTooltip}
-        className={`min-h-11 md:min-h-5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${duplicateSkillBadgeClass(variant)} ${className}`}
+        className={`min-h-11 md:min-h-5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf)] ${duplicateSkillBadgeClass(variant)} ${className}`}
       >
         <CopyIcon className="h-2.5 w-2.5 flex-none" />
         {badgeContent}

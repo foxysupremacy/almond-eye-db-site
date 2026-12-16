@@ -294,16 +294,16 @@ export function CourseMapCanvas({
       className={`relative min-h-[240px] w-full overflow-hidden select-none md:min-h-[400px] ${className}`}
     >
       {/* Top Status Header */}
-      <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
-        <div className="flex items-center gap-1.5 rounded-md bg-background/85 px-2.5 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur border border-border/50 pointer-events-auto">
-          <CompassIcon className="h-3.5 w-3.5 text-primary" />
+      <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--bg-panel)]/92 px-2.5 py-1 text-xs font-medium text-[var(--ink-1)] shadow-[var(--card-shadow)] backdrop-blur">
+          <CompassIcon className="h-3.5 w-3.5 text-[var(--turf-ink)]" />
           <span>{isLeftTurn ? "Left-handed (Counter-clockwise)" : "Right-handed (Clockwise)"}</span>
         </div>
-        <div className="hidden items-center gap-1.5 rounded-md bg-background/85 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur border border-border/50 md:flex">
+        <div className="hidden items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--bg-panel)]/92 px-2.5 py-1 text-xs font-medium text-[var(--ink-2)] shadow-[var(--card-shadow)] backdrop-blur md:flex">
           <span>Final Straight: Horizontal at bottom</span>
         </div>
         {course.slopes && course.slopes.length > 0 && (
-          <div className="hidden items-center gap-1.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-1 text-xs font-medium border border-amber-500/20 md:flex">
+          <div className="hidden items-center gap-1.5 rounded-md border border-[var(--gold)]/40 bg-[var(--gold-soft)] px-2 py-1 text-xs font-medium text-[var(--gold-dark)] md:flex">
             <MountainIcon className="h-3.5 w-3.5" />
             <span>{course.slopes.length} Slopes (2.5D Ramps)</span>
           </div>
@@ -311,27 +311,30 @@ export function CourseMapCanvas({
       </div>
 
       {/* Floating Zoom & Reset Toolbar */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-lg bg-background/90 p-1 shadow-md backdrop-blur border border-border/60">
-        <AppButton variant="quiet" iconOnly
+      <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)]/92 p-1 shadow-[var(--card-shadow)] backdrop-blur">
+        <AppButton
+          variant="quiet"
+          iconOnly
           onPress={handleZoomIn}
           isDisabled={zoom >= 3.499}
           aria-label="Zoom in"
-          className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
         >
           <ZoomInIcon className="h-4 w-4" />
         </AppButton>
-        <AppButton variant="quiet" iconOnly
+        <AppButton
+          variant="quiet"
+          iconOnly
           onPress={handleZoomOut}
           isDisabled={zoom <= 1.001}
           aria-label="Zoom out"
-          className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
         >
           <ZoomOutIcon className="h-4 w-4" />
         </AppButton>
-        <AppButton variant="quiet" iconOnly
+        <AppButton
+          variant="quiet"
+          iconOnly
           onPress={handleResetView}
           aria-label="Reset view"
-          className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
         >
           <RotateCcwIcon className="h-4 w-4" />
         </AppButton>
@@ -344,11 +347,11 @@ export function CourseMapCanvas({
           label="Loading course shape..."
           size="md"
           fill={false}
-          className="h-[240px] w-full text-sm text-muted-foreground md:h-[420px]"
+          className="h-[240px] w-full text-sm text-[var(--ink-2)] md:h-[420px]"
         />
       ) : error ? (
-        <div className="flex h-[240px] w-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground md:h-[420px]">
-          <AlertCircleIcon className="h-6 w-6 text-destructive" />
+        <div className="flex h-[240px] w-full flex-col items-center justify-center gap-2 text-sm text-[var(--ink-2)] md:h-[420px]">
+          <AlertCircleIcon className="h-6 w-6 text-[var(--sakura-fill)]" />
           <span>{error}</span>
         </div>
       ) : (

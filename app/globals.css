@@ -4,10 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Non-linear motion curves (web-animation-design skill + v2 Graphite system):
-     out-expo for enter/exit, out-quart for micro-interactions,
-     in-out-cubic for on-screen movement, ease-graphite for shell/panel transitions. */
-  --ease-graphite: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Turf Craft typography & Apple HIG motion curves */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ease-hig: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
@@ -91,69 +91,258 @@
   }
 }
 
+/* ============================================================================
+   AlmondEye DB · Turf Craft Design Tokens
+   Light (:root default — Turf Daylight) + Dark (.dark — Warm Plum-Dark)
+   Unified Radius Scale: Panel = 12px | Controls = 8px | Badges = 6px
+   ============================================================================ */
 :root {
   color-scheme: light;
-  --bg-app: #f3f3f4;
-  --graphite-surface: #fafafa;
-  --graphite-elevated: #ffffff;
-  --graphite-active: #f0f0f2;
-  --graphite-hairline: rgba(15, 15, 16, 0.08);
-  --text-primary: #111113;
+
+  /* Geometry & Motion */
+  --r-panel: 12px;
+  --r-ctrl: 8px;
+  --r-badge: 6px;
+  --ease-hig: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Turf Daylight Surfaces */
+  --bg-canvas: #FBF5EA;
+  --bg-subtle: #F3EBDC;
+  --bg-panel: #FFFFFF;
+  --bg-raised: #FDFBF7;
+  --bg-hover: rgba(58, 46, 57, 0.045);
+
+  /* Hairlines & Crisp Ambient Shadows */
+  --line: #E4DACB;
+  --line-strong: #D4C7B4;
+  --divider: #EFE8DC;
+  --card-shadow: 0 1px 2px rgba(58, 46, 57, 0.055);
+  --card-shadow-hover: 0 4px 12px rgba(58, 46, 57, 0.08);
+  --float-shadow: 0 12px 32px rgba(58, 46, 57, 0.14);
+  --btn-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+  /* Warm Plum Ink Hierarchy (Apple HIG >= 4.5:1 floor) */
+  --ink-1: #3A2E39;
+  --ink-2: #6E6470;
+  --ink-3: #6F6574;
+
+  /* Brand Accents */
+  --turf: #4CA62E;
+  --turf-fill: #347B1E;
+  --turf-hover: #2E6E1A;
+  --turf-dark: #286316;
+  --turf-soft: #ECF6E7;
+  --turf-ink: #2B6618;
+  --turf-line: rgba(76, 166, 46, 0.45);
+
+  --sakura: #E85D8B;
+  --sakura-fill: #C23B6A;
+  --sakura-dark: #A62F59;
+  --sakura-soft: #FDEEF4;
+  --sakura-line: rgba(232, 93, 139, 0.38);
+
+  --gold: #F2A93B;
+  --gold-hover: #E69C2C;
+  --gold-dark: #9A600C;
+  --gold-soft: #FDF4E2;
+  --teal: #3D9893;
+
+  /* Turf Green Top Bar Chrome */
+  --topbar-bg: #347B1E;
+  --topbar-border: #286316;
+  --topbar-rail: rgba(0, 0, 0, 0.14);
+  --topbar-active-bg: #FFFFFF;
+  --topbar-active-ink: #275E15;
+
+  /* Provenance Pills */
+  --pill-event-bg: #5B3B8C;
+  --pill-event-fg: #FFFFFF;
+  --pill-hint-bg: #EBF5E6;
+  --pill-hint-fg: #2E6B1A;
+  --pill-unique-bg: #FCE7F0;
+  --pill-unique-fg: #A82F5B;
+  --pill-inherit-bg: #EAF3FC;
+  --pill-inherit-fg: #245F94;
+
+  /* Aptitude Grades (S..G) */
+  --gS: #E85D8B;
+  --gA: #4CA62E;
+  --gB: #7FB93E;
+  --gC: #F2A93B;
+  --gD: #E08A3C;
+  --gE: #C77B57;
+  --gF: #7E7488;
+  --gG: #ABA092;
+
+  /* 5-Stat Bars */
+  --st-spd: #E85D8B;
+  --st-sta: #4CA62E;
+  --st-pwr: #F2A93B;
+  --st-gut: #7C748F;
+  --st-wit: #449C97;
+
+  /* Track Telemetry */
+  --track-bed: #EAE0D0;
+  --phase-0: #D89A2B;
+  --phase-1: #4CA62E;
+  --phase-2: #449C97;
+  --phase-3: #E85D8B;
   --track-hover-line: #0284c7;
-  background: var(--bg-app);
-  color: var(--text-primary);
-  font-family:
-    "Outfit", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Compat Aliases */
+  --bg-app: var(--bg-canvas);
+  --text-primary: var(--ink-1);
+
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+  font-family: var(--font-sans);
 }
 
 .dark {
   color-scheme: dark;
-  --bg-app: #0f0f10;
-  --graphite-surface: #141415;
-  --graphite-elevated: #19191b;
-  --graphite-active: #232325;
-  --graphite-hairline: rgba(255, 255, 255, 0.08);
-  --text-primary: #f4f4f5;
+
+  /* Warm Plum-Dark Surfaces */
+  --bg-canvas: #171319;
+  --bg-subtle: #1F1A22;
+  --bg-panel: #241E28;
+  --bg-raised: #2D2632;
+  --bg-hover: rgba(245, 239, 231, 0.05);
+
+  /* Hairlines & Elevation (surface step + hairline on dark) */
+  --line: rgba(245, 239, 231, 0.11);
+  --line-strong: rgba(245, 239, 231, 0.19);
+  --divider: rgba(245, 239, 231, 0.08);
+  --card-shadow: none;
+  --card-shadow-hover: none;
+  --float-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --btn-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+  /* Warm Cream-Plum Ink Hierarchy */
+  --ink-1: #F5EFE7;
+  --ink-2: #B9AEB8;
+  --ink-3: #9D92A0;
+
+  /* Dark-Harmonized Brand Accents */
+  --turf: #5BB83B;
+  --turf-fill: #3D8A24;
+  --turf-hover: #479B2C;
+  --turf-dark: #2E6A1A;
+  --turf-soft: rgba(91, 184, 59, 0.16);
+  --turf-ink: #8EE06E;
+  --turf-line: rgba(142, 224, 110, 0.42);
+
+  --sakura: #F06D99;
+  --sakura-fill: #C84372;
+  --sakura-dark: #A9345E;
+  --sakura-soft: rgba(240, 109, 153, 0.16);
+  --sakura-line: rgba(240, 109, 153, 0.42);
+
+  --gold: #F0B048;
+  --gold-hover: #F5BC5E;
+  --gold-dark: #F5C77A;
+  --gold-soft: rgba(240, 176, 72, 0.16);
+  --teal: #57B4AE;
+
+  /* Calm Turf-Forest Top Bar Chrome */
+  --topbar-bg: #27541B;
+  --topbar-border: #1D4014;
+  --topbar-rail: rgba(0, 0, 0, 0.26);
+  --topbar-active-bg: #F5EFE7;
+  --topbar-active-ink: #1F4715;
+
+  /* Provenance Pills */
+  --pill-event-bg: #6C44A8;
+  --pill-event-fg: #F8F3FF;
+  --pill-hint-bg: rgba(91, 184, 59, 0.2);
+  --pill-hint-fg: #A1E684;
+  --pill-unique-bg: rgba(240, 109, 153, 0.22);
+  --pill-unique-fg: #F9A8C4;
+  --pill-inherit-bg: rgba(84, 158, 224, 0.22);
+  --pill-inherit-fg: #9FD0F8;
+
+  /* Aptitude Grades (S..G) */
+  --gS: #F06D99;
+  --gA: #5BB83B;
+  --gB: #88C44A;
+  --gC: #F0B048;
+  --gD: #E6954B;
+  --gE: #D28765;
+  --gF: #8C8296;
+  --gG: #6E6560;
+
+  /* 5-Stat Bars */
+  --st-spd: #F06D99;
+  --st-sta: #5BB83B;
+  --st-pwr: #F0B048;
+  --st-gut: #9D95B0;
+  --st-wit: #57B4AE;
+
+  /* Track Telemetry */
+  --track-bed: #352C39;
+  --phase-0: #E5AA3E;
+  --phase-1: #5BB83B;
+  --phase-2: #57B4AE;
+  --phase-3: #F06D99;
   --track-hover-line: #38bdf8;
-  background: var(--bg-app);
-  color: var(--text-primary);
+
+  --bg-app: var(--bg-canvas);
+  --text-primary: var(--ink-1);
+
+  background: var(--bg-canvas);
+  color: var(--ink-1);
 }
 
-/* Enforce 11px minimum legible floor for Japanese subtitles. */
-[lang="ja"] {
-  font-size: max(11px, 1em);
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: clip;
+    background: var(--bg-canvas);
+    color: var(--ink-1);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--turf-fill);
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
+    outline-color: var(--turf);
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100dvh;
-  overflow-x: clip;
-}
-
-/* Skill rarity surfaces: the surface carries the taxonomy so rows do not
-   need a second text chip repeating White/Gold/Unique/Evo. */
+/* Mandatory Core Skill Row Rarity Surfaces (Turf Daylight & Warm Plum-Dark) */
 .skill-surface-gold {
-  background-image: linear-gradient(to right, rgb(255 255 239), rgb(255 190 40));
+  background-image: linear-gradient(90deg, #FFFDF2 0%, #FFF2C2 62%, #FDE293 100%);
 }
 
 .skill-surface-unique {
-  background-image: linear-gradient(to right, rgb(222 255 214) 0%, rgb(181 215 255) 50%, rgb(255 175 240) 100%);
+  background-image: linear-gradient(90deg, #F0FCEB 0%, #EAF3FF 52%, #FCEAF3 100%);
 }
 
 .skill-surface-evolved {
-  background-image: linear-gradient(to right, rgb(255 238 239), rgb(255 154 211));
+  background-image: linear-gradient(90deg, #FFF5F8 0%, #FDE2EC 62%, #F8CBE0 100%);
 }
 
 .dark .skill-surface-gold {
-  background-image: linear-gradient(to right, rgb(77 58 12 / 0.42), rgb(174 112 11 / 0.34));
+  background-image: linear-gradient(90deg, rgba(84, 62, 18, 0.56) 0%, rgba(132, 89, 16, 0.42) 100%);
 }
 
 .dark .skill-surface-unique {
-  background-image: linear-gradient(to right, rgb(24 66 38 / 0.35), rgb(28 58 102 / 0.36), rgb(102 32 88 / 0.36));
+  background-image: linear-gradient(
+    90deg,
+    rgba(34, 78, 44, 0.46) 0%,
+    rgba(36, 62, 104, 0.44) 52%,
+    rgba(108, 38, 86, 0.46) 100%
+  );
 }
 
 .dark .skill-surface-evolved {
-  background-image: linear-gradient(to right, rgb(92 34 54 / 0.34), rgb(130 44 99 / 0.34));
+  background-image: linear-gradient(90deg, rgba(102, 38, 62, 0.46) 0%, rgba(138, 48, 102, 0.40) 100%);
 }
 
 .parenting-aptitude-cell {
@@ -230,11 +419,6 @@ body {
   }
 }
 
-:focus-visible {
-  outline: 2px solid #059669;
-  outline-offset: 2px;
-}
-
 @media (max-width: 767px) {
   .app-shell {
     padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
@@ -264,11 +448,7 @@ body {
   }
 }
 
-a {
-  color: inherit;
-}
-
-/* Scrollbar refinement */
+/* Warm oat / plum scrollbar refinement */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -279,12 +459,12 @@ a {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: var(--line-strong);
   border-radius: 9999px;
 }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: #2e2e32;
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-3);
 }
 
 /* The SVG track keeps its fixed 980px pixel size; scale it down to fit the

@@ -24,6 +24,10 @@ import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-ic
 import DuplicateSkillBadge from "@/app/common/ui/skills/provenance/duplicate-skill-badge";
 import { SkillIndicatorGroup, SkillSourceIcons } from "@/app/common/ui/skills/skill-badges";
 import { Badge } from "@/app/common/ui/primitives/badge";
+import { FilterChip } from "@/app/common/ui/primitives/filter-chip";
+import { SegmentedTabs } from "@/app/common/ui/primitives/segmented-tabs";
+import { SurfaceCard } from "@/app/common/ui/primitives/surface-card";
+import { AppButton } from "@/app/common/ui/controls/app-button";
 import { buildDuplicateSkillIndex, getDuplicateSkillIds } from "@/lib/skills/duplicates";
 import EventChainAttribution from "@/app/common/ui/skills/provenance/event-chain-attribution";
 import { SkillEffectFilter } from "@/app/common/ui/skills/skill-effect-filter";
@@ -321,28 +325,28 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
   return (
     <section className="mt-8">
       <div className="mb-3 md:hidden">
-        <h2 className="mb-2 text-lg font-semibold">Inheritable skills <span className="text-sm font-normal text-zinc-500">({unifiedSkillList.length})</span></h2>
-        <input aria-label="Search skills" value={search} onChange={(event) => dispatch({ type: "searchChanged", value: event.target.value })} placeholder="Search skills…" className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base dark:border-zinc-800 dark:bg-zinc-900" />
+        <h2 className="mb-2 text-lg font-semibold text-[var(--ink-1)]">Inheritable skills <span className="font-mono text-sm font-normal tabular-nums text-[var(--ink-3)]">({unifiedSkillList.length})</span></h2>
+        <input aria-label="Search skills" value={search} onChange={(event) => dispatch({ type: "searchChanged", value: event.target.value })} placeholder="Search skills…" className="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-3 text-base text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none focus:border-[var(--turf-fill)]" />
       </div>
       <MobileFilters count={Number(sourceFilter !== "all") + Number(filter !== "all")} summary={`${filtered.length} skills · ${viewMode === "card" ? "by card" : "unified list"}`}>
       {/* Header & Controls */}
       <div className="flex flex-col gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-              {sourceFilter === "hard_to_get" ? "Hard to Get" : "All Possible Skills"} <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">({sourceFilter === "hard_to_get" ? hardToGetSkills.length : unifiedSkillList.length})</span>
+            <h2 className="text-lg font-semibold text-[var(--ink-1)]">
+              {sourceFilter === "hard_to_get" ? "Hard to Get" : "All Possible Skills"} <span className="font-mono text-sm font-normal tabular-nums text-[var(--ink-3)]">({sourceFilter === "hard_to_get" ? hardToGetSkills.length : unifiedSkillList.length})</span>
             </h2>
-            <Badge size="compact" tone={sourceFilter === "hard_to_get" ? "amber" : "emerald"} className="font-bold">
+            <Badge size="compact" tone={sourceFilter === "hard_to_get" ? "gold" : "turf"}>
               {sourceFilter === "hard_to_get" ? "Track + Uma" : "Cards + Lineage"}
             </Badge>
           </div>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-[var(--ink-2)]">
             {sourceFilter === "hard_to_get" ? (
               "Skills that activate on the selected course, have no support card source, and can be inherited from the Uma sources shown below."
             ) : hasParentDeck || hasLineage ? (
               <>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">{uniqueCount} total targets</span> to farm ·{" "}
-                <span className="font-semibold text-amber-700 dark:text-amber-400">{duplicateCount} overlapping</span> with Main Deck.
+                <span className="font-semibold tabular-nums text-[var(--turf-ink)]">{uniqueCount} total targets</span> to farm ·{" "}
+                <span className="font-semibold tabular-nums text-[var(--gold-dark)]">{duplicateCount} overlapping</span> with Main Deck.
               </>
             ) : (
               "Add support cards or plan parent characters to view all possible inheritable skills."
@@ -355,117 +359,62 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
             value={search}
             onChange={(e) => dispatch({ type: "searchChanged", value: e.target.value })}
             placeholder="Search all skills…"
-            className="hidden md:block w-36 sm:w-44 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-400 dark:focus:border-zinc-600 shadow-2xs"
+            className="hidden md:block w-36 sm:w-44 min-h-8 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-2.5 py-1 text-xs text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none transition-colors focus:border-[var(--turf-fill)]"
           />
 
           {/* Source Toggle */}
-          <div className="flex flex-wrap md:flex-nowrap rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-0.5 text-xs font-medium shadow-2xs scrollbar-none">
-            <button
-              onClick={() => dispatch({ type: "sourceFilterChanged", value: "all" })}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap ${
-                sourceFilter === "all"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              All Sources
-            </button>
-            <button
-              onClick={() => dispatch({ type: "sourceFilterChanged", value: "cards" })}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap ${
-                sourceFilter === "cards"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Cards Only
-            </button>
-            <button
-              onClick={() => dispatch({ type: "sourceFilterChanged", value: "lineage" })}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap ${
-                sourceFilter === "lineage"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Parents Only
-            </button>
-            <button
-              onClick={() => dispatch({ type: "sourceFilterChanged", value: "hard_to_get" })}
-              title="Track active skills available from Uma lineage but not from any support card"
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap ${
-                sourceFilter === "hard_to_get"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Others
-            </button>
-          </div>
+          <SegmentedTabs
+            ariaLabel="Skill sources"
+            value={sourceFilter}
+            onChange={(value) => dispatch({ type: "sourceFilterChanged", value })}
+            options={[
+              { value: "all", label: "All Sources" },
+              { value: "cards", label: "Cards Only" },
+              { value: "lineage", label: "Parents Only" },
+              { value: "hard_to_get", label: "Others", title: "Track active skills available from Uma lineage but not from any support card" },
+            ]}
+          />
 
           {/* View Mode Toggle (Unified List vs Group by Card vs Group by Parent) */}
-          {sourceFilter !== "hard_to_get" && <div className="flex rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-0.5 text-xs font-medium shadow-2xs">
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "viewModeChanged", value: "list" })}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
-                viewMode === "list"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Unified List
-            </button>
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "viewModeChanged", value: "card" })}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
-                viewMode === "card"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Group by Card
-            </button>
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "viewModeChanged", value: "parent" })}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
-                viewMode === "parent"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Group by Parent
-            </button>
-          </div>}
+          {sourceFilter !== "hard_to_get" && (
+            <SegmentedTabs
+              ariaLabel="View mode"
+              value={viewMode}
+              onChange={(value) => dispatch({ type: "viewModeChanged", value })}
+              options={[
+                { value: "list", label: "Unified List" },
+                { value: "card", label: "Group by Card" },
+                { value: "parent", label: "Group by Parent" },
+              ]}
+            />
+          )}
 
           {/* Export the skills currently listed (respects filter, source, rarity and search) */}
-          <div className="flex items-center gap-1.5 md:ml-auto text-xs font-medium">
-            <button
-              type="button"
-              disabled={filtered.length === 0}
-              onClick={handleCopyExport}
+          <div className="flex items-center gap-1.5 md:ml-auto">
+            <AppButton
+              variant="secondary"
+              size="sm"
+              isDisabled={filtered.length === 0}
+              onPress={handleCopyExport}
               title={`Copy the ${filtered.length} listed skills as text`}
-              className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1 text-zinc-600 dark:text-zinc-300 shadow-2xs transition-colors cursor-pointer hover:text-zinc-900 dark:hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {copied ? "Copied ✓" : `Copy list (${filtered.length})`}
-            </button>
-            <button
-              type="button"
-              disabled={filtered.length === 0}
-              onClick={handleDownloadExport}
+              {copied ? "Copied" : `Copy list (${filtered.length})`}
+            </AppButton>
+            <AppButton
+              variant="secondary"
+              size="sm"
+              isDisabled={filtered.length === 0}
+              onPress={handleDownloadExport}
               title={`Download the ${filtered.length} listed skills as a .txt file`}
-              className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1 text-zinc-600 dark:text-zinc-300 shadow-2xs transition-colors cursor-pointer hover:text-zinc-900 dark:hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Download .txt
-            </button>
+            </AppButton>
           </div>
         </div>
       </div>
 
       {sourceFilter === "hard_to_get" && (
-        <div className="mt-3 border-t border-zinc-200/80 pt-3 dark:border-zinc-800/80">
+        <div className="mt-3 border-t border-[var(--divider)] pt-3">
           <SkillEffectFilter
             selectedEffects={hardToGetEffects}
             onToggle={(category) => setHardToGetEffects((current) => current.includes(category)
@@ -478,103 +427,40 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
       )}
 
       {/* Filter Tabs Row */}
-      {sourceFilter !== "hard_to_get" && <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-zinc-200/80 dark:border-zinc-800/80">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-          <button
-            onClick={() => dispatch({ type: "filterChanged", value: "all" })}
-            className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-              filter === "all"
-                ? "bg-zinc-800 dark:bg-zinc-200 text-white dark:text-zinc-900 font-semibold"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-            }`}
-          >
-            All ({unifiedSkillList.length})
-          </button>
-          <button
-            onClick={() => dispatch({ type: "filterChanged", value: "inherit_only" })}
-            className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-              filter === "inherit_only"
-                ? "bg-indigo-600 text-white font-semibold shadow-xs"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-            }`}
-          >
-            Inherit Only ({inheritOnlyCount})
-          </button>
-          <button
-            onClick={() => dispatch({ type: "filterChanged", value: "unique" })}
-            className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-              filter === "unique"
-                ? "bg-emerald-600 text-white font-semibold"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-            }`}
-          >
-            Unique Targets ({uniqueCount})
-          </button>
-          <button
-            onClick={() => dispatch({ type: "filterChanged", value: "duplicate" })}
-            className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-              filter === "duplicate"
-                ? "bg-amber-600 text-white font-semibold"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-            }`}
-          >
-            In Main Deck ({duplicateCount})
-          </button>
+      {sourceFilter !== "hard_to_get" && <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-[var(--divider)]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <FilterChip active={filter === "all"} tone="sakura" count={unifiedSkillList.length} onClick={() => dispatch({ type: "filterChanged", value: "all" })}>
+            All
+          </FilterChip>
+          <FilterChip active={filter === "inherit_only"} tone="sakura" count={inheritOnlyCount} onClick={() => dispatch({ type: "filterChanged", value: "inherit_only" })}>
+            Inherit Only
+          </FilterChip>
+          <FilterChip active={filter === "unique"} tone="turf" count={uniqueCount} onClick={() => dispatch({ type: "filterChanged", value: "unique" })}>
+            Unique Targets
+          </FilterChip>
+          <FilterChip active={filter === "duplicate"} tone="gold" count={duplicateCount} onClick={() => dispatch({ type: "filterChanged", value: "duplicate" })}>
+            In Main Deck
+          </FilterChip>
           {parentDupeCount > 0 && (
-            <button
-              onClick={() => dispatch({ type: "filterChanged", value: "parent_duplicate" })}
-              className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-                filter === "parent_duplicate"
-                  ? "bg-violet-600 text-white font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Parent Dupes ({parentDupeCount})
-            </button>
+            <FilterChip active={filter === "parent_duplicate"} tone="sakura" count={parentDupeCount} onClick={() => dispatch({ type: "filterChanged", value: "parent_duplicate" })}>
+              Parent Dupes
+            </FilterChip>
           )}
-          <button
-            onClick={() => dispatch({ type: "filterChanged", value: "hint" })}
-            className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-              filter === "hint"
-                ? "bg-zinc-800 dark:bg-zinc-200 text-white dark:text-zinc-900 font-semibold"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-            }`}
-          >
+          <FilterChip active={filter === "hint"} tone="turf" onClick={() => dispatch({ type: "filterChanged", value: "hint" })}>
             Card Hints
-          </button>
-          <button
-            onClick={() => dispatch({ type: "filterChanged", value: "event" })}
-            className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-              filter === "event"
-                ? "bg-zinc-800 dark:bg-zinc-200 text-white dark:text-zinc-900 font-semibold"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-            }`}
-          >
+          </FilterChip>
+          <FilterChip active={filter === "event"} tone="sakura" onClick={() => dispatch({ type: "filterChanged", value: "event" })}>
             Card Events
-          </button>
+          </FilterChip>
           {lineageUniqueSkills.length > 0 && (
-            <button
-              onClick={() => dispatch({ type: "filterChanged", value: "parent_unique" })}
-              className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-                filter === "parent_unique"
-                  ? "bg-amber-500 text-white font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Parent Unique ({lineageUniqueSkills.length})
-            </button>
+            <FilterChip active={filter === "parent_unique"} tone="gold" count={lineageUniqueSkills.length} onClick={() => dispatch({ type: "filterChanged", value: "parent_unique" })}>
+              Parent Unique
+            </FilterChip>
           )}
           {bloodlineFactorSkills.length > 0 && (
-            <button
-              onClick={() => dispatch({ type: "filterChanged", value: "factor" })}
-              className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-                filter === "factor"
-                  ? "bg-sky-600 text-white font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              Bloodline Factors ({bloodlineFactorSkills.length})
-            </button>
+            <FilterChip active={filter === "factor"} tone="turf" count={bloodlineFactorSkills.length} onClick={() => dispatch({ type: "filterChanged", value: "factor" })}>
+              Bloodline Factors
+            </FilterChip>
           )}
         </div>
       </div>}
@@ -589,11 +475,11 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
           className="mt-4"
         />
       ) : unifiedSkillList.length === 0 && sourceFilter !== "hard_to_get" ? (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-400 dark:text-zinc-500">
+        <div className="mt-4 rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--bg-subtle)]/50 p-8 text-center text-sm text-[var(--ink-2)]">
           No skills in pool yet. Add cards above or configure parents in Parenting to view all possible skills.
         </div>
       ) : sourceFilter === "hard_to_get" && !course ? (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+        <div className="mt-4 rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--bg-subtle)]/50 p-6 text-center text-sm text-[var(--ink-2)]">
           Select a course and running style to find track active skills that can be inherited from Uma but are unavailable from support cards.
         </div>
       ) : sourceFilter === "hard_to_get" && !hardToGetData ? (
@@ -604,14 +490,14 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
           className="mt-4"
         />
       ) : filtered.length === 0 ? (
-        <p className="mt-4 text-sm text-zinc-400 dark:text-zinc-500">No skills match the selected filter.</p>
+        <p className="mt-4 text-sm text-[var(--ink-3)]">No skills match the selected filter.</p>
       ) : sourceFilter === "hard_to_get" ? (
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-            <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">Hard-to-get skills on this track</h3>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">{filtered.length} skills · no support card source · sources shown below</span>
+            <h3 className="font-semibold text-[var(--ink-1)]">Hard-to-get skills on this track</h3>
+            <span className="text-xs text-[var(--ink-2)] tabular-nums">{filtered.length} skills · no support card source · sources shown below</span>
           </div>
-          <AnimatedList rowCount={filtered.length} className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800/80 dark:border-zinc-800 dark:bg-zinc-900">
+          <AnimatedList rowCount={filtered.length} className="divide-y divide-[var(--divider)] rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)] overflow-hidden">
             {filtered.map((skill) => {
               const isBanned = isSkillBanned(skill.id, activePvpEvent);
               const sources = (skill.grants ?? []).map((grant) => ({
@@ -624,11 +510,10 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
               return (
                 <li key={skill.id} className="px-4 py-3">
                   <SkillItem skill={{ ...skill, cardName: skill.sourceLabel }} size="md" isBanned={isBanned} isParentMode>
-                    {skill.descEn && <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-600 dark:text-zinc-300">{skill.descEn}</p>}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                      <span className="font-medium uppercase tracking-wide">SOURCE</span>
+                    {skill.descEn && <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--ink-2)]">{skill.descEn}</p>}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--ink-3)]">
+                      <span className="font-medium text-[var(--ink-2)]">Source</span>
                       <SkillSourceIcons sources={sources} />
-                      <span>· #{skill.id}</span>
                     </div>
                   </SkillItem>
                 </li>
@@ -666,49 +551,50 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                   const cardLabel = card.nameEn || card.nameJp;
 
                   return (
-                    <div
+                    <SurfaceCard
                       key={`parent-slot-${card.id}-${slotIdx}`}
-                      className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-2xs"
+                      variant="default"
+                      className="overflow-hidden"
                     >
                       {/* Card Slot Header */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-zinc-50/75 dark:bg-zinc-900/90 border-b border-zinc-100 dark:border-zinc-800">
+                      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[var(--bg-subtle)]/75 border-b border-[var(--divider)]">
                         <div className="flex items-center gap-3">
                           <img
                             src={card.portraitUrl || card.imgUrl}
                             alt=""
-                            className="h-10 w-10 object-contain shrink-0 rounded-lg bg-zinc-50 dark:bg-zinc-800 p-0.5"
+                            className="h-10 w-10 object-contain shrink-0 rounded-lg bg-[var(--bg-panel)] border border-[var(--line)] p-0.5"
                             loading="lazy"
                           />
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                              <span className="text-xs font-semibold text-[var(--ink-1)]">
                                 Slot {slotIdx + 1}: {cardLabel}
                               </span>
                               <span
-                                className={`rounded px-1.5 py-0.2 text-[9px] font-bold uppercase ${
-                                  RARITY_META[card.rarity]?.chip ?? "bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                                className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold ${
+                                  RARITY_META[card.rarity]?.chip ?? "bg-[var(--bg-subtle)] text-[var(--ink-2)]"
                                 }`}
                               >
                                 {RARITY_META[card.rarity]?.label ?? "R"}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 capitalize">
+                              <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-2)] capitalize">
                                 <CardTypeIcon type={card.type} className="h-3.5 w-3.5 object-contain" />
                                 <span>{formatCardType(card.type)}</span>
                               </span>
                               {card.nameJp && (
                                 <>
-                                  <span className="text-zinc-300 dark:text-zinc-700">·</span>
-                                  <span className="text-[11px] text-zinc-400">{card.nameJp}</span>
+                                  <span className="text-[var(--line-strong)]">·</span>
+                                  <span lang="ja" className="text-[11px] text-[var(--ink-3)]">{card.nameJp}</span>
                                 </>
                               )}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                          <Badge size="standard" tone="emerald" className="font-bold">
+                        <div className="flex items-center gap-1.5 text-xs text-[var(--ink-2)]">
+                          <Badge size="standard" tone="turf">
                             {cFiltered.length} skills granted
                           </Badge>
                         </div>
@@ -716,9 +602,9 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
 
                       {/* Card Skills List */}
                       {cFiltered.length === 0 ? (
-                        <p className="text-xs text-zinc-400 p-3">No skills match current filter for this card.</p>
+                        <p className="text-xs text-[var(--ink-3)] p-3">No skills match current filter for this card.</p>
                       ) : (
-                        <AnimatedList rowCount={cFiltered.length} className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <AnimatedList rowCount={cFiltered.length} className="divide-y divide-[var(--divider)]">
                           {cFiltered.map((s) => {
                             const isBanned = isSkillBanned(s.id, activePvpEvent);
                             const isDupeInMain = mainSkillIdSet.has(s.id);
@@ -731,13 +617,13 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                             return (
                               <li
                                 key={`${card.id}-${s.id}-${s.source}`}
-                                className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 ${
+                                className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-hover)] ${
                                   isBanned
-                                    ? "opacity-60 bg-rose-50/20 dark:bg-rose-950/10"
+                                    ? "opacity-60 bg-[var(--sakura-soft)]/35"
                                     : !canActivate
-                                      ? "opacity-75 bg-zinc-50/40 dark:bg-zinc-900/40"
+                                      ? "opacity-75 bg-[var(--bg-subtle)]/40"
                                       : isDupeInMain
-                                        ? "bg-amber-50/20 dark:bg-amber-950/10"
+                                        ? "bg-[var(--gold-soft)]/35"
                                         : ""
                                 }`}
                               >
@@ -771,7 +657,7 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                                     }
                                   >
                                     {s.descEn && (
-                                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-2)]">
                                         {s.descEn}
                                       </p>
                                     )}
@@ -795,7 +681,7 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                           })}
                         </AnimatedList>
                       )}
-                    </div>
+                    </SurfaceCard>
                   );
                 })}
               </div>
@@ -805,38 +691,34 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-800 dark:text-zinc-200">
-                      Granted via Parents (Lineage & Bloodline Factors)
+                    <h3 className="text-sm font-semibold text-[var(--ink-1)]">
+                      Granted via Parents (Lineage &amp; Bloodline Factors)
                     </h3>
-                    <Badge size="compact" tone="violet" className="font-bold">
-                      Inherited Uniques & Sparks
+                    <Badge size="compact" tone="violet">
+                      Inherited Uniques &amp; Sparks
                     </Badge>
                   </div>
                   {onNavigateToParenting && (
-                    <button
-                      onClick={onNavigateToParenting}
-                      className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
+                    <AppButton variant="quiet" size="sm" onPress={onNavigateToParenting} className="text-[var(--turf-ink)]">
                       Configure in Parenting →
-                    </button>
+                    </AppButton>
                   )}
                 </div>
 
                 {!pedigreeSlots.some((s) => s.cardId && s.vet) ? (
-                  <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 p-6 text-center">
-                    <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                  <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--bg-subtle)]/50 p-6 text-center">
+                    <p className="text-sm font-semibold text-[var(--ink-1)]">
                       No Parent Characters Configured
                     </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 max-w-md mx-auto">
+                    <p className="text-xs text-[var(--ink-2)] mt-1 max-w-md mx-auto">
                       Assign Parent 1 and Parent 2 above or in the Parenting tab to evaluate their inheritable Unique Skills (white inherit) and sparkable Bloodline Factors.
                     </p>
                     {onNavigateToParenting && (
-                      <button
-                        onClick={onNavigateToParenting}
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-white dark:text-zinc-900 hover:opacity-90 transition-opacity cursor-pointer"
-                      >
-                        Configure in Parenting →
-                      </button>
+                      <div className="mt-3 flex justify-center">
+                        <AppButton variant="primary" size="sm" onPress={onNavigateToParenting}>
+                          Configure in Parenting →
+                        </AppButton>
+                      </div>
                     )}
                   </div>
                 ) : (
@@ -872,62 +754,53 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                       const isP1 = slot.tag.startsWith("P1");
 
                       return (
-                        <div
+                        <SurfaceCard
                           key={slot.tag}
-                          className={`rounded-xl border overflow-hidden shadow-2xs ${
-                            isP1
-                              ? "border-emerald-200/70 dark:border-emerald-900/50 bg-white dark:bg-zinc-900"
-                              : "border-blue-200/70 dark:border-blue-900/50 bg-white dark:bg-zinc-900"
-                          }`}
+                          variant="default"
+                          className="overflow-hidden"
                         >
                           {/* Parent Header */}
                           <div
-                            className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b ${
+                            className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--divider)] ${
                               isP1
-                                ? "bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-900/40"
-                                : "bg-blue-50/40 dark:bg-blue-950/20 border-blue-100 dark:border-blue-900/40"
+                                ? "bg-[var(--turf-soft)]/50"
+                                : "bg-[var(--bg-subtle)]/75"
                             }`}
                           >
                             <div className="flex items-center gap-3">
                               <img
                                 src={avatarUrl}
                                 alt=""
-                                className="h-10 w-10 object-contain shrink-0 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-0.5 border border-zinc-200 dark:border-zinc-700"
+                                className="h-10 w-10 object-contain shrink-0 rounded-lg bg-[var(--bg-panel)] p-0.5 border border-[var(--line)]"
                                 loading="lazy"
                               />
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                                  <span className="text-xs font-semibold text-[var(--ink-1)]">
                                     {slot.slotLabel}: {charaName}
                                   </span>
-                                  <span
-                                    className={`rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider ${
-                                      isP1
-                                        ? "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/80"
-                                        : "bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 border border-blue-200/80 dark:border-blue-800/80"
-                                    }`}
-                                  >
+                                  <Badge size="compact" tone={isP1 ? "turf" : "sky"}>
                                     {slot.isParent ? "Direct Parent" : "Grandparent"} ({slot.tag})
-                                  </span>
+                                  </Badge>
                                 </div>
                                 <div className="flex items-center gap-2 mt-0.5">
-                                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                  <span className="text-[11px] text-[var(--ink-2)]">
                                     {slot.isParent
                                       ? "Inherits unique skill, innate/awakening, events & bloodline factors"
                                       : "Inherits unique skill & bloodline factors"}
                                   </span>
                                   {chara?.nameJp && (
                                     <>
-                                      <span className="text-zinc-300 dark:text-zinc-700">·</span>
-                                      <span className="text-[11px] text-zinc-400">{chara.nameJp}</span>
+                                      <span className="text-[var(--line-strong)]">·</span>
+                                      <span lang="ja" className="text-[11px] text-[var(--ink-3)]">{chara.nameJp}</span>
                                     </>
                                   )}
                                 </div>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                              <Badge size="standard" tone={isP1 ? "emerald" : "blue"} className="font-bold">
+                            <div className="flex items-center gap-1.5 text-xs text-[var(--ink-2)]">
+                              <Badge size="standard" tone={isP1 ? "turf" : "sky"}>
                                 {parentSkillsList.length} skills inherited
                               </Badge>
                             </div>
@@ -935,9 +808,9 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
 
                           {/* Inherited Skills List */}
                           {parentSkillsList.length === 0 ? (
-                            <p className="text-xs text-zinc-400 p-3">No skills match current filter for this parent.</p>
+                            <p className="text-xs text-[var(--ink-3)] p-3">No skills match current filter for this parent.</p>
                           ) : (
-                            <AnimatedList rowCount={parentSkillsList.length} className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                            <AnimatedList rowCount={parentSkillsList.length} className="divide-y divide-[var(--divider)]">
                               {parentSkillsList.map((s, idx) => {
                                 const isBanned = isSkillBanned(s.id, activePvpEvent);
                                 const isDupeInMain = mainSkillIdSet.has(s.id);
@@ -983,13 +856,13 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                                 return (
                                   <li
                                     key={`${slot.tag}-${s.id}-${s.source}-${idx}`}
-                                    className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 ${
+                                    className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-hover)] ${
                                       isBanned
-                                        ? "opacity-60 bg-rose-50/20 dark:bg-rose-950/10"
+                                        ? "opacity-60 bg-[var(--sakura-soft)]/35"
                                         : !canActivate
-                                          ? "opacity-75 bg-zinc-50/40 dark:bg-zinc-900/40"
+                                          ? "opacity-75 bg-[var(--bg-subtle)]/40"
                                           : isDupeInMain
-                                            ? "bg-amber-50/20 dark:bg-amber-950/10"
+                                            ? "bg-[var(--gold-soft)]/35"
                                             : ""
                                     }`}
                                   >
@@ -1015,11 +888,11 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                                         }
                                       >
                                         {s.descEn && (
-                                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-2)]">
                                             {s.descEn}
                                           </p>
                                         )}
-                                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-zinc-400">
+                                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-[var(--ink-3)]">
                                           <SkillSourceIcons
                                             sources={[slotGrant, ...uniqueOtherGrants].filter(Boolean).map((grant) => ({
                                               kind: "character" as const,
@@ -1030,7 +903,6 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                                             }))}
                                           />
                                           {goldOrigin && <GoldOriginLabel gold={goldOrigin} />}
-                                          <span>· #{s.id}</span>
                                         </div>
                                       </SkillItem>
                                     </div>
@@ -1039,7 +911,7 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                               })}
                             </AnimatedList>
                           )}
-                        </div>
+                        </SurfaceCard>
                       );
                     })}
                   </div>
@@ -1077,16 +949,16 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
             return (
               <li
                 key={`${s.id}-${s.source}-${idx}`}
-                className={`flex items-start gap-3 px-4 py-3 rounded-xl border transition-all ${
+                className={`flex items-start gap-3 px-4 py-3 rounded-xl border transition-colors ${
                   rStyle.borderClass
                 } ${
                   isBanned
-                    ? "opacity-60 bg-rose-50/20 dark:bg-rose-950/10 border-rose-200 dark:border-rose-900/50"
+                    ? "opacity-60 bg-[var(--sakura-soft)]/35 border-[var(--sakura-line)]"
                     : !canActivate
-                      ? "opacity-75 bg-zinc-50/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800"
+                      ? "opacity-75 bg-[var(--bg-subtle)]/50 border-[var(--line)]"
                       : s.isDuplicateInMain
-                        ? "bg-amber-50/20 dark:bg-amber-950/10"
-                        : rStyle.bgClass ?? ""
+                        ? "bg-[var(--gold-soft)]/35"
+                        : rStyle.bgClass ?? "bg-[var(--bg-panel)]"
                 }`}
               >
                 <div className="min-w-0 flex-1">
@@ -1118,11 +990,11 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                   >
                     {/* Description */}
                     {s.descEn && (
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-700 dark:text-zinc-300">{s.descEn}</p>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--ink-2)]">{s.descEn}</p>
                     )}
 
                     {/* Source Attribution */}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--ink-3)]">
                       <SkillSourceIcons
                         sources={(s.grants ?? []).map((grant) => ({
                           kind: (grant as { charId?: number }).charId ? "character" as const : "card" as const,
@@ -1145,11 +1017,9 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                       {s.isDuplicateInMain && s.mainCardGrants && s.mainCardGrants.length > 0 && (
                         <SkillSourceIcons
                           sources={s.mainCardGrants.map((grant) => ({ kind: "card" as const, cardId: grant.cardId, name: grant.cardName, label: "Main Deck" }))}
-                          className="border-l border-amber-300/60 pl-2 dark:border-amber-800/70"
+                          className="border-l border-[var(--gold)]/50 pl-2"
                         />
                       )}
-
-                      <span>· #{s.id}</span>
                     </div>
                   </SkillItem>
                 </div>

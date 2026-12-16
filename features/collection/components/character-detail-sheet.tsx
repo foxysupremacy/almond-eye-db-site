@@ -14,25 +14,26 @@ import {
   type SkillDetail,
   api,
   getCharacterImageUrl,
+  uniqueInheritMap,
 } from "@/lib/api";
 import { useDeck } from "@/features/deck/state";
+import { useParentingSetup } from "@/features/parenting/hooks";
+import { getCareerG1Races, type CareerG1Race } from "@/lib/parenting/career-engine";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { SkillHoverCard } from "@/app/common/ui/skills/details/skill-hover-card";
 import {
   evaluateSkillActivation,
-  runningStyleToNum,
   getRecommendedStyleForKit,
 } from "@/lib/parenting/skill-evaluator";
 import type { RunningStyle } from "@/lib/deck/types";
-import { getPvpRaceParameters } from "@/lib/pvp/events";
 import { getSkillRarityStyle } from "@/app/common/ui/skills/skill-rarity";
 import { Badge } from "@/app/common/ui/primitives/badge";
-import { StatIcon, StatusRankIcon, type StatName } from "@/app/common/ui/primitives/status-icons";
-import { uniqueInheritMap } from "@/lib/api";
+import { AptitudeGradeGrid, getAptitudeGradeStyle } from "@/app/common/ui/primitives/aptitude-grade-grid";
+import { StatBarsPanel } from "@/app/common/ui/primitives/stat-bars-panel";
 import {
   AlertTriangleIcon,
-  ChevronLeftIcon,
   CheckIcon,
+  LineageIcon,
   StarIcon,
   TrophyIcon,
   XIcon,
@@ -50,45 +51,6 @@ interface CharacterDetailSheetProps {
   backHref?: string;
 }
 
-const STAT_NAMES = ["Speed", "Stamina", "Power", "Guts", "Wit"] as const;
-const STAT_COLORS = [
-  "text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/50",
-  "text-amber-600 dark:text-amber-400 bg-amber-50/80 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50",
-  "text-orange-600 dark:text-orange-400 bg-orange-50/80 dark:bg-orange-950/40 border-orange-200 dark:border-orange-900/50",
-  "text-rose-600 dark:text-rose-400 bg-rose-50/80 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/50",
-  "text-emerald-600 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/50",
-];
-
-const APTITUDE_LABELS = [
-  "Turf",
-  "Dirt",
-  "Short",
-  "Mile",
-  "Medium",
-  "Long",
-  "Runner",
-  "Leader",
-  "Betweener",
-  "Chaser",
-] as const;
-
-function getAptitudeColor(grade: string): string {
-  switch (grade.toUpperCase()) {
-    case "S":
-      return "text-amber-500 font-black";
-    case "A":
-      return "text-emerald-600 dark:text-emerald-400 font-bold";
-    case "B":
-      return "text-sky-600 dark:text-sky-400 font-semibold";
-    case "C":
-      return "text-indigo-500 font-medium";
-    case "D":
-      return "text-zinc-600 dark:text-zinc-400";
-    default:
-      return "text-zinc-400 dark:text-zinc-500";
-  }
-}
-
 export function CharacterDetailSheet({
   character,
   isOpen,
@@ -99,12 +61,13 @@ export function CharacterDetailSheet({
   page = false,
   backHref = "/characters",
 }: CharacterDetailSheetProps) {
-  const { course, runningStyle, activePvpEvent, activeRaceParameters, trackDetail } = useDeck();
+  const { course, activeRaceParameters, trackDetail } = useDeck();
+  const { setup: parentingSetup, setTargetChara } = useParentingSetup();
   const raceParams = activeRaceParameters;
-
 
   const [evolutions, setEvolutions] = useState<CharacterEvolutionDetail[]>([]);
   const [loadedSkillsMap, setLoadedSkillsMap] = useState<Map<number, SkillDetail>>(new Map());
+  const [careerG1Races, setCareerG1Races] = useState<CareerG1Race[]>([]);
   const [selectedStyle, setSelectedStyle] = useState<RunningStyle | null>(null);
 
   // Ignore runningStyle from globalTrackBar; automatically recommend best style based on kit & aptitudes
@@ -127,7 +90,10 @@ export function CharacterDetailSheet({
 
     let isCurrent = true;
     api.characterEvolutions(character.id).then((evols) => {
-      if (isCurrent) setEvolutions(evols);
+      if (isCurrent) {
+        setEvolutions(evols);
+        setCareerG1Races(getCareerG1Races(character.charId));
+      }
     });
 
     api.listSkills().then((allSkills) => {
@@ -137,12 +103,13 @@ export function CharacterDetailSheet({
         map.set(s.id, s);
       }
       setLoadedSkillsMap(map);
+      setCareerG1Races(getCareerG1Races(character.charId));
     });
 
     return () => {
       isCurrent = false;
     };
-  }, [isOpen, character?.id]);
+  }, [isOpen, character?.id, character?.charId]);
 
 
 
@@ -213,11 +180,11 @@ export function CharacterDetailSheet({
     return (
       <div
         key={skillId}
-        className={`flex items-center justify-between gap-3 py-2.5 px-3 transition-colors ${
+        className={`flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors ${
           isIndented
-            ? "ml-4 sm:ml-6 border-l-2 border-purple-400 dark:border-purple-600/80 bg-purple-50/20 dark:bg-purple-950/10"
+            ? "ml-4 border-l-2 border-[var(--sakura)] bg-[var(--sakura-soft)]/45 sm:ml-6"
             : ""
-        } ${rStyle.bgClass ?? "bg-white dark:bg-zinc-900"} hover:brightness-[0.98] dark:hover:brightness-110`}
+        } ${rStyle.bgClass ?? "bg-[var(--bg-panel)]"} hover:brightness-[0.98] dark:hover:brightness-110`}
       >
         <div className="min-w-0 flex-1">
           <SkillHoverCard
@@ -236,27 +203,32 @@ export function CharacterDetailSheet({
             isParentMode={false}
             runningStyle={activeStyle}
             raceParams={raceParams}
-            className="group inline-flex items-center gap-2.5 min-w-0 cursor-pointer"
+            className="group inline-flex min-w-0 cursor-pointer items-center gap-2.5"
           >
             {/* 1. Vertically centered icon */}
             <SkillIcon
               iconId={iconId}
               name={nameEn}
-              className="h-7 w-7 object-contain flex-none shrink-0 drop-shadow-2xs"
+              className="h-7 w-7 flex-none shrink-0 object-contain drop-shadow-2xs"
             />
 
             {/* 2. 2-line title block: English top, Japanese bottom */}
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors leading-snug">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {labelBadge && (
+                  <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${labelBadge.className}`}>
+                    {labelBadge.text}
+                  </span>
+                )}
+                <span className="text-sm font-semibold leading-snug text-[var(--ink-1)] transition-colors group-hover:text-[var(--turf-ink)]">
                   {nameEn}
                 </span>
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500 opacity-60 group-hover:opacity-100 transition-opacity">
+                <span className="text-[10px] text-[var(--ink-3)] opacity-60 transition-opacity group-hover:opacity-100">
                   ↗
                 </span>
               </div>
               {nameJp && (
-                <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 font-normal leading-tight">
+                <p lang="ja" className="mt-0.5 text-xs font-normal leading-tight text-[var(--ink-3)]">
                   {nameJp}
                 </p>
               )}
@@ -264,7 +236,7 @@ export function CharacterDetailSheet({
           </SkillHoverCard>
 
           {descEn && (
-            <p className="mt-1 line-clamp-2 text-[11px] text-zinc-600 dark:text-zinc-400 leading-normal pl-9">
+            <p className="mt-1 line-clamp-2 pl-9 text-[11px] leading-normal text-[var(--ink-2)]">
               {descEn}
             </p>
           )}
@@ -276,9 +248,9 @@ export function CharacterDetailSheet({
             activates ? (
               <Badge
                 size="standard"
-                tone="emerald"
+                tone="turf"
                 icon={<CheckIcon className="h-3 w-3" />}
-                className="font-bold"
+                className="font-semibold"
                 title={evalResult.evalResult?.verdictSummary || "Fires on target course"}
               >
                 Active
@@ -286,16 +258,16 @@ export function CharacterDetailSheet({
             ) : (
               <Badge
                 size="standard"
-                tone="rose"
+                tone="sakura"
                 icon={<AlertTriangleIcon className="h-3 w-3" />}
-                className="font-bold"
+                className="font-semibold"
                 title={evalResult.reason || "Does not activate on target course"}
               >
                 {evalResult.reason?.toLowerCase().includes("rank") ? "Rank Trap" : "No Fire"}
               </Badge>
             )
           ) : (
-            <span className="text-[10px] text-zinc-400 italic">No track set</span>
+            <span className="text-[10px] italic text-[var(--ink-3)]">No track set</span>
           )}
         </div>
       </div>
@@ -320,55 +292,52 @@ export function CharacterDetailSheet({
       title={character.nameEn}
       ariaLabel={character.nameEn}
       header={
-        <div className="shrink-0 flex-none bg-white dark:bg-zinc-900">
-          {/* 1. Hero Banner */}
-          <div className="relative overflow-hidden min-h-[190px] sm:min-h-[220px] md:min-h-[240px] px-4 sm:px-6 py-5 flex items-stretch justify-between bg-gradient-to-r from-zinc-50 via-zinc-100/50 to-sky-50/40 dark:from-zinc-900 dark:via-zinc-900/90 dark:to-zinc-800/60 border-b border-zinc-200/80 dark:border-zinc-800">
-            {/* Decorative subtle angular backdrop on the right */}
-            <div className="absolute right-0 top-0 bottom-0 w-2/5 sm:w-1/3 bg-gradient-to-l from-sky-100/40 via-sky-50/20 to-transparent dark:from-sky-950/20 dark:via-sky-950/10 pointer-events-none -skew-x-12 origin-top-right transform translate-x-4 sm:translate-x-8" />
-
+        <div className="shrink-0 flex-none bg-[var(--bg-panel)]">
+          {/* 1. Solid Turf Hero Banner */}
+          <div className="relative flex min-h-[190px] items-stretch justify-between overflow-hidden border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 py-5 text-white sm:min-h-[220px] sm:px-6 md:min-h-[236px]">
             {/* Left Column: Character Meta & Names */}
-            <div className="relative z-10 min-w-0 max-w-[65%] sm:max-w-[60%] flex flex-col justify-center">
+            <div className="relative z-10 flex max-w-[65%] min-w-0 flex-col justify-center sm:max-w-[60%]">
               {(character.titleEn || character.titleJp) && (
-                <div className="text-xs sm:text-sm font-semibold text-zinc-500 dark:text-zinc-400 mb-0.5 truncate">
+                <div className="mb-0.5 truncate text-xs font-medium text-[#FFE7B3] sm:text-sm">
                   [{character.titleEn || character.titleJp}]
                 </div>
               )}
               <h3
                 id="chara-detail-title"
-                className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 leading-tight"
+                className="text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl"
               >
                 {character.nameEn}
               </h3>
               {character.nameJp && (
-                <p className="text-xs sm:text-sm text-zinc-400 dark:text-zinc-500 font-medium mt-1 leading-snug">
+                <p lang="ja" className="mt-1 text-xs font-medium leading-snug text-white/80 sm:text-sm">
                   {character.nameJp}
                 </p>
               )}
 
               {/* Rarity Stars */}
-              <div className="flex items-center gap-1 my-2" aria-label={`${character.rarity} stars`}>
+              <div className="my-2 flex items-center gap-1" aria-label={`${character.rarity} stars`}>
                 {Array.from({ length: character.rarity || 3 }).map((_, i) => (
                   <StarIcon
                     key={i}
-                    className="h-4 w-4 fill-amber-400 text-amber-400 drop-shadow-2xs"
+                    className="h-4 w-4 fill-[var(--gold)] text-[var(--gold)]"
                   />
                 ))}
               </div>
 
               {/* Release date */}
               {character.release && (
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Release date <span className="font-medium text-zinc-700 dark:text-zinc-300 ml-1">{character.release}</span>
+                <p className="text-xs text-white/80">
+                  Release date <span className="ml-1 font-mono font-medium tabular-nums text-white">{character.release}</span>
                 </p>
               )}
             </div>
 
             {/* Right Stand Portrait Art */}
-            <div className="absolute right-2 sm:right-6 bottom-0 top-1 h-full max-w-[42%] sm:max-w-[40%] flex items-end justify-end pointer-events-none z-10">
+            <div className="pointer-events-none absolute bottom-0 right-2 top-1 z-10 flex h-full max-w-[42%] items-end justify-end sm:right-6 sm:max-w-[40%]">
               <img
                 src={character.imgUrl}
                 alt={character.nameEn}
-                className="h-[105%] max-w-none sm:max-w-full object-contain object-bottom drop-shadow-md select-none"
+                className="h-[105%] max-w-none select-none object-contain object-bottom drop-shadow-md sm:max-w-full"
                 onError={(e) => {
                   e.currentTarget.src = getCharacterImageUrl(
                     character.charId,
@@ -381,11 +350,11 @@ export function CharacterDetailSheet({
 
             {/* Top Right Action Button (Close button in modal mode) */}
             {!page && (
-              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20">
+              <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
                 <AppButton
                   variant="quiet"
                   onPress={onClose}
-                  className="rounded-lg p-1.5 bg-white/90 dark:bg-zinc-800/90 backdrop-blur-xs border border-zinc-200/80 dark:border-zinc-700/80 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                  className="cursor-pointer rounded-lg border border-white/20 bg-black/20 p-1.5 text-white hover:bg-black/35 hover:text-white"
                   iconOnly
                   aria-label="Close"
                 >
@@ -396,22 +365,22 @@ export function CharacterDetailSheet({
           </div>
 
           {/* 2. Star & Talent Steppers + Ownership Row */}
-          <div className="px-4 sm:px-6 py-3 border-b border-zinc-200/70 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs bg-white dark:bg-zinc-900">
-            <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider)] bg-[var(--bg-panel)] px-4 py-3 text-xs sm:px-6">
+            <div className="flex flex-wrap items-center gap-4">
               {/* Star Stepper */}
               <div className="flex items-center gap-1.5">
-                <span className="text-zinc-500 text-[11px] font-medium">Stars:</span>
-                <div className="inline-flex items-center rounded-lg bg-zinc-100 dark:bg-zinc-800 p-0.5">
+                <span className="text-[11px] font-medium text-[var(--ink-2)]">Stars:</span>
+                <div className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <AppButton
                       key={s}
                       aria-pressed={isOwned && currentStars === s}
                       variant="quiet"
                       onPress={() => onSetUmaDetails(character.id, s, currentTalent)}
-                      className={`w-6 h-6 rounded-md text-[10px] font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                      className={`h-7 min-h-7 w-7 rounded-lg p-0 font-mono text-[11px] font-semibold tabular-nums md:min-h-7 ${
                         isOwned && s <= currentStars
-                          ? "bg-amber-400 text-amber-950 font-black shadow-2xs"
-                          : "text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+                          ? "border border-black/15 bg-[var(--gold)] text-[#2E1F08] shadow-[var(--btn-sheen)] hover:bg-[var(--gold-hover)]"
+                          : "text-[var(--ink-3)] hover:text-[var(--ink-1)]"
                       }`}
                     >
                       {s}
@@ -422,7 +391,7 @@ export function CharacterDetailSheet({
 
               {/* Talent Stepper */}
               <div className="flex items-center gap-1.5">
-                <span className="text-zinc-500 text-[11px] font-medium">Awakening:</span>
+                <span className="text-[11px] font-medium text-[var(--ink-2)]">Awakening:</span>
                 <AppSelect
                   value={String(isOwned ? currentTalent : 1)}
                   onValueChange={(value) =>
@@ -442,100 +411,85 @@ export function CharacterDetailSheet({
               </div>
             </div>
 
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               {isOwned ? (
                 <AppButton
                   variant="quiet"
                   onPress={() => onRemoveUma(character.id)}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                  className="text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
                 >
                   <XIcon className="h-3.5 w-3.5" /> Remove from Owned
                 </AppButton>
               ) : (
                 <AppButton
-                  variant="quiet"
+                  variant="primary"
                   onPress={() => onSetUmaDetails(character.id, character.rarity, 5)}
-                  className="px-3 py-1 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-2xs"
                 >
                   + Add to Owned (Lv 5)
                 </AppButton>
               )}
+
+              <AriaLink
+                href="/parenting"
+                onPress={() => {
+                  setTargetChara({ charId: character.charId, cardId: character.id });
+                  if (!page) onClose();
+                }}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-8 ${
+                  parentingSetup.targetCharaCardId === character.id
+                    ? "border-[var(--line-strong)] bg-[var(--bg-subtle)] text-[var(--ink-1)] hover:bg-[var(--bg-raised)]"
+                    : "border-black/15 bg-[var(--turf-fill)] text-white shadow-[var(--btn-sheen)] hover:bg-[var(--turf-hover)]"
+                }`}
+              >
+                <LineageIcon className="h-3.5 w-3.5" />
+                <span>
+                  {parentingSetup.targetCharaCardId === character.id ? "Active Trainee →" : "Set as Trainee →"}
+                </span>
+              </AriaLink>
             </div>
           </div>
 
-          {/* 3. Growth Rates & Aptitudes Shelf (Minimal-Box) */}
-          <div className="px-4 sm:px-6 py-3 border-b border-zinc-200/70 dark:border-zinc-800 flex flex-col gap-2.5 bg-white dark:bg-zinc-900">
-            {/* Growth Rates */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-semibold text-zinc-500">Growth:</span>
-              {(character.growthRates || [0, 0, 0, 0, 0]).map((rate, idx) => {
-                if (rate === 0) return null;
-                return (
-                  <span
-                    key={STAT_NAMES[idx]}
-                    title={`${STAT_NAMES[idx]} growth +${rate}%`}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold border ${STAT_COLORS[idx]}`}
-                  >
-                    <StatIcon stat={STAT_NAMES[idx] as StatName} className="h-3.5 w-3.5" />
-                    <span>+{rate}%</span>
-                  </span>
-                );
-              })}
-              {!(character.growthRates || []).some((r) => r > 0) && (
-                <span className="text-[10px] text-zinc-400 italic">None</span>
-              )}
-            </div>
+          {/* 3. Base Stats, Growth Rates & Aptitudes (Pakadb StatBarsPanel + AptitudeGradeGrid) */}
+          <div className="grid grid-cols-1 gap-4 border-b border-[var(--divider)] bg-[var(--bg-panel)] px-4 py-4 sm:px-6 md:grid-cols-2">
+            {character.baseStats && character.baseStats.length >= 5 && (
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-[var(--ink-2)]">Base Stats:</span>
+                <StatBarsPanel
+                  stats={character.baseStats}
+                  growthRates={character.growthRates}
+                />
+              </div>
+            )}
 
-            {/* Aptitudes: three clean, scannable rows */}
-            <div className="flex flex-col gap-1 text-[10px]">
-              {[
-                { label: "Aptitude", start: 0, end: 2 },
-                { label: "Distance", start: 2, end: 6 },
-                { label: "Style", start: 6, end: 10 },
-              ].map((group) => (
-                <div key={group.label} className="grid min-w-0 grid-cols-[4.5rem_repeat(4,minmax(0,1fr))] items-center gap-1.5">
-                  <span className="font-semibold text-zinc-500 dark:text-zinc-400">
-                    {group.label}
-                  </span>
-                  {APTITUDE_LABELS.slice(group.start, group.end).map((lbl, offset) => {
-                    const idx = group.start + offset;
-                    const grade = character.aptitude?.[idx] || "-";
-                    return (
-                      <span key={lbl} className="inline-flex min-w-0 items-center justify-between gap-1 py-0.5 px-1 text-zinc-600 dark:text-zinc-300">
-                        <span className="truncate text-zinc-500 dark:text-zinc-400">{lbl}</span>
-                        <StatusRankIcon grade={grade} className="h-4 w-4 shrink-0" />
-                      </span>
-                    );
-                  })}
-                </div>
-              ))}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-[var(--ink-2)]">Aptitudes</span>
+              <AptitudeGradeGrid aptitude={character.aptitude} mode="expanded" />
             </div>
           </div>
         </div>
       }
     >
-        {/* Track Compatibility Banner & Running Style Selector (Minimal-Box) */}
-        <div className="shrink-0 flex-none px-4 sm:px-6 py-2.5 bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-200/70 dark:border-zinc-800 flex flex-col gap-2 text-xs">
+        {/* Track Compatibility Banner & Running Style Selector */}
+        <div className="flex shrink-0 flex-none flex-col gap-2.5 border-b border-[var(--divider)] bg-[var(--bg-subtle)] px-4 py-3 text-xs sm:px-6">
           {/* Row 1: Target Track & Overall Compatibility */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <TrophyIcon className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400 flex-none" />
-              <span className="font-semibold text-zinc-800 dark:text-zinc-200 truncate">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <TrophyIcon className="h-3.5 w-3.5 flex-none text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+              <span className="truncate font-semibold text-[var(--ink-1)]">
                 {course
                   ? `${trackDetail?.nameEn || "Target Course"} ${course.length}m ${course.terrain === 2 ? "Dirt" : "Turf"}`
                   : "Active Course: Default / None"}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 flex-none">
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            <div className="flex flex-none items-center gap-2">
+              <span className="font-mono text-[11px] tabular-nums text-[var(--ink-2)]">
                 {activatingCount}/{allKitSkillIds.length} Active
               </span>
               <Badge
                 size="compact"
-                uppercase
-                tone={compatibilityTier === "Tier S" ? "amber" : compatibilityTier === "Tier A" ? "emerald" : "neutral"}
-                className="font-black"
+                tone={compatibilityTier === "Tier S" ? "gold" : compatibilityTier === "Tier A" ? "turf" : "neutral"}
+                className="font-bold"
               >
                 {compatibilityTier}
               </Badge>
@@ -543,12 +497,12 @@ export function CharacterDetailSheet({
           </div>
 
           {/* Row 2: Running Style Selector (Auto-recommended from kit, ignores Global Track Bar) */}
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-200/60 dark:border-zinc-800 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">
-                Eval Style:
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--divider)] pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-[var(--ink-2)]">
+                Eval style:
               </span>
-              <div className="inline-flex items-center gap-0.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-0.5">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-1">
                 {([
                   { id: 1 as RunningStyle, name: "Runner", aptIdx: 6 },
                   { id: 2 as RunningStyle, name: "Leader", aptIdx: 7 },
@@ -558,6 +512,7 @@ export function CharacterDetailSheet({
                   const isActive = activeStyle === st.id;
                   const isRec = recommendedStyle === st.id;
                   const aptGrade = character.aptitude?.[st.aptIdx] || "-";
+                  const gradeStyle = getAptitudeGradeStyle(aptGrade);
 
                   return (
                     <AppButton
@@ -565,18 +520,21 @@ export function CharacterDetailSheet({
                       aria-pressed={activeStyle === st.id}
                       variant="quiet"
                       onPress={() => setSelectedStyle(st.id)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                      className={`min-h-7 gap-1.5 rounded-lg px-2 py-0.5 text-[11px] font-semibold md:min-h-7 ${
                         isActive
-                          ? "bg-white dark:bg-zinc-900 text-emerald-800 dark:text-emerald-300 shadow-2xs font-bold"
-                          : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                          ? "bg-[var(--bg-subtle)] text-[var(--turf-ink)] shadow-[var(--card-shadow)]"
+                          : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
                       }`}
                     >
                       <span>{st.name}</span>
-                      <span className={`text-[9px] ${getAptitudeColor(aptGrade)}`}>
+                      <span
+                        style={{ backgroundColor: gradeStyle.bgVar }}
+                        className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[9px] font-bold leading-none ${gradeStyle.textClass}`}
+                      >
                         {aptGrade}
                       </span>
                       {isRec && (
-                        <span className="rounded bg-amber-400/25 text-amber-900 dark:text-amber-300 px-1 py-0 text-[8px] font-black uppercase">
+                        <span className="rounded-md bg-[var(--gold-soft)] px-1 py-0.5 text-[9px] font-bold leading-none text-[var(--gold-dark)]">
                           Auto
                         </span>
                       )}
@@ -590,7 +548,7 @@ export function CharacterDetailSheet({
               <AppButton
                 variant="quiet"
                 onPress={() => setSelectedStyle(null)}
-                className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-[var(--turf-ink)] hover:underline"
                 title="Reset to recommended style based on character kit"
               >
                 Reset to Auto (Rec)
@@ -599,30 +557,30 @@ export function CharacterDetailSheet({
           </div>
         </div>
 
-        {/* Skills List Surface (Single surface with divide-y per DESIGN.md) */}
-        <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+        {/* Skills List Surface */}
+        <div className="divide-y divide-[var(--divider)]">
           {/* 1. Unique Skill Section */}
           {character.uniqueSkillId && (
             <div>
-              <div className="px-3.5 py-1.5 bg-pink-500/10 dark:bg-pink-950/20 text-[10px] font-bold uppercase tracking-wider text-pink-700 dark:text-pink-300 flex items-center gap-1">
-                <StarIcon className="h-3 w-3" />
+              <div className="flex items-center gap-1.5 bg-[var(--sakura-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+                <StarIcon className="h-3.5 w-3.5" />
                 <span>Unique Skill (固有スキル)</span>
               </div>
               {renderSkillRow(character.uniqueSkillId, {
                 text: "Base Unique",
-                className: "bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300",
+                className: "bg-[var(--pill-unique-bg)] text-[var(--pill-unique-fg)]",
               })}
               {inheritSkillId &&
                 renderSkillRow(inheritSkillId, {
                   text: "Inherit",
-                  className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+                  className: "bg-[var(--pill-inherit-bg)] text-[var(--pill-inherit-fg)]",
                 }, true)}
             </div>
           )}
 
           {/* 2. Awakening Skills & Evolved Skills */}
           <div>
-            <div className="px-3.5 py-1.5 bg-zinc-100/60 dark:bg-zinc-800/40 text-[10px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+            <div className="bg-[var(--bg-subtle)] px-4 py-1.5 text-xs font-semibold text-[var(--ink-2)]">
               Awakening & Evolved Skills (覚醒・進化スキル)
             </div>
 
@@ -630,7 +588,7 @@ export function CharacterDetailSheet({
             {lv1Skills.map((sid) =>
               renderSkillRow(sid, {
                 text: "Lv 1",
-                className: "bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300",
+                className: "bg-[var(--bg-subtle)] text-[var(--ink-2)] border border-[var(--line)]",
               })
             )}
 
@@ -638,7 +596,7 @@ export function CharacterDetailSheet({
             {lv2Skill &&
               renderSkillRow(lv2Skill, {
                 text: "Lv 2",
-                className: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
+                className: "bg-[var(--pill-inherit-bg)] text-[var(--pill-inherit-fg)]",
               })}
 
             {/* Lv 3 Gold Skill + Evolved Branch */}
@@ -646,14 +604,14 @@ export function CharacterDetailSheet({
               <div>
                 {renderSkillRow(lv3Skill, {
                   text: "Lv 3 Gold",
-                  className: "bg-amber-300 text-amber-950 dark:bg-amber-900 dark:text-amber-100",
+                  className: "bg-[var(--gold)] text-[#2E1F08]",
                 })}
                 {lv3Evolutions.map((ev) =>
                   renderSkillRow(
                     ev.skillId,
                     {
                       text: `Evol${ev.branchTag ? ` [${ev.branchTag}]` : ""}`,
-                      className: "bg-purple-200 text-purple-950 dark:bg-purple-950 dark:text-purple-200 font-black",
+                      className: "bg-[var(--pill-event-bg)] text-[var(--pill-event-fg)]",
                     },
                     true
                   )
@@ -665,7 +623,7 @@ export function CharacterDetailSheet({
             {lv4Skill &&
               renderSkillRow(lv4Skill, {
                 text: "Lv 4",
-                className: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
+                className: "bg-[var(--pill-inherit-bg)] text-[var(--pill-inherit-fg)]",
               })}
 
             {/* Lv 5 Gold Skill + Evolved Branch */}
@@ -673,14 +631,14 @@ export function CharacterDetailSheet({
               <div>
                 {renderSkillRow(lv5Skill, {
                   text: "Lv 5 Gold",
-                  className: "bg-amber-300 text-amber-950 dark:bg-amber-900 dark:text-amber-100",
+                  className: "bg-[var(--gold)] text-[#2E1F08]",
                 })}
                 {lv5Evolutions.map((ev) =>
                   renderSkillRow(
                     ev.skillId,
                     {
                       text: `Evol${ev.branchTag ? ` [${ev.branchTag}]` : ""}`,
-                      className: "bg-purple-200 text-purple-950 dark:bg-purple-950 dark:text-purple-200 font-black",
+                      className: "bg-[var(--pill-event-bg)] text-[var(--pill-event-fg)]",
                     },
                     true
                   )
@@ -692,17 +650,71 @@ export function CharacterDetailSheet({
           {/* 3. Event Skills */}
           {(character.eventSkills || []).length > 0 && (
             <div>
-              <div className="px-3.5 py-1.5 bg-violet-500/10 dark:bg-violet-950/20 text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+              <div className="bg-[#F2ECFA] px-4 py-1.5 text-xs font-semibold text-[#5B3B8C] dark:bg-[#6C44A8]/25 dark:text-[#D9C6F7]">
                 Training Event Skills
               </div>
               {character.eventSkills!.map((sid) =>
                 renderSkillRow(sid, {
                   text: "Event",
-                  className: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
+                  className: "bg-[var(--pill-event-bg)] text-[var(--pill-event-fg)]",
                 })
               )}
             </div>
           )}
+
+          {/* 4. Career G1 Schedule */}
+          <div>
+            <div className="flex items-center justify-between bg-[var(--turf-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--turf-ink)]">
+              <span className="inline-flex items-center gap-1.5">
+                <TrophyIcon className="h-3.5 w-3.5" />
+                Career G1 Schedule
+              </span>
+              <span className="font-mono tabular-nums">{careerG1Races.length} races</span>
+            </div>
+            {careerG1Races.length === 0 ? (
+              <p className="px-4 py-4 text-xs text-[var(--ink-3)]">
+                No career G1 objective schedule recorded for this character.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 divide-y divide-[var(--divider)] bg-[var(--divider)] sm:grid-cols-2 sm:gap-px sm:divide-y-0">
+                {careerG1Races.map((race, idx) => {
+                  const distLabel =
+                    race.distance === 1
+                      ? "Sprint"
+                      : race.distance === 2
+                        ? "Mile"
+                        : race.distance === 3
+                          ? "Medium"
+                          : "Long";
+                  const surfaceLabel = race.terrain === 2 ? "Dirt" : "Turf";
+                  return (
+                    <div
+                      key={`${race.raceId}-${idx}`}
+                      className="flex items-center justify-between gap-2 bg-[var(--bg-panel)] px-4 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[var(--ink-1)]">
+                          {race.nameEn}
+                        </p>
+                        <p className="text-[11px] text-[var(--ink-2)]">
+                          {surfaceLabel} · {distLabel}
+                        </p>
+                      </div>
+                      {race.mustWin ? (
+                        <Badge size="compact" tone="gold" className="shrink-0 font-semibold">
+                          Required
+                        </Badge>
+                      ) : (
+                        <Badge size="compact" tone="neutral" className="shrink-0 font-medium">
+                          Objective
+                        </Badge>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
     </CollectionDetailSurface>
   );

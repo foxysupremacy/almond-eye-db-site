@@ -439,7 +439,7 @@ export function SkillHoverCard({ skillId, fallbackSkill, cardName, cardId, origi
         if (hoverTimer.current) clearTimeout(hoverTimer.current);
         inspector.closePreview(triggerKey);
       }}
-      className={`inline-block cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600 ${className}`}
+      className={`inline-block cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--turf)] ${className}`}
     >{children}</span>
   );
 }

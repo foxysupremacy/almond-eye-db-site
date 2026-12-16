@@ -100,43 +100,43 @@ export function PvpExpiredModal() {
       title={"PvP Event Ended"} ariaLabel={"PvP Event Ended"} size="md" overlayLayer="picker"
       header={<></>} bodyClassName="contents" className="max-h-[85vh]">
         {/* Header */}
-        <div className="flex items-start gap-3 p-5 border-b border-zinc-100 dark:border-zinc-800/80">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+        <div className="flex items-start gap-3 border-b border-[var(--divider)] p-5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--gold)]/40 bg-[var(--gold-soft)] text-[var(--gold-dark)]">
             <AlertCircleIcon className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 id="expired-pvp-title" className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+            <h2 id="expired-pvp-title" className="text-base font-bold text-[var(--ink-1)]">
               PvP Event Ended
             </h2>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-2)]">
               The Champions Meeting or PvP event linked to the following preset(s) has concluded. Choose how you would like to update them:
             </p>
           </div>
         </div>
 
         {/* Affected Presets List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800/80 px-5">
+        <div className="flex-1 divide-y divide-[var(--divider)] overflow-y-auto px-5">
           {affectedPresets.map((preset) => {
             const event = getPvpEventById(preset.trackInfo.pvpEventId);
             const eventName = event ? event.name : "Expired Event";
             const selectedMigrateId = migrateSelections[preset.id] ?? activeEvents[0]?.id ?? "";
 
             return (
-              <div key={preset.id} className="py-4 flex flex-col gap-3">
+              <div key={preset.id} className="flex flex-col gap-3 py-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    <h3 className="text-sm font-semibold text-[var(--ink-1)]">
                       {preset.name}
                     </h3>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 font-medium">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-[var(--gold-dark)]">
+                      <span className="inline-block h-1.5 w-1.5 rounded-sm bg-[var(--gold)]" />
                       <span>{eventName} (Ended)</span>
                     </div>
                   </div>
-                  <AppButton variant="destructive"
+                  <AppButton
+                    variant="destructive"
                     type="button"
                     onPress={() => handleDelete(preset.id)}
-
                     title="Delete Preset"
                   >
                     <TrashIcon className="h-3.5 w-3.5" />
@@ -147,12 +147,12 @@ export function PvpExpiredModal() {
                 {/* Actions for this preset */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {/* Option 1: Keep Track */}
-                  <AppButton variant="secondary"
+                  <AppButton
+                    variant="secondary"
                     type="button"
                     onPress={() => handleKeepTrack(preset.id)}
-
                   >
-                    <CheckIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckIcon className="h-3.5 w-3.5 text-[var(--turf-ink)]" />
                     <span>Keep Course Geometry</span>
                   </AppButton>
 
@@ -168,14 +168,16 @@ export function PvpExpiredModal() {
                           }))
                         }
                         className="max-w-full"
-                       label="Migration event" options={activeEvents.map(ae => ({ value: ae.id, label: `Switch to ${ae.shortName}` }))} />
-                      <AppButton variant="primary"
+                        label="Migration event"
+                        options={activeEvents.map((ae) => ({ value: ae.id, label: `Switch to ${ae.shortName}` }))}
+                      />
+                      <AppButton
+                        variant="primary"
                         type="button"
                         onPress={() => {
                           const target = activeEvents.find((ae) => ae.id === selectedMigrateId) ?? activeEvents[0];
                           if (target) handleMigrate(preset.id, target);
                         }}
-
                       >
                         Migrate
                       </AppButton>
@@ -188,23 +190,25 @@ export function PvpExpiredModal() {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/60 dark:bg-zinc-900/60">
-          <AppButton variant="quiet"
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--divider)] bg-[var(--bg-panel)] p-4">
+          <AppButton
+            variant="quiet"
             type="button"
             onPress={handleKeepAll}
-
           >
             Keep courses for all presets
           </AppButton>
           <div className="flex items-center gap-2">
-            <AppButton variant="quiet"
+            <AppButton
+              variant="quiet"
               type="button"
               onPress={handleHideForever}
               title="Hide this notice for these presets permanently"
             >
               Don&apos;t show again
             </AppButton>
-            <AppButton variant="secondary"
+            <AppButton
+              variant="secondary"
               type="button"
               onPress={() => setDismissedIds(new Set(affectedPresets.map((p) => p.id)))}
             >

@@ -24,20 +24,20 @@ export interface ParentAutoPickViewProps {
 export function OwnershipChip({ limitBreak }: { limitBreak: number | undefined }) {
   if (limitBreak === undefined) {
     return (
-      <span className="inline-flex w-11 shrink-0 items-center justify-center rounded bg-zinc-100 py-0.5 text-[10px] font-medium text-zinc-400 dark:bg-zinc-800">
+      <span className="inline-flex w-11 shrink-0 items-center justify-center rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] py-0.5 text-[10px] font-medium text-[var(--ink-3)]">
         Unowned
       </span>
     );
   }
   if (limitBreak >= 4) {
     return (
-      <span className="inline-flex w-11 shrink-0 items-center justify-center rounded border border-amber-500/40 bg-amber-500/20 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+      <span className="inline-flex w-11 shrink-0 items-center justify-center rounded-md border border-[var(--gold)]/45 bg-[var(--gold-soft)] py-0.5 text-[10px] font-bold text-[var(--gold-dark)]">
         MLB
       </span>
     );
   }
   return (
-    <span className="inline-flex w-11 shrink-0 items-center justify-center rounded border border-sky-500/30 bg-sky-500/20 py-0.5 text-[10px] font-bold text-sky-800 dark:text-sky-300">
+    <span className="inline-flex w-11 shrink-0 items-center justify-center rounded-md border border-[#549EE0]/35 bg-[#EAF3FC] py-0.5 text-[10px] font-bold text-[#245F94] dark:bg-[#549EE0]/20 dark:text-[#9FD0F8]">
       {limitBreak} LB
     </span>
   );
@@ -49,28 +49,28 @@ function PreviewRow({ row, onInspect }: { row: AutoPickPreviewRow; onInspect: (c
   return (
     <li className="px-4 py-3 sm:px-5">
       <div className="flex w-full items-center gap-3">
-        <img src={card.portraitUrl || card.imgUrl} alt="" className="h-10 w-10 shrink-0 object-contain" loading="lazy" />
+        <img src={card.portraitUrl || card.imgUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-contain" loading="lazy" />
         <div className="min-w-0 flex-1">
           {/* Row 1: rarity, name, badge | gain, ownership, type, Skills ↗ */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-              <span className={`shrink-0 rounded px-1.5 text-[10px] font-bold uppercase ${RARITY_META[card.rarity]?.chip ?? RARITY_META[1].chip}`}>
+              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${RARITY_META[card.rarity]?.chip ?? RARITY_META[1].chip}`}>
                 {RARITY_META[card.rarity]?.label ?? "R"}
               </span>
-              <span className="truncate text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">{name}</span>
+              <span className="truncate text-[13px] font-semibold text-[var(--ink-1)]">{name}</span>
               {row.locked && (
-                <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-50 px-1.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="shrink-0 rounded-md border border-[var(--turf-line)] bg-[var(--turf-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--turf-ink)]">
                   Scenario Link
                 </span>
               )}
               {row.rental && (
-                <span className="shrink-0 rounded border border-[#794016]/40 bg-[#794016]/10 px-1.5 text-[10px] font-bold text-[#794016] dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200" title="Borrowed from another player for the rental slot">
+                <span className="shrink-0 rounded-md border border-[var(--gold)]/45 bg-[var(--gold-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--gold-dark)]" title="Borrowed from another player for the rental slot">
                   Rental
                 </span>
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <span className="text-[11px] font-bold tabular-nums text-emerald-700 dark:text-emerald-400">+{row.gain.toFixed(2)}</span>
+              <span className="font-mono text-[11px] font-bold tabular-nums text-[var(--turf-ink)]">+{row.gain.toFixed(2)}</span>
               <OwnershipChip limitBreak={row.limitBreak} />
               <span className="inline-flex items-center" title={`${formatCardType(card.type)} type`}>
                 <CardTypeIcon type={card.type} className="h-4 w-4 object-contain" />
@@ -78,7 +78,7 @@ function PreviewRow({ row, onInspect }: { row: AutoPickPreviewRow; onInspect: (c
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onInspect(card); }}
-                className="rounded-lg border border-zinc-200/90 bg-white px-2 py-0.5 text-[12px] font-semibold text-zinc-600 shadow-2xs transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:text-emerald-400"
+                className="min-h-8 cursor-pointer rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-2 py-0.5 text-xs font-semibold text-[var(--ink-2)] transition-colors hover:border-[var(--turf)] hover:text-[var(--turf-ink)]"
                 title="Inspect all skills and events from this card"
                 aria-label={`Skills of ${name}`}
               >
@@ -88,38 +88,38 @@ function PreviewRow({ row, onInspect }: { row: AutoPickPreviewRow; onInspect: (c
           </div>
           {/* Row 2: Japanese name | release */}
           <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="min-w-0 flex-1 truncate text-[11px] text-zinc-400 dark:text-zinc-500">{card.nameJp}</span>
+            <span lang="ja" className="min-w-0 flex-1 truncate text-[11px] text-[var(--ink-3)]">{card.nameJp}</span>
             {card.release && (
-              <span className="shrink-0 font-mono text-[11px] text-zinc-400 dark:text-zinc-500">Release: {card.release}</span>
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--ink-3)]">Release: {card.release}</span>
             )}
           </div>
         </div>
       </div>
 
       {row.skills.length > 0 && (
-        <ul className="mt-2 divide-y divide-zinc-100 pl-[52px] dark:divide-zinc-800/80">
+        <ul className="mt-2 divide-y divide-[var(--divider)] pl-[52px]">
           {row.skills.map((s) => (
             <li key={s.skillId} className="flex items-center justify-between gap-3 py-1.5">
               <div className="flex min-w-0 items-center gap-2.5">
                 <SkillIcon iconId={s.iconId} name={s.nameEn} className="h-6 w-6 flex-none shrink-0 object-contain drop-shadow-2xs" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold leading-snug text-zinc-900 dark:text-zinc-100">{s.nameEn}</p>
+                  <p className="truncate text-xs font-semibold leading-snug text-[var(--ink-1)]">{s.nameEn}</p>
                   {s.nameJp && (
-                    <p className="mt-0.5 truncate text-[10px] font-normal leading-tight text-zinc-400 dark:text-zinc-500">{s.nameJp}</p>
+                    <p lang="ja" className="mt-0.5 truncate text-[11px] font-normal leading-tight text-[var(--ink-3)]">{s.nameJp}</p>
                   )}
                   {s.groups.length > 0 && (
-                    <p className="mt-0.5 truncate text-[10px] leading-tight text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-0.5 truncate text-[10px] leading-tight text-[var(--ink-2)]">
                       {s.groups.map((g) => SKILL_GROUP_LABELS[g]).join(" · ")}
                     </p>
                   )}
                   {s.source === "event" && s.choiceTextEn && (
-                    <p className="mt-0.5 truncate text-[10px] leading-tight text-violet-700 dark:text-violet-300" title={s.choiceTextEn}>
+                    <p className="mt-0.5 truncate text-[10px] leading-tight text-[#5B3B8C] dark:text-[#D9C6F7]" title={s.choiceTextEn}>
                       {s.choiceTextEn}
                     </p>
                   )}
                 </div>
               </div>
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
+              <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--ink-2)]">
                 {`+${s.value.toFixed(2)}${s.flat ? " flat" : ""}`}
               </span>
             </li>
@@ -146,15 +146,15 @@ export function ParentAutoPickPreview({ state, commands }: ParentAutoPickViewPro
         title="Auto pick preview"
         description={(ready || summaryLine) ? (
           <>
-            {ready && <span className="block font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{`+${total.toFixed(2)} Bashin`}</span>}
-            {summaryLine && <span className="mt-0.5 block truncate text-[11px] text-zinc-500 dark:text-zinc-400">{summaryLine}</span>}
+            {ready && <span className="block font-mono font-semibold tabular-nums text-[var(--turf-ink)]">{`+${total.toFixed(2)} Bashin`}</span>}
+            {summaryLine && <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-2)]">{summaryLine}</span>}
           </>
         ) : undefined}
         overlayLayer="picker"
         size="lg"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="min-w-0 flex-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="min-w-0 flex-1 text-[11px] text-[var(--ink-2)]">
               {ready && flatValue !== null ? `flat = counted as one average speed skill (${flatValue.toFixed(2)})` : ""}
             </p>
             <div className="flex shrink-0 items-center gap-2">
@@ -165,8 +165,8 @@ export function ParentAutoPickPreview({ state, commands }: ParentAutoPickViewPro
         }
       >
         {status === "scoring" && (
-          <div className="flex flex-col gap-1 px-5 py-4">
-            <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+          <div className="flex flex-col gap-1.5 px-5 py-4">
+            <p className="font-mono text-xs tabular-nums text-[var(--ink-2)]">
               {determinate ? `Scoring ${progress.done} / ${progress.total} skills…` : "Scoring skills…"}
             </p>
             <div
@@ -175,26 +175,26 @@ export function ParentAutoPickPreview({ state, commands }: ParentAutoPickViewPro
               aria-valuemin={0}
               aria-valuemax={determinate ? progress.total : 100}
               aria-valuenow={determinate ? progress.done : undefined}
-              className="h-0.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
+              className="h-1.5 w-full overflow-hidden rounded-md bg-[var(--bg-subtle)]"
             >
-              <div className="h-full bg-emerald-600 transition-[width] duration-150 ease-out-quart dark:bg-emerald-500" style={{ width: `${pct}%` }} />
+              <div className="h-full bg-[var(--turf-fill)] transition-[width] duration-150" style={{ width: `${pct}%` }} />
             </div>
           </div>
         )}
 
         {status === "error" && errorMessage && (
-          <p role="alert" className="px-5 py-4 text-sm text-rose-700 dark:text-rose-300">{errorMessage}</p>
+          <p role="alert" className="px-5 py-4 text-sm text-[var(--sakura-dark)] dark:text-[#F9A8C4]">{errorMessage}</p>
         )}
 
         {ready && (
           <>
-            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+            <ul className="divide-y divide-[var(--divider)]">
               {rows.map((row) => (
                 <PreviewRow key={row.card.id} row={row} onInspect={setInspectCard} />
               ))}
             </ul>
             {emptySlots > 0 && (
-              <p className="border-t border-zinc-100 px-5 py-3 text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
+              <p className="border-t border-[var(--divider)] px-5 py-3 text-xs text-[var(--ink-2)]">
                 {useRental ? "No remaining card adds a counted skill." : "No remaining owned card adds a counted skill."}
               </p>
             )}

@@ -11,7 +11,7 @@ export interface AppV2MobileNavProps {
 
 /**
  * 1-to-1 5-item mobile bottom navigation bar for v2 (`Deck`, `Parenting`, `Race Lab`, `Rankings`, `Database`).
- * Eliminates the legacy catch-all `Library` sheet.
+ * Restyled in Turf Craft surfaces with unified `8px` (`rounded-lg`) active indicator.
  */
 export function AppV2MobileNav({ activeRoute, onRoutePreload }: AppV2MobileNavProps) {
   const indicator = useActiveIndicator<HTMLElement>(activeRoute);
@@ -20,14 +20,14 @@ export function AppV2MobileNav({ activeRoute, onRoutePreload }: AppV2MobileNavPr
     <nav
       ref={indicator.containerRef}
       aria-label="Mobile navigation"
-      className="mobile-bottom-nav [view-transition-name:app-mobile-nav] fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[var(--border-hairline)] bg-[var(--graphite-surface)]/95 px-1 pt-1 backdrop-blur-md lg:hidden"
+      className="mobile-bottom-nav [view-transition-name:app-mobile-nav] fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[var(--line)] bg-[var(--bg-panel)]/95 px-1 pt-1 backdrop-blur-md lg:hidden"
     >
       <span
         aria-hidden="true"
         style={indicator.indicatorStyle}
-        className={`pointer-events-none absolute left-0 top-0 rounded-lg bg-emerald-500/15 dark:bg-emerald-500/20 ${
+        className={`pointer-events-none absolute left-0 top-0 rounded-lg bg-[var(--turf-soft)] ${
           indicator.visible ? "opacity-100" : "opacity-0"
-        } ${indicator.animate ? "transition-[transform,width,height,opacity] duration-[250ms] ease-out-expo" : ""}`}
+        } ${indicator.animate ? "transition-[transform,width,height,opacity] duration-[250ms] [transition-timing-function:var(--ease-hig)]" : ""}`}
       />
       {V2_MOBILE_NAV_ITEMS.map(({ id, label, href, icon: Icon }) => {
         const active = activeRoute === id;
@@ -38,8 +38,8 @@ export function AppV2MobileNav({ activeRoute, onRoutePreload }: AppV2MobileNavPr
             aria-current={active ? "page" : undefined}
             onPressStart={() => onRoutePreload?.(href)}
             onFocus={() => onRoutePreload?.(href)}
-            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
-              active ? "text-emerald-700 dark:text-emerald-400" : "text-zinc-500 dark:text-zinc-400"
+            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-[10px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--turf-fill)] ${
+              active ? "font-semibold text-[var(--turf-ink)]" : "font-medium text-[var(--ink-3)]"
             }`}
           >
             <span

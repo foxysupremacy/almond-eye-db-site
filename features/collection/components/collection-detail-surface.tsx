@@ -15,7 +15,7 @@ interface CollectionDetailSurfaceProps {
 export function CollectionDetailSurface({ page = false, isOpen, onClose, title, ariaLabel, header, children }: CollectionDetailSurfaceProps) {
   if (page) {
     return (
-      <section className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="flex flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)]">
         {header}
         {children}
       </section>

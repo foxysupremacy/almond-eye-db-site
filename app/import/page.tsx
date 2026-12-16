@@ -1,341 +1,391 @@
 "use client";
 
-import { useEffect, useState, useCallback, useTransition } from "react";
 import Link from "next/link";
-import type { KyumaruInventoryDump } from "@/lib/veterans/import/kyumaru-types";
-import type { KyumaruVeteranItem } from "@/lib/veterans/types";
-import { decodeKyumaruSyncPayload } from "@/lib/veterans/import/kyumaru-decode";
-import { saveVeterans, getVeteransCount } from "@/lib/IndexDB/veterans-db";
-import { FileTrigger } from "react-aria-components";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { FileTrigger, Input, SearchField } from "react-aria-components";
 import { AppButton } from "@/app/common/ui/controls/app-button";
+import { AppDialog } from "@/app/common/ui/controls/app-dialog";
 import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
+import { BrandMark } from "@/app/common/ui/primitives/brand-mark";
+import { SurfaceCard } from "@/app/common/ui/primitives/surface-card";
+import {
+  AlertTriangleIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  DownloadIcon,
+} from "@/app/common/ui/primitives/icons";
+import ThemeToggle from "@/app/components/theme-toggle";
+import {
+  ingestKyumaruData,
+  type KyumaruImportSummary,
+  readImportedSummary,
+  resetAllImportedData,
+} from "@/features/importer/ingest-kyumaru";
 import { PartnerShareHint } from "@/features/partner";
 
 export default function ImportPage() {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [stats, setStats] = useState<{
-    cards: number;
-    mlb: number;
-    umas: number;
-    veterans?: number;
-    source?: string;
-  } | null>(null);
+  const [summary, setSummary] = useState<KyumaruImportSummary>({
+    cardsCount: 0,
+    mlbCount: 0,
+    umasCount: 0,
+    veteransCount: 0,
+    lastSync: null,
+  });
+  const [sourceLabel, setSourceLabel] = useState<string>("");
+  const [importedVeterans, setImportedVeterans] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const [pastedData, setPastedData] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [, startTransition] = useTransition();
 
-  // 1. Process incoming URL hash payload (#data=...)
-  useEffect(() => {
-    async function processHash() {
-      const hash = window.location.hash;
-      if (!hash.startsWith("#data=")) {
-        setStatus("idle");
-        return;
-      }
-
-      setStatus("loading");
-      const b64 = hash.slice(6);
-
-      try {
-        // Kyumaru emits raw DEFLATE (RFC 1951); see decodeKyumaruSyncPayload
-        const payload = await decodeKyumaruSyncPayload(b64);
-
-        if (!payload.cards && !payload.umas) {
-          throw new Error("Invalid payload: missing cards or umas");
-        }
-
-        // Save to localStorage
-        if (payload.cards) {
-          window.localStorage.setItem("almondeye_owned_cards", JSON.stringify(payload.cards));
-        }
-        if (payload.umas) {
-          window.localStorage.setItem("almondeye_owned_umas", JSON.stringify(payload.umas));
-        }
-        window.localStorage.setItem("almondeye_last_sync", new Date().toISOString());
-
-        // Dispatch storage event for active tabs/windows
-        window.dispatchEvent(new Event("almondeye_inventory_updated"));
-
-        // Clean up address bar (strip hash fragment)
-        window.history.replaceState(null, "", window.location.pathname);
-
-        const cardEntries = Object.entries(payload.cards || {});
-        const mlbCount = cardEntries.filter(([_, lb]) => lb === 4).length;
-        const umaCount = Object.keys(payload.umas || {}).length;
-        const veteranCount = await getVeteransCount();
-
-        setStats({
-          cards: cardEntries.length,
-          mlb: mlbCount,
-          umas: umaCount,
-          veterans: veteranCount,
-          source: "In-Game One-Click Sync",
-        });
-        setStatus("success");
-      } catch (err: any) {
-        console.error("Failed to unpack Kyumaru sync data:", err);
-        setErrorMessage(err.message || "Failed to decompress inventory payload.");
-        setStatus("error");
-      }
-    }
-
-    processHash();
-  }, []);
-
-  // 2. Handle JSON file parsing (inventory.json or veterans.json)
-  const processJsonFile = useCallback(async (file: File) => {
+  const runIngest = useCallback(async (input: string | File, sourceName?: string) => {
     setStatus("loading");
     setErrorMessage("");
-
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-
-      // Check if this is a veterans dump (array of trained umas)
-      if (Array.isArray(parsed) && parsed.length > 0 && "proper_ground_turf" in parsed[0]) {
-        const veterans = parsed as KyumaruVeteranItem[];
-        await saveVeterans(veterans);
-
-        // Read current cards and umas
-        const existingCards = JSON.parse(window.localStorage.getItem("almondeye_owned_cards") || "{}");
-        const existingUmas = JSON.parse(window.localStorage.getItem("almondeye_owned_umas") || "{}");
-        const mlb = Object.values(existingCards).filter((v) => v === 4).length;
-
-        setStats({
-          cards: Object.keys(existingCards).length,
-          mlb,
-          umas: Object.keys(existingUmas).length,
-          veterans: veterans.length,
-          source: `${file.name} (${veterans.length} Hall of Fame Veterans)`,
-        });
-        setStatus("success");
-        return;
-      }
-
-      // Check if this is an inventory dump
-      if (parsed.support_card_list || parsed.card_list) {
-        const dump = parsed as KyumaruInventoryDump;
-        const cardsMap: Record<string, number> = {};
-        const umasMap: Record<string, [number, number]> = {};
-
-        if (Array.isArray(dump.support_card_list)) {
-          for (const c of dump.support_card_list) {
-            cardsMap[String(c.support_card_id)] = c.limit_break_count;
-          }
-          window.localStorage.setItem("almondeye_owned_cards", JSON.stringify(cardsMap));
-        }
-
-        if (Array.isArray(dump.card_list)) {
-          for (const u of dump.card_list) {
-            umasMap[String(u.card_id)] = [u.rarity, u.talent_level];
-          }
-          window.localStorage.setItem("almondeye_owned_umas", JSON.stringify(umasMap));
-        }
-
-        window.localStorage.setItem("almondeye_last_sync", new Date().toISOString());
-        window.dispatchEvent(new Event("almondeye_inventory_updated"));
-
-        const cardEntries = Object.entries(cardsMap);
-        const mlbCount = cardEntries.filter(([_, lb]) => lb === 4).length;
-        const veteranCount = await getVeteransCount();
-
-        setStats({
-          cards: cardEntries.length,
-          mlb: mlbCount,
-          umas: Object.keys(umasMap).length,
-          veterans: veteranCount,
-          source: `${file.name} (${cardEntries.length} Cards, ${Object.keys(umasMap).length} Characters)`,
-        });
-        setStatus("success");
-        return;
-      }
-
-      // Check if this is a direct compact sync payload { cards: {}, umas: {} }
-      if (parsed.cards || parsed.umas) {
-        if (parsed.cards) {
-          window.localStorage.setItem("almondeye_owned_cards", JSON.stringify(parsed.cards));
-        }
-        if (parsed.umas) {
-          window.localStorage.setItem("almondeye_owned_umas", JSON.stringify(parsed.umas));
-        }
-        window.localStorage.setItem("almondeye_last_sync", new Date().toISOString());
-        window.dispatchEvent(new Event("almondeye_inventory_updated"));
-
-        const cardEntries = Object.entries(parsed.cards || {});
-        const mlbCount = cardEntries.filter(([_, lb]: [string, any]) => lb === 4).length;
-        const veteranCount = await getVeteransCount();
-
-        setStats({
-          cards: cardEntries.length,
-          mlb: mlbCount,
-          umas: Object.keys(parsed.umas || {}).length,
-          veterans: veteranCount,
-          source: file.name,
-        });
-        setStatus("success");
-        return;
-      }
-
-      throw new Error(
-        "Unrecognized file structure. Expected inventory.json, veterans.json, or Kyumaru export."
-      );
-    } catch (err: any) {
-      console.error("Failed to parse dropped JSON file:", err);
-      setErrorMessage(err.message || "Invalid or corrupt JSON file.");
+      const result = await ingestKyumaruData(input, { sourceName });
+      setSummary({
+        cardsCount: result.cardsCount,
+        mlbCount: result.mlbCount,
+        umasCount: result.umasCount,
+        veteransCount: result.veteransCount,
+        lastSync: window.localStorage.getItem("almondeye_last_sync"),
+      });
+      setSourceLabel(result.sourceLabel);
+      setImportedVeterans(result.isVeterans);
+      setStatus("success");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to process import data.";
+      setErrorMessage(message);
       setStatus("error");
     }
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function init() {
+      const hash = window.location.hash;
+      if (hash.startsWith("#data=")) {
+        await runIngest(hash, "In-Game One-Click Sync");
+        if (active) {
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+        return;
+      }
+
+      const current = await readImportedSummary();
+      if (active) {
+        setSummary(current);
+      }
+    }
+
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [runIngest]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
       setIsDragging(false);
-
-      const files = e.dataTransfer.files;
-      if (files.length > 0) {
+      const file = e.dataTransfer.files?.[0];
+      if (file) {
         startTransition(() => {
-          processJsonFile(files[0]);
+          void runIngest(file, file.name);
         });
       }
     },
-    [processJsonFile]
+    [runIngest],
   );
 
+  const handleConfirmReset = async () => {
+    await resetAllImportedData();
+    setSummary({
+      cardsCount: 0,
+      mlbCount: 0,
+      umasCount: 0,
+      veteransCount: 0,
+      lastSync: null,
+    });
+    setImportedVeterans(false);
+    setSourceLabel("");
+    setStatus("idle");
+    setIsResetConfirmOpen(false);
+  };
+
   return (
-    <div className="max-w-2xl mx-auto py-12 px-4">
-      <div className="text-center mb-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-1">
-          Kyumaru Sync
-        </p>
-        <h1 className="text-3xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">
-          Game Data Import & Ingest
-        </h1>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
-          Synchronize your owned support cards, playable characters, and Hall of Fame veterans with zero server uploads.
-        </p>
-      </div>
+    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-1)]">
+      {/* Turf Green Top Bar */}
+      <header className="sticky top-0 z-30 border-b-2 border-[var(--topbar-border)] bg-[var(--topbar-bg)] text-white">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              href="/deck"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/14 hover:text-white md:min-h-8"
+            >
+              <ChevronLeftIcon className="h-4 w-4" />
+              <span>Back to Deck</span>
+            </Link>
+            <span className="h-4 w-px bg-white/25" aria-hidden="true" />
+            <div className="flex min-w-0 items-center gap-2">
+              <BrandMark className="h-6 w-6 lg:h-6 lg:w-6" />
+              <span className="truncate text-xs font-bold text-white">
+                Kyumaru Sync
+              </span>
+            </div>
+          </div>
 
-      {status === "loading" && (
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-12 text-center shadow-xs">
-          <LoadingAnimation
-            active={status === "loading"}
-            label="Processing Game Data..."
-            size="md"
-            fill={false}
-            className="mb-4 py-6"
-          />
-          <p className="text-xs text-zinc-500">Decompressing and storing locally into your browser sandbox.</p>
+          <ThemeToggle tone="topbar" />
         </div>
-      )}
+      </header>
 
-      {status === "success" && stats && (
-        <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-6 sm:p-8 mb-8 text-left shadow-xs">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-bold">
-              ✓
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-emerald-800 dark:text-emerald-300">
-                Synchronization Complete!
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {stats.source ? `Source: ${stats.source}` : "Saved to local browser storage."}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-center">
-            <div className="bg-white/80 dark:bg-black/30 rounded-xl p-3 border border-zinc-200/80 dark:border-emerald-500/15 shadow-2xs">
-              <div className="text-2xl font-black text-zinc-900 dark:text-white">{stats.cards}</div>
-              <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Owned Cards</div>
-            </div>
-            <div className="bg-white/80 dark:bg-black/30 rounded-xl p-3 border border-zinc-200/80 dark:border-emerald-500/15 shadow-2xs">
-              <div className="text-2xl font-black text-amber-500 dark:text-amber-400">{stats.mlb}</div>
-              <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">MLB Cards (4★)</div>
-            </div>
-            <div className="bg-white/80 dark:bg-black/30 rounded-xl p-3 border border-zinc-200/80 dark:border-emerald-500/15 shadow-2xs">
-              <div className="text-2xl font-black text-sky-500 dark:text-sky-400">{stats.umas}</div>
-              <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Owned Umas</div>
-            </div>
-            <div className="bg-white/80 dark:bg-black/30 rounded-xl p-3 border border-zinc-200/80 dark:border-emerald-500/15 shadow-2xs">
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                {stats.veterans ?? 0}
-              </div>
-              <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Trained Veterans</div>
-            </div>
-          </div>
-
-          {(stats.veterans ?? 0) > 0 && <PartnerShareHint className="mb-4 border-t border-emerald-500/20 pt-4" />}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-emerald-500/20">
-            <div className="flex items-center gap-2">
-              <Link
-                href="/"
-                className="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
-              >
-                Go to Deck Builder →
-              </Link>
-            </div>
-            <span className="text-xs text-zinc-500 flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-              100% Client-Side Privacy Guaranteed
-            </span>
-          </div>
-        </div>
-      )}
-
-      {status === "error" && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-6 text-left mb-8 shadow-xs">
-          <h2 className="text-base font-bold text-red-500 dark:text-red-400 mb-1">Import Failed</h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-300 mb-3">{errorMessage}</p>
-          <p className="text-[11px] text-zinc-500">
-            Please ensure you selected a valid <code>inventory.json</code> or <code>veterans.json</code> export from Kyumaru.
+      <main className="mx-auto max-w-2xl px-4 py-10">
+        <div className="mb-8 text-center">
+          <p className="mb-1 text-xs font-semibold text-[var(--turf-ink)]">
+            Kyumaru Sync
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--ink-1)]">
+            Game Data Import &amp; Ingest
+          </h1>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-2)]">
+            Synchronize your owned support cards, playable characters, and Hall of Fame veterans with zero server uploads.
           </p>
         </div>
-      )}
 
-      {/* Drag & Drop Zone */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-        className={`rounded-2xl border-2 border-dashed p-8 text-center transition-all cursor-pointer ${
-          isDragging
-            ? "border-emerald-500 bg-emerald-500/5 dark:bg-emerald-500/10"
-            : "border-zinc-300 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-700"
-        }`}
-      >
-        <div className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 flex items-center justify-center mx-auto mb-4 text-xl">
-          📁
-        </div>
-        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
-          Drag & Drop Kyumaru JSON Files
-        </h3>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4 max-w-sm mx-auto">
-          Drop <code>inventory.json</code> (cards & characters) or <code>veterans.json</code> (trained horses) directly here.
-        </p>
+        {/* Live Local Summary */}
+        <SurfaceCard padding="md" className="mb-6">
+          <div className="mb-3 flex items-center justify-between gap-2 text-xs text-[var(--ink-2)]">
+            <span>
+              Last sync:{" "}
+              <strong className="font-semibold text-[var(--ink-1)]">
+                {summary.lastSync ? new Date(summary.lastSync).toLocaleString() : "Never"}
+              </strong>
+            </span>
+            <AppButton
+              type="button"
+              variant="quiet"
+              size="sm"
+              onPress={() => setIsResetConfirmOpen(true)}
+              className="text-xs font-semibold text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] dark:text-[#F9A8C4]"
+            >
+              Reset Data
+            </AppButton>
+          </div>
 
-        <FileTrigger
-          acceptedFileTypes={[".json"]}
-          onSelect={(files) => {
-            const file = files?.[0];
-            if (file) startTransition(() => processJsonFile(file));
+          <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-3">
+              <div className="font-mono text-2xl font-bold tabular-nums text-[var(--ink-1)]">
+                {summary.cardsCount}
+              </div>
+              <div className="text-[11px] font-medium text-[var(--ink-2)]">Owned Cards</div>
+            </div>
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-3">
+              <div className="font-mono text-2xl font-bold tabular-nums text-[var(--gold-dark)]">
+                {summary.mlbCount}
+              </div>
+              <div className="text-[11px] font-medium text-[var(--ink-2)]">MLB Cards</div>
+            </div>
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-3">
+              <div className="font-mono text-2xl font-bold tabular-nums text-[#245F94] dark:text-[#9FD0F8]">
+                {summary.umasCount}
+              </div>
+              <div className="text-[11px] font-medium text-[var(--ink-2)]">Owned Umas</div>
+            </div>
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-3">
+              <div className="font-mono text-2xl font-bold tabular-nums text-[var(--turf-ink)]">
+                {summary.veteransCount}
+              </div>
+              <div className="text-[11px] font-medium text-[var(--ink-2)]">
+                Trained Veterans
+              </div>
+            </div>
+          </div>
+        </SurfaceCard>
+
+        {status === "loading" && (
+          <SurfaceCard className="mb-8 p-12 text-center">
+            <LoadingAnimation
+              active={status === "loading"}
+              label="Processing Game Data..."
+              size="md"
+              fill={false}
+              className="mb-4 py-6"
+            />
+            <p className="text-xs text-[var(--ink-2)]">
+              Decompressing and storing locally into your browser sandbox.
+            </p>
+          </SurfaceCard>
+        )}
+
+        {status === "success" && (
+          <div className="mb-8 rounded-xl border border-[var(--turf-line)] bg-[var(--turf-soft)] p-6 text-left shadow-[var(--card-shadow)]">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--turf-line)] bg-[var(--bg-panel)] text-[var(--turf-ink)]">
+                <CheckIcon className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-[var(--turf-ink)]">
+                  Synchronization Complete
+                </h2>
+                <p className="text-xs text-[var(--ink-2)]">
+                  {sourceLabel ? `Source: ${sourceLabel}` : "Saved to local browser storage."}
+                </p>
+              </div>
+            </div>
+
+            {(importedVeterans || summary.veteransCount > 0) && (
+              <PartnerShareHint className="mb-4 border-t border-[var(--turf-line)] pt-4" />
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--turf-line)] pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/deck"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-black/15 bg-[var(--turf-fill)] px-4 py-2 text-xs font-semibold text-white shadow-[var(--btn-sheen)] transition-colors hover:bg-[var(--turf-hover)] md:min-h-8"
+                >
+                  Go to Deck Builder →
+                </Link>
+                <Link
+                  href="/veterans"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-[var(--turf-line)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-semibold text-[var(--turf-ink)] transition-colors hover:bg-[var(--bg-raised)] md:min-h-8"
+                >
+                  View Trained Umas
+                </Link>
+              </div>
+              <span className="flex items-center gap-1.5 text-xs text-[var(--ink-2)]">
+                <span className="inline-block h-2 w-2 rounded-sm bg-[var(--turf)]" />
+                100% Client-Side Privacy
+              </span>
+            </div>
+          </div>
+        )}
+
+        {status === "error" && (
+          <div className="mb-8 rounded-xl border border-[var(--sakura-line)] bg-[var(--sakura-soft)] p-6 text-left shadow-[var(--card-shadow)]">
+            <div className="mb-1 flex items-center gap-2 text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+              <AlertTriangleIcon className="h-4 w-4" />
+              <h2 className="text-base font-bold">Import Failed</h2>
+            </div>
+            <p className="mb-3 text-xs text-[var(--ink-1)]">{errorMessage}</p>
+            <p className="text-[11px] text-[var(--ink-2)]">
+              Please ensure you selected a valid <code>inventory.json</code> or <code>veterans.json</code> export from Kyumaru.
+            </p>
+          </div>
+        )}
+
+        {/* Drag & Drop Zone */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
           }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className={`mb-6 cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+            isDragging
+              ? "border-[var(--turf)] bg-[var(--turf-soft)]"
+              : "border-[var(--line-strong)] bg-[var(--bg-panel)] hover:border-[var(--sakura)]"
+          }`}
         >
-          <AppButton variant="primary" size="md">Choose JSON File</AppButton>
-        </FileTrigger>
-      </div>
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--turf-line)] bg-[var(--turf-soft)] text-[var(--turf-ink)]">
+            <DownloadIcon className="h-6 w-6" />
+          </div>
+          <h3 className="mb-1 text-sm font-semibold text-[var(--ink-1)]">
+            Drag &amp; Drop Kyumaru JSON Files
+          </h3>
+          <p className="mx-auto mb-4 max-w-sm text-xs text-[var(--ink-2)]">
+            Drop <code>inventory.json</code> (cards &amp; characters) or <code>veterans.json</code> (trained horses) directly here.
+          </p>
 
-      {/* Info footer */}
-      <div className="mt-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
-        <p>
-          Need to sync from the game? Open the in-game Hachimi overlay menu in <em>Umamusume</em> and click{" "}
-          <strong className="text-zinc-600 dark:text-zinc-300">[ Open in Browser & Sync ]</strong>.
-        </p>
-      </div>
+          <FileTrigger
+            acceptedFileTypes={[".json"]}
+            onSelect={(files) => {
+              const file = files?.[0];
+              if (file) {
+                startTransition(() => {
+                  void runIngest(file, file.name);
+                });
+              }
+            }}
+          >
+            <AppButton variant="primary" size="md">
+              Choose JSON File
+            </AppButton>
+          </FileTrigger>
+        </div>
+
+        {/* Or Paste Code */}
+        <SurfaceCard padding="md">
+          <p className="mb-2 text-xs font-medium text-[var(--ink-2)]">
+            Or paste a <code>#data=...</code> sync URL or raw JSON snippet:
+          </p>
+          <div className="flex gap-2">
+            <SearchField
+              aria-label="Sync URL or JSON snippet"
+              value={pastedData}
+              onChange={setPastedData}
+              className="min-w-0 flex-1"
+            >
+              <Input
+                placeholder="#data=... or raw JSON"
+                className="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 py-2 text-xs text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-8"
+              />
+            </SearchField>
+            <AppButton
+              type="button"
+              variant="primary"
+              size="sm"
+              onPress={() => {
+                if (pastedData.trim()) {
+                  void runIngest(pastedData.trim(), "Pasted Data");
+                }
+              }}
+            >
+              Apply
+            </AppButton>
+          </div>
+        </SurfaceCard>
+
+        {/* Info footer */}
+        <div className="mt-8 text-center text-xs text-[var(--ink-3)]">
+          <p>
+            Need to sync from the game? Open the in-game Hachimi overlay menu in <em>Umamusume</em> and click{" "}
+            <strong className="text-[var(--ink-1)]">[ Open in Browser &amp; Sync ]</strong>.
+          </p>
+        </div>
+      </main>
+
+      <AppDialog
+        isOpen={isResetConfirmOpen}
+        onOpenChange={setIsResetConfirmOpen}
+        title="Reset local collection?"
+        description="This will permanently clear your synced support cards, owned characters, and Hall of Fame veterans from this browser."
+        size="sm"
+        overlayLayer="inspection"
+        footer={
+          <div className="flex justify-end gap-2">
+            <AppButton type="button" variant="quiet" size="sm" onPress={() => setIsResetConfirmOpen(false)}>
+              Cancel
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="destructive"
+              size="sm"
+              onPress={() => void handleConfirmReset()}
+            >
+              Clear all data
+            </AppButton>
+          </div>
+        }
+      >
+        <div className="px-5 py-3 text-xs text-[var(--ink-2)]">
+          You can re-import anytime from Kyumaru or your <code>inventory.json</code> /{" "}
+          <code>veterans.json</code> backup.
+        </div>
+      </AppDialog>
     </div>
   );
 }

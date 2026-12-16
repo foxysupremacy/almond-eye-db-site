@@ -41,16 +41,17 @@ export function TrackSkillSidebar({
   onOpenEffectGraph,
 }: TrackSkillSidebarProps) {
   return (
-    <div className="order-2 flex max-h-[480px] min-w-0 flex-col md:order-1 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:self-start md:border-r md:border-zinc-200/80 md:pr-4 dark:md:border-zinc-800/80">
-      <div className="flex flex-col gap-2 border-b border-zinc-100 pb-3 dark:border-zinc-800/80">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+    <div className="order-2 flex max-h-[480px] min-w-0 flex-col rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)] md:order-1 md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:self-start">
+      <div className="flex flex-col gap-2 border-b border-[var(--divider)] px-3.5 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-[var(--ink-1)]">
               {visualizerDeck === "main" ? "Main Deck Skills" : "Parent Deck Skills"}
             </h3>
-            <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
-              {displayedSkills.length} of {activeSkills.length} skills ·{" "}
-              <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+            <p className="text-[11px] text-[var(--ink-3)]">
+              <span className="font-mono tabular-nums">{displayedSkills.length}</span> of{" "}
+              <span className="font-mono tabular-nums">{activeSkills.length}</span> skills ·{" "}
+              <span className="font-semibold text-[var(--turf-ink)]">
                 green = triggers
               </span>
             </p>
@@ -61,22 +62,24 @@ export function TrackSkillSidebar({
             disallowEmptySelection
             selectedKeys={[visualizerDeck]}
             onSelectionChange={(keys) => { const key = [...keys][0]; if (key === "main" || key === "parent") onVisualizerDeckChange(key); }}
-            className="inline-flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 text-xs dark:bg-zinc-800"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1 text-xs"
           >
-            <ToggleButton id="main"
-              className={`min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-md px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+            <ToggleButton
+              id="main"
+              className={`min-h-9 cursor-pointer rounded-lg px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
                 visualizerDeck === "main"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  ? "bg-[var(--bg-panel)] font-semibold text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                  : "font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
             >
               Main
             </ToggleButton>
-            <ToggleButton id="parent"
-              className={`min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-md px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+            <ToggleButton
+              id="parent"
+              className={`min-h-9 cursor-pointer rounded-lg px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
                 visualizerDeck === "parent"
-                  ? "bg-emerald-700 dark:bg-emerald-600 text-white shadow-2xs font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  ? "bg-[var(--turf-fill)] font-semibold text-white shadow-[var(--btn-sheen)]"
+                  : "font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
             >
               Parent
@@ -92,47 +95,52 @@ export function TrackSkillSidebar({
           onSelectionChange={(keys) => { const key = [...keys][0]; if (key && key !== rarityFilter) onRarityFilterChange(key as RarityFilterKey); }}
           className="flex flex-wrap items-center gap-1 text-[11px] font-medium"
         >
-          <ToggleButton id="all"
-            className={`min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-md px-2 py-0.5 transition-colors cursor-pointer ${
+          <ToggleButton
+            id="all"
+            className={`min-h-10 cursor-pointer rounded-lg border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
               rarityFilter === "all"
-                ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold shadow-2xs"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+                ? "border-black/15 bg-[var(--sakura-fill)] font-semibold text-white shadow-[var(--btn-sheen)]"
+                : "border-[var(--line)] bg-[var(--bg-canvas)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink-1)]"
             }`}
           >
             All
           </ToggleButton>
-          <ToggleButton id="white"
-            className={`min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-md px-2 py-0.5 transition-colors cursor-pointer ${
+          <ToggleButton
+            id="white"
+            className={`min-h-10 cursor-pointer rounded-lg border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
               rarityFilter === "white"
-                ? "bg-zinc-800 dark:bg-zinc-200 text-white dark:text-zinc-900 font-semibold shadow-2xs"
-                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+                ? "border-black/15 bg-[var(--ink-1)] font-semibold text-[var(--bg-panel)]"
+                : "border-[var(--line)] bg-[var(--bg-canvas)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink-1)]"
             }`}
           >
             White
           </ToggleButton>
-          <ToggleButton id="gold"
-            className={`min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-md px-2 py-0.5 transition-colors cursor-pointer ${
+          <ToggleButton
+            id="gold"
+            className={`min-h-10 cursor-pointer rounded-lg border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
               rarityFilter === "gold"
-                ? "bg-amber-500 text-amber-950 font-bold shadow-2xs"
-                : "text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-950/60 font-medium"
+                ? "border-black/15 bg-[var(--gold)] font-bold text-[#2E1F08]"
+                : "border-[var(--gold)]/35 bg-[var(--gold-soft)]/70 font-medium text-[var(--gold-dark)] hover:bg-[var(--gold-soft)]"
             }`}
           >
             Gold
           </ToggleButton>
-          <ToggleButton id="unique"
-            className={`min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-md px-2 py-0.5 transition-colors cursor-pointer ${
+          <ToggleButton
+            id="unique"
+            className={`min-h-10 cursor-pointer rounded-lg border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
               rarityFilter === "unique"
-                ? "bg-pink-500 text-white font-bold shadow-2xs"
-                : "text-pink-700 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/40"
+                ? "border-black/15 bg-[var(--sakura-fill)] font-bold text-white shadow-[var(--btn-sheen)]"
+                : "border-[var(--sakura-line)] bg-[var(--sakura-soft)]/70 text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] dark:text-[#F9A8C4]"
             }`}
           >
             Unique
           </ToggleButton>
-          <ToggleButton id="evolved"
-            className={`min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 rounded-md px-2 py-0.5 transition-colors cursor-pointer ${
+          <ToggleButton
+            id="evolved"
+            className={`min-h-10 cursor-pointer rounded-lg border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
               rarityFilter === "evolved"
-                ? "bg-purple-600 text-white font-bold shadow-2xs"
-                : "text-purple-700 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40"
+                ? "border-black/15 bg-[#5B3B8C] font-bold text-white shadow-[var(--btn-sheen)]"
+                : "border-[#6C44A8]/30 bg-[#F2ECFA] text-[#5B3B8C] hover:bg-[#E7DBF7] dark:bg-[#6C44A8]/20 dark:text-[#D9C6F7]"
             }`}
           >
             Evo
@@ -140,21 +148,21 @@ export function TrackSkillSidebar({
         </ToggleButtonGroup>
       </div>
 
-      <div className="flex flex-1 flex-col divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800/80">
+      <div className="flex flex-1 flex-col divide-y divide-[var(--divider)] overflow-y-auto">
         {displayedSkills.length === 0 ? (
           rarityFilter === "unique" || rarityFilter === "evolved" ? (
             <div className="p-4 text-center">
-              <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+              <p className="text-xs font-semibold text-[var(--ink-2)]">
                 No {rarityFilter === "unique" ? "Unique" : "Evolved"} Skills
               </p>
-              <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
+              <p className="mt-1 text-[11px] text-[var(--ink-3)]">
                 {visualizerDeck === "parent"
                   ? "Unique skills can be inherited directly from Parent characters."
                   : "Unique and Evolved skills come from Trainee/Parent characters."}
               </p>
             </div>
           ) : (
-            <p className="p-4 text-center text-xs text-zinc-400 dark:text-zinc-500">
+            <p className="p-4 text-center text-xs text-[var(--ink-3)]">
               No skills match.
             </p>
           )
@@ -170,10 +178,10 @@ export function TrackSkillSidebar({
                 key={s.id}
                 className={`flex w-full min-w-0 items-center transition-colors duration-150 ${
                   isBanned
-                    ? "bg-rose-50/40 opacity-60 dark:bg-rose-950/20"
+                    ? "bg-[var(--sakura-soft)]/45 opacity-65"
                     : active
-                    ? "bg-emerald-50 dark:bg-emerald-950/40"
-                    : "hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                    ? "bg-[var(--turf-soft)]"
+                    : "hover:bg-[var(--bg-raised)]"
                 }`}
               >
               <Button
@@ -184,7 +192,7 @@ export function TrackSkillSidebar({
                     conditionViewerRef?.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
                   }
                 }}
-                className="min-h-11 min-w-0 flex-1 cursor-pointer px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/70"
+                className="min-h-11 min-w-0 flex-1 cursor-pointer px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--turf-fill)]"
               >
                 <SkillItem
                   skill={{
@@ -198,12 +206,12 @@ export function TrackSkillSidebar({
                   isBanned={isBanned}
                   leading={
                     <span
-                      className={`inline-block h-2 w-2 flex-none rounded-full mr-0.5 ${
+                      className={`mr-0.5 inline-block h-2 w-2 flex-none rounded-sm ${
                         isBanned
-                          ? "bg-rose-500"
+                          ? "bg-[var(--sakura-fill)]"
                           : fires
-                          ? "bg-emerald-500 shadow-2xs"
-                          : "bg-zinc-300 dark:bg-zinc-700"
+                          ? "bg-[var(--turf)]"
+                          : "bg-[var(--line-strong)]"
                       }`}
                       title={
                         isBanned
@@ -215,14 +223,14 @@ export function TrackSkillSidebar({
                     />
                   }
                   trailing={
-                    <div className="flex-none flex items-center gap-1">
+                    <div className="flex flex-none items-center gap-1">
                       {isBanned && <SkillIndicator kind="banned" density="compact" title="Banned in Special Rule (No Debuffs)" />}
                     </div>
                   }
                 >
                   {s.origins && s.origins.length > 0 && (
-                    <div className="mt-1 flex items-center gap-2 text-[10px] text-zinc-400 dark:text-zinc-500">
-                      <span className="font-bold uppercase tracking-wider">Source</span>
+                    <div className="mt-1 flex items-center gap-2 text-[10px] text-[var(--ink-3)]">
+                      <span className="font-semibold">Source</span>
                       <SkillSourceBadges origins={s.origins} compact />
                     </div>
                   )}
@@ -235,7 +243,7 @@ export function TrackSkillSidebar({
                 iconOnly
                 aria-label={`Open effect graph for ${graphName}`}
                 title="Open effect graph"
-                className="mr-1.5 cursor-pointer"
+                className="mr-1.5"
                 onPress={() => onOpenEffectGraph(s.id)}
               >
                 <ChartIcon className="h-4 w-4 flex-none" />

@@ -20,11 +20,11 @@ export function MechanicToggles({ value, onChange }: { value: Toggles; onChange(
             type="checkbox"
             checked={value[key]}
             onChange={(e) => onChange({ ...value, [key]: e.target.checked })}
-            className="h-4 w-4 shrink-0 accent-emerald-700"
+            className="h-4 w-4 shrink-0 accent-[var(--turf-fill)]"
           />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{en}</span>{" "}
-            <span className="mt-0.5 block truncate text-[11px] text-zinc-400 dark:text-zinc-500">{jp}</span>
+            <span className="block truncate text-sm font-semibold text-[var(--ink-1)]">{en}</span>{" "}
+            <span lang="ja" className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]">{jp}</span>
           </span>
         </label>
       ))}

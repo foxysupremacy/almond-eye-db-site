@@ -79,7 +79,7 @@ test("Stamina is a desktop tab and a Library destination, not a seventh mobile s
   const selected: RootAppRoute[] = [];
   render(<AppMobileNavigation activeRoute="stamina" onRootRouteChange={(route) => selected.push(route)} />);
   const trigger = screen.getByRole("button", { name: "Library" });
-  expect(trigger.className).toContain("text-emerald-700");
+  expect(trigger.className).toContain("text-[var(--turf-ink)]");
   await user.click(trigger);
   const library = screen.getByRole("navigation", { name: "Library navigation" });
   const stamina = within(library).getByRole("link", { name: "Stamina" });

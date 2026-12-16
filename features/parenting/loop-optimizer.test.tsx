@@ -77,7 +77,7 @@ test("an empty Parent Planning setup keeps the target picker visible without ped
   expect(markup).not.toContain("MDB gene catalog:");
 });
 
-test("unique skill row uses dark surfaces in dark mode", () => {
+test("unique skill row uses Turf Craft surface tokens", () => {
   const tachyon = characters.find((character) => character.nameEn === "Agnes Tachyon")!;
   const setup = {
     ...DEFAULT_PARENTING_SETUP,
@@ -97,8 +97,8 @@ test("unique skill row uses dark surfaces in dark mode", () => {
     setup={setup} targetStage={<p>Target unique</p>}
     onOpenPicker={() => {}} updateSetup={() => {}}
   />);
-  expect(markup).toContain("dark:bg-zinc-800/95");
-  expect(markup).toContain("dark:border-zinc-700/80");
+  expect(markup).toContain("bg-[var(--bg-canvas)]");
+  expect(markup).toContain("border-[var(--line)]");
 });
 
 test("Parent Planning identity buttons use Trained Umas portrait and name styling at each selectable generation", () => {
@@ -131,7 +131,7 @@ test("Parent Planning identity buttons use Trained Umas portrait and name stylin
   expect(markup).toContain('data-ancestor-identity="great-grandparent"');
   expect(markup).toContain("ring-[2.5px] ring-amber-400/95 dark:ring-amber-400/80");
   expect(markup).toContain("scale-[1.65] origin-top -translate-y-[17%]");
-  expect(markup).toContain("group-hover/avatar:text-emerald-700 dark:group-hover/avatar:text-emerald-400");
+  expect(markup).toContain("group-hover/avatar:text-[var(--turf-ink)]");
   expect(markup.match(/Agnes Tachyon/g)?.length).toBeGreaterThanOrEqual(3);
   expect(markup).not.toContain("utx_txt_rank_");
   expect(markup).not.toContain("target factor");
@@ -220,7 +220,7 @@ test("a selected factor does not highlight aptitude on the same Uma card", () =>
     onOpenPicker={() => {}} updateSetup={() => {}}
   />);
 
-  expect(markup).not.toContain("border-[#e4007f]");
+  expect(markup).not.toContain("border-[var(--sakura-fill)]");
   expect(markup).toContain("P1 GP1 Red factor: Medium");
 });
 
@@ -246,8 +246,8 @@ test("GGGP factor controls show Set and three muted stars until a factor is chos
 
   expect(markup).toContain(">Set</span>");
   expect(markup).toContain(">Dirt</span>");
-  expect(markup).toContain("text-pink-300");
-  expect(markup).toContain("text-zinc-400/60 dark:text-zinc-600");
+  expect(markup).toContain("text-[var(--sakura)]");
+  expect(markup).toContain("text-[var(--ink-3)]/40");
   expect(markup).not.toContain("border-t border-pink-800/40");
 });
 
@@ -286,9 +286,10 @@ test("AptitudeCell displays boosted grade and highlights when pink sparks are su
   />);
 
   // Mejiro McQueen base Mile is F, +4 ranks from 12★ boosts to B
-  expect(mileMarkup).toContain('alt="B"');
-  // 12★ also makes the Mile white genetic farmable (guaranteed), which takes the violet highlight
-  expect(mileMarkup).toContain("ring-violet-500");
+  expect(mileMarkup).toContain('data-aptitude-grade="B"');
+  expect(mileMarkup).toContain("var(--gB)");
+  // 12★ also makes the Mile white genetic farmable (guaranteed), which takes the genetic ring highlight
+  expect(mileMarkup).toContain("ring-[#7C4DDB]");
   expect(mileMarkup).toContain('data-genetic-farmable="guaranteed"');
   expect(mileMarkup).toContain("Mile: Base F → Boosted B (12★)");
   expect(mileMarkup).toContain("P1 GP1 Mile: base F, projected ?");
@@ -300,8 +301,9 @@ test("AptitudeCell displays boosted grade and highlights when pink sparks are su
     label="P1 GP1"
     sources={[]}
   />);
-  expect(sprintMarkup).toContain('alt="G"');
-  expect(sprintMarkup).not.toContain("ring-pink-500");
+  expect(sprintMarkup).toContain('data-aptitude-grade="G"');
+  expect(sprintMarkup).toContain("var(--gG)");
+  expect(sprintMarkup).not.toContain("ring-[var(--sakura)]");
   expect(sprintMarkup).toContain("Sprint: Base G");
 });
 

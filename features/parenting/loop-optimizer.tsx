@@ -42,24 +42,24 @@ export function ParentingLoopOptimizer(props: Props) {
   return (
     <section ref={containerRef} className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Parent Planning</h2>
-        {props.actions && <div className="flex items-center gap-2">{props.actions}</div>}
+        <h2 className="text-lg font-semibold tracking-tight text-[var(--ink-1)]">Parent Planning</h2>
+        {props.actions && <div className="flex flex-wrap items-center gap-2">{props.actions}</div>}
       </header>
       {props.targetStage && <div>{props.targetStage}</div>}
       {!props.target ? (
-        <p className="text-sm text-zinc-500">Select a target Uma to build the pedigree.</p>
+        <p className="text-sm text-[var(--ink-2)]">Select a target Uma to build the pedigree.</p>
       ) : (
         <>
-          <div className="border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800" aria-live="polite">
+          <div className="border-t border-[var(--divider)] pt-3 text-xs" aria-live="polite">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+              <p className="font-semibold text-[var(--ink-1)]">
                 Ace genetics: {[model.minmax.target.surface, model.minmax.target.distance, model.minmax.target.style].filter(Boolean).join(" · ") || "Select a course and style"}
               </p>
               <FarmFocusToggles disabled={model.config.disabledFarmAptitudes ?? []} onChange={model.setDisabledFarmAptitudes} />
             </div>
           </div>
 
-          <div className="border-t border-zinc-100 pt-3 dark:border-zinc-800 space-y-3">
+          <div className="border-t border-[var(--divider)] pt-3 space-y-3">
             <ParentPedigreeCanvas
               model={model}
               navigation={ancestorNavigation}

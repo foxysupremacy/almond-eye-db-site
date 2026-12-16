@@ -21,18 +21,18 @@ export function LineageAffinityHeader({
 
   return (
     <div className={`relative z-20 mb-2 flex items-center justify-center gap-2 ${className}`}>
-      {/* Center Glowing Compatibility: Affinity : ◎ 383 */}
+      {/* Center Compatibility: Affinity : ◎ 383 */}
       <div className="relative flex items-center justify-center gap-1.5">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-xs sm:text-sm font-bold text-amber-500 dark:text-amber-400">
+          <span className="text-xs sm:text-sm font-semibold text-[var(--gold-dark)]">
             Affinity :
           </span>
           <span
-            className={`text-xl sm:text-2xl font-black ${affinityBreakdown.rating.textColor} drop-shadow-xs`}
+            className={`text-xl sm:text-2xl font-bold ${affinityBreakdown.rating.textColor}`}
           >
             {affinityBreakdown.rating.symbol}
           </span>
-          <span className="text-2xl sm:text-3xl font-black tracking-tight text-amber-500 dark:text-amber-300">
+          <span className="font-mono text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[var(--gold-dark)]">
             {affinityBreakdown.totalScore}
           </span>
         </div>
@@ -45,39 +45,38 @@ export function LineageAffinityHeader({
         </span>
 
         {/* Affinity Breakdown Floating Popover */}
-        <AppPopover triggerRef={triggerRef} isOpen={showTooltip} onOpenChange={setShowTooltip} placement="bottom" className="w-64 rounded-xl border border-zinc-200 bg-white text-zinc-800 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+        <AppPopover triggerRef={triggerRef} isOpen={showTooltip} onOpenChange={setShowTooltip} placement="bottom" className="w-64 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] text-[var(--ink-1)] shadow-[var(--float-shadow)]">
           <Dialog aria-label="Affinity breakdown" className="space-y-1.5 p-3 text-xs outline-none">
-            <div className="flex items-center justify-between font-bold border-b border-zinc-200 dark:border-zinc-800 pb-1">
+            <div className="flex items-center justify-between font-semibold border-b border-[var(--divider)] pb-1">
               <span>Affinity Breakdown</span>
               <AppButton
                 variant="quiet"
                 onPress={() => setShowTooltip(false)}
                 iconOnly
                 aria-label="Close affinity breakdown"
-                className="text-zinc-400 hover:text-zinc-600"
               >
                 <XIcon className="h-3.5 w-3.5" />
               </AppButton>
             </div>
             <div className="flex justify-between text-[11px]">
-              <span className="text-zinc-500">Trainee ↔ Parent 1:</span>
-              <strong className="text-emerald-600">
+              <span className="text-[var(--ink-2)]">Trainee ↔ Parent 1:</span>
+              <strong className="font-mono tabular-nums text-[var(--turf-ink)]">
                 +{affinityBreakdown.p1Affinity?.total ?? 0}
               </strong>
             </div>
             <div className="flex justify-between text-[11px]">
-              <span className="text-zinc-500">Trainee ↔ Parent 2:</span>
-              <strong className="text-emerald-600">
+              <span className="text-[var(--ink-2)]">Trainee ↔ Parent 2:</span>
+              <strong className="font-mono tabular-nums text-[var(--turf-ink)]">
                 +{affinityBreakdown.p2Affinity?.total ?? 0}
               </strong>
             </div>
             <div className="flex justify-between text-[11px]">
-              <span className="text-zinc-500">Parent 1 ↔ Parent 2:</span>
-              <strong className="text-blue-600">
+              <span className="text-[var(--ink-2)]">Parent 1 ↔ Parent 2:</span>
+              <strong className="font-mono tabular-nums text-[var(--teal)]">
                 +{affinityBreakdown.pairAffinity?.total ?? 0}
               </strong>
             </div>
-            <div className="flex justify-between text-[11px] border-t border-zinc-100 dark:border-zinc-800 pt-1 font-semibold">
+            <div className="flex justify-between text-[11px] border-t border-[var(--divider)] pt-1 font-semibold">
               <span>Rating:</span>
               <span className={affinityBreakdown.rating.textColor}>
                 {affinityBreakdown.rating.symbol} ({affinityBreakdown.rating.label})
@@ -90,8 +89,9 @@ export function LineageAffinityHeader({
       {/* Right Button: Inherited Skills */}
       <AppButton
         variant="primary"
+        size="sm"
         onPress={onOpenInheritedSkills}
-        className="flex min-h-10 items-center justify-self-end gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-500 active:scale-[0.98]"
+        className="px-3.5"
       >
         <span>Inherited Skills</span>
       </AppButton>

@@ -6,19 +6,17 @@ import {
   cardsById,
   charactersById,
   charactersByCharId,
-  skillsById,
 } from "@/lib/api";
 import { useDeck } from "@/features/deck/state";
 import { useOwnedCards } from "@/app/common/hooks/use-owned-cards";
 import { useParentingSetup } from "@/features/parenting/hooks";
 import { cardCharacterKey } from "@/lib/deck/card-constraints";
 import { resolveTargetCharacter } from "@/lib/parenting/pedigree-resolvers";
-import { recommendCardsForParent, type CardRecommendation } from "@/lib/recommendation/engine";
+import type { CardRecommendation } from "@/lib/recommendation/engine";
 import { classifySkillEffects, type SkillEffectCategory } from "@/lib/skills/effects";
-import { getInheritableSkillForGold, GOLD_TO_WHITE_MAP } from "@/lib/skills/rarity";
+import { GOLD_TO_WHITE_MAP } from "@/lib/skills/rarity";
 import { RENTAL_LIMIT_BREAK } from "@/lib/deck/rental";
-import { getDefaultChoiceIndex } from "@/lib/deck/event-choices";
-import { evaluateSkillActivation } from "@/lib/parenting/skill-evaluator";
+import { queryCardPickerScoring } from "../workers/card-picker-scoring-client";
 import {
   dropTraineeRecommendations,
   filterAndSortCards,
@@ -28,8 +26,6 @@ import {
 } from "../pickers/model/card-filter";
 import { cardPickerAdapter, type CardPickerState } from "../pickers/model/card-picker-state";
 import { usePickerController } from "@/app/common/hooks/use-picker-controller";
-
-const PICKER_WORK_DELAY_MS = 250;
 
 export interface UseCardPickerViewModelOptions {
   mode?: "main" | "parent";
@@ -123,24 +119,17 @@ export function useCardPickerViewModel({
     [asRental, getOwnedLimitBreak],
   );
 
-  // Async load card and skill catalogs
+  // Async load card and skill catalogs without artificial delay
   useEffect(() => {
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = window.requestAnimationFrame(() => {
-      timer = setTimeout(() => {
-        api.listCardIndex()
-          .then((result) => { if (!cancelled) setCards(result); })
-          .catch(() => { if (!cancelled) setCards([]); });
-        api.listSkills()
-          .then((result) => { if (!cancelled) setSkills(result); })
-          .catch(() => { if (!cancelled) setSkills([]); });
-      }, PICKER_WORK_DELAY_MS);
-    });
+    api.listCardIndex()
+      .then((result) => { if (!cancelled) setCards(result); })
+      .catch(() => { if (!cancelled) setCards([]); });
+    api.listSkills()
+      .then((result) => { if (!cancelled) setSkills(result); })
+      .catch(() => { if (!cancelled) setSkills([]); });
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(frame);
-      if (timer !== undefined) clearTimeout(timer);
     };
   }, []);
 
@@ -173,37 +162,63 @@ export function useCardPickerViewModel({
 
   const raceParams = activeRaceParameters;
 
-  // Recommendations map for both parent and main deck modes
+  // Off-thread scoring for recommendations + parent target skills via card-picker-scoring.worker.ts
   const [recommendationsMap, setRecommendationsMap] = useState<Map<number, CardRecommendation> | null>(null);
+  const [parentCardTargetSkillsMap, setParentCardTargetSkillsMap] = useState<Map<number, EvaluatedTargetSkill[]>>(
+    () => new Map(),
+  );
+
   useEffect(() => {
-    if (pickerState.sort !== "recommended") return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = window.requestAnimationFrame(() => {
-      timer = setTimeout(() => {
-        const isParent = mode === "parent";
-        const recs = recommendCardsForParent({
-          mainDeckSkillIds: isParent ? mainSkillIdSet : new Set(),
-          equippedParentCardIds: isParent
-            ? parentSlots.map((c) => c?.id ?? null)
-            : mainSlots.map((c) => c?.id ?? null),
-          course,
-          style: runningStyle,
-          distance,
-          surface,
-          limit: 600,
-          raceParams,
-          chainChoicesMap: isParent ? activePreset.parentChainChoices : activePreset.mainChainChoices,
-        });
-        // The trainee's own cards are banned from her career, so they never rank for the Main Deck.
-        const allowed = dropTraineeRecommendations(recs, mode, cardsById, targetChara);
-        setRecommendationsMap(new Map(allowed.map((r) => [r.cardId, r])));
-      }, PICKER_WORK_DELAY_MS);
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      if (timer !== undefined) clearTimeout(timer);
-    };
+    if (!cards || !skills) return;
+    const isParent = mode === "parent";
+    const computeRecommendations = pickerState.sort === "recommended";
+    const computeTargetSkills = isParent && course !== null;
+    if (!computeRecommendations && !computeTargetSkills) {
+      if (!isParent || !course) setParentCardTargetSkillsMap(new Map());
+      return;
+    }
+
+    const cancel = queryCardPickerScoring(
+      {
+        mode,
+        computeRecommendations,
+        computeTargetSkills,
+        mainDeckSkillIds: Array.from(mainSkillIdSet),
+        equippedCardIds: isParent
+          ? parentSlots.map((c) => c?.id ?? null)
+          : mainSlots.map((c) => c?.id ?? null),
+        course,
+        style: runningStyle,
+        distance,
+        surface,
+        raceParams,
+        chainChoicesMap: (isParent ? activePreset.parentChainChoices : activePreset.mainChainChoices) ?? {},
+        parentChainChoices: activePreset.parentChainChoices ?? {},
+      },
+      {
+        onResult: ({ recommendations, targetSkills }) => {
+          if (recommendations) {
+            // The trainee's own cards are banned from her career, so they never rank for the Main Deck.
+            const allowed = dropTraineeRecommendations(recommendations, mode, cardsById, targetChara);
+            setRecommendationsMap(new Map(allowed.map((r) => [r.cardId, r])));
+          }
+          if (computeTargetSkills) {
+            setParentCardTargetSkillsMap(new Map(targetSkills));
+          } else if (!isParent || !course) {
+            setParentCardTargetSkillsMap(new Map());
+          }
+        },
+        onError: () => {
+          if (computeRecommendations) setRecommendationsMap(new Map());
+          if (computeTargetSkills) setParentCardTargetSkillsMap(new Map());
+        },
+      },
+    );
+
+    return cancel;
   }, [
+    cards,
+    skills,
     pickerState.sort,
     mode,
     mainSkillIdSet,
@@ -218,134 +233,6 @@ export function useCardPickerViewModel({
     activePreset.mainChainChoices,
     targetChara,
   ]);
-
-  // Target skills precomputation
-  const parentCardTargetSkillsMap = useMemo(() => {
-    const map = new Map<number, EvaluatedTargetSkill[]>();
-    if (!cards || mode !== "parent" || !course) return map;
-
-    const activationCache = new Map<number, boolean>();
-    const checkActivation = (sid: number) => {
-      let cached = activationCache.get(sid);
-      if (cached !== undefined) return cached;
-      const res = evaluateSkillActivation(sid, course, runningStyle, raceParams);
-      activationCache.set(sid, res.activates);
-      return res.activates;
-    };
-
-    const parentChoices = activePreset.parentChainChoices;
-
-    for (const c of cards) {
-      const cardSkills: EvaluatedTargetSkill[] = [];
-      const seenSids = new Set<number>();
-
-      // 1. Hint skills
-      for (const rawSid of c.hintSkills || []) {
-        let sid = rawSid;
-        const rawSkill = skillsById.get(rawSid);
-        if (rawSkill?.rarity === 2) {
-          const mapped = getInheritableSkillForGold(rawSid);
-          if (!mapped) continue;
-          sid = mapped.whiteId;
-        }
-        if (seenSids.has(sid) || mainSkillIdSet.has(sid)) continue;
-        seenSids.add(sid);
-
-        if (!checkActivation(sid)) continue;
-
-        const resolvedSkill = skillsById.get(sid) || rawSkill;
-        const cats = resolvedSkill ? classifySkillEffects(resolvedSkill) : ["other" as SkillEffectCategory];
-        cardSkills.push({
-          id: sid,
-          nameEn: resolvedSkill?.nameEn || `Skill #${sid}`,
-          nameJp: resolvedSkill?.nameJp || "",
-          source: "hint",
-          categories: cats,
-        });
-      }
-
-      // 2. Event skills
-      const handledEventSkillIds = new Set<number>();
-      if (c.eventDetails && c.eventDetails.length > 0) {
-        for (const ev of c.eventDetails) {
-          let chosenChoiceIndex = 1;
-          if (ev.choices.length > 1) {
-            const choiceKey = `${c.id}:${ev.eventId}`;
-            chosenChoiceIndex =
-              parentChoices?.[choiceKey] ??
-              parentChoices?.[String(c.id)] ??
-              getDefaultChoiceIndex(ev, (sid) => skillsById.get(sid)?.rarity ?? 1);
-          }
-
-          for (const ch of ev.choices) {
-            for (const sId of ch.skillIds) handledEventSkillIds.add(sId);
-          }
-
-          const chosenChoice = ev.choices.find((ch) => ch.index === chosenChoiceIndex) ?? ev.choices[0];
-          if (chosenChoice) {
-            for (const rawSid of chosenChoice.skillIds) {
-              let sid = rawSid;
-              const rawSkill = skillsById.get(rawSid);
-              if (rawSkill?.rarity === 2) {
-                const mapped = getInheritableSkillForGold(rawSid);
-                if (!mapped) continue;
-                sid = mapped.whiteId;
-              }
-              if (seenSids.has(sid) || mainSkillIdSet.has(sid)) continue;
-              seenSids.add(sid);
-
-              if (!checkActivation(sid)) continue;
-
-              const resolvedSkill = skillsById.get(sid) || rawSkill;
-              const cats = resolvedSkill ? classifySkillEffects(resolvedSkill) : ["other" as SkillEffectCategory];
-              cardSkills.push({
-                id: sid,
-                nameEn: resolvedSkill?.nameEn || `Skill #${sid}`,
-                nameJp: resolvedSkill?.nameJp || "",
-                source: "event",
-                eventMeta: {
-                  eventNameEn: ev.nameEn,
-                  eventNameJp: ev.nameJp,
-                  choiceIndex: chosenChoice.index,
-                },
-                categories: cats,
-              });
-            }
-          }
-        }
-      }
-
-      // 3. Fallback: Loose event skills
-      for (const rawSid of c.eventSkills || []) {
-        if (handledEventSkillIds.has(rawSid)) continue;
-        let sid = rawSid;
-        const rawSkill = skillsById.get(rawSid);
-        if (rawSkill?.rarity === 2) {
-          const mapped = getInheritableSkillForGold(rawSid);
-          if (!mapped) continue;
-          sid = mapped.whiteId;
-        }
-        if (seenSids.has(sid) || mainSkillIdSet.has(sid)) continue;
-        seenSids.add(sid);
-
-        if (!checkActivation(sid)) continue;
-
-        const resolvedSkill = skillsById.get(sid) || rawSkill;
-        const cats = resolvedSkill ? classifySkillEffects(resolvedSkill) : ["other" as SkillEffectCategory];
-        cardSkills.push({
-          id: sid,
-          nameEn: resolvedSkill?.nameEn || `Skill #${sid}`,
-          nameJp: resolvedSkill?.nameJp || "",
-          source: "event",
-          categories: cats,
-        });
-      }
-
-      map.set(c.id, cardSkills);
-    }
-
-    return map;
-  }, [cards, mode, course, runningStyle, raceParams, activePreset.parentChainChoices, mainSkillIdSet]);
 
   const { cardEffectMap, cardSkillNamesMap } = useMemo(() => {
     const effectMap = new Map<number, Set<SkillEffectCategory>>();

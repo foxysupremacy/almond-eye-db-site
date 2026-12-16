@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { RadioGroup, Radio } from "react-aria-components/RadioGroup";
 import { CheckboxGroup, Checkbox } from "react-aria-components/CheckboxGroup";
 import { APTITUDE_KEYS, type AptitudeKey, type AptitudeProjection, type BranchAssessment, type TargetRank } from "@/lib/parenting/loop-planner";
-import { StatusRankIcon } from "@/app/common/ui/primitives/status-icons";
+import { getAptitudeGradeStyle } from "@/app/common/ui/primitives/aptitude-grade-grid";
 import { ParentingPopover } from "./parenting-popover";
 
 const GROUPS = [APTITUDE_KEYS.slice(0, 2), APTITUDE_KEYS.slice(2, 6), APTITUDE_KEYS.slice(6)] as const;
@@ -38,8 +38,8 @@ export function AptitudeName({ value }: { value: AptitudeKey }) {
     {compact && <span aria-hidden="true" className="parenting-aptitude-label-compact">{compact}</span>}
   </>;
 }
-export const BUTTON = "min-h-9 rounded-md px-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500";
-export const CHOICE = "flex min-h-9 cursor-pointer items-center justify-center rounded-md bg-zinc-100 px-1 text-xs outline-none data-[selected]:bg-emerald-600 data-[selected]:text-white data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 data-[disabled]:opacity-40 dark:bg-zinc-800 dark:data-[selected]:bg-emerald-600";
+export const BUTTON = "min-h-9 rounded-lg px-2 text-xs font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-1)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]";
+export const CHOICE = "flex min-h-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--bg-subtle)] px-1 text-xs font-semibold text-[var(--ink-1)] outline-none transition-colors hover:border-[var(--line-strong)] data-[selected]:border-black/15 data-[selected]:bg-[var(--turf-fill)] data-[selected]:text-white data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf-fill)] data-[disabled]:opacity-40";
 const GENETIC_CHOICE = `${CHOICE} group data-[disabled]:cursor-not-allowed`;
 export function AptitudeGrid({ render }: { render: (aptitude: AptitudeKey) => ReactNode }) {
   return <div className="space-y-1">{GROUPS.map((group, index) => <div key={index} className={`grid gap-1 ${index === 0 ? "grid-cols-2" : "grid-cols-4"}`} data-aptitude-group={["Surface", "Distance", "Style"][index]}>{group.map(render)}</div>)}</div>;
@@ -91,6 +91,7 @@ export function AptitudeCell({
   const isBoosted = isProjectionBoosted(projection);
   const grade = projectionDisplayGrade(projection);
   const displayGrade = grade === "?" ? "-" : grade;
+  const gradeStyle = getAptitudeGradeStyle(displayGrade);
   const genetic = geneticFarmability(assessment, aptitude);
   const geneticShort = genetic ? `Genetic ${genetic.status === "guaranteed" ? "100%" : "40%"} ☆${genetic.stars}` : "";
   const geneticTitle = genetic ? ` · ${geneticShort}${isGeneticTarget ? " · target" : ""}` : "";
@@ -102,21 +103,21 @@ export function AptitudeCell({
       <span
         data-genetic-bubble
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-[calc(100%-6px)] left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-violet-700 px-2 py-0.5 text-[9px] font-bold leading-tight text-white opacity-0 shadow-md transition-opacity duration-150 group-hover/apt:opacity-100 group-focus-within/apt:opacity-100 motion-reduce:transition-none dark:bg-violet-600"
+        className="pointer-events-none absolute bottom-[calc(100%-6px)] left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#5B3B8C] px-2 py-0.5 text-[9px] font-semibold leading-tight text-white opacity-0 shadow-[var(--float-shadow)] transition-opacity duration-150 group-hover/apt:opacity-100 group-focus-within/apt:opacity-100 motion-reduce:transition-none dark:bg-[#6C44A8]"
       >
         {geneticShort}{isGeneticTarget ? " · Target" : ""}
       </span>
     )}
     <ParentingPopover
       label={`${label} ${aptitude}: base ${projection.base}, projected ${result}`}
-      className={`parenting-aptitude-cell relative group flex ${compactCell ? "min-h-8" : "min-h-9"} w-full min-w-0 flex-col overflow-hidden rounded-lg border text-center transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+      className={`parenting-aptitude-cell relative group flex ${compactCell ? "min-h-8" : "min-h-9"} w-full min-w-0 flex-col overflow-hidden rounded-md border text-center transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] ${
         genetic
-          ? "border-violet-400 dark:border-violet-500 ring-2 ring-violet-500 shadow-[0_0_10px_rgba(139,92,246,0.55)] dark:shadow-[0_0_12px_rgba(139,92,246,0.5)] z-1"
+          ? "border-[#7C4DDB] ring-2 ring-[#7C4DDB] z-1"
           : isBoosted
-          ? "border-pink-400 dark:border-pink-500 ring-2 ring-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.6)] dark:shadow-[0_0_12px_rgba(236,72,153,0.5)] z-1"
+          ? "border-[var(--sakura)] ring-2 ring-[var(--sakura)] z-1"
           : isPinkFactor
-          ? "border-[#e4007f] ring-1 ring-[#e4007f] shadow-xs"
-          : "border-zinc-200/90 dark:border-zinc-700/80 hover:border-zinc-300 dark:hover:border-zinc-600 shadow-2xs"
+          ? "border-[var(--sakura-fill)] ring-1 ring-[var(--sakura-fill)]"
+          : "border-[var(--line)] hover:border-[var(--line-strong)]"
       }`}
       trigger={
         <div
@@ -125,22 +126,22 @@ export function AptitudeCell({
           {...(genetic ? { "data-genetic-farmable": genetic.status } : {})}
           {...(genetic && isGeneticTarget ? { "data-genetic-target": "true" } : {})}
         >
-          <div {...(genetic ? { "data-genetic-header": "" } : {})} className={`w-full border-b py-0.5 text-center ${compactCell ? "text-[8px] sm:text-[9px]" : "text-[8.5px] sm:text-[9.5px]"} font-bold ${
+          <div {...(genetic ? { "data-genetic-header": "" } : {})} className={`w-full border-b py-0.5 text-center ${compactCell ? "text-[8px] sm:text-[9px]" : "text-[8.5px] sm:text-[9.5px]"} font-semibold ${
             genetic
-              ? "border-amber-500 bg-amber-400 text-amber-950 dark:border-amber-400 dark:bg-amber-400 dark:text-amber-950"
+              ? "border-[var(--gold)] bg-[var(--gold)] text-[#2E1F08]"
               : isBoosted
-              ? "border-pink-300 dark:border-pink-600/80 bg-pink-50/90 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300"
-              : "border-zinc-200/80 bg-white/95 text-zinc-600 dark:border-zinc-700/80 dark:bg-zinc-800/95 dark:text-zinc-300"
+              ? "border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+              : "border-[var(--divider)] bg-[var(--bg-subtle)] text-[var(--ink-2)]"
           }`}>
             <span className={`parenting-aptitude-label-full${COMPACT_STYLE_LABEL[aptitude] ? " parenting-aptitude-label-has-compact" : ""}`}>{APTITUDE_LABEL[aptitude]}</span>
             {COMPACT_STYLE_LABEL[aptitude] && <span aria-hidden="true" className="parenting-aptitude-label-compact">{COMPACT_STYLE_LABEL[aptitude]}</span>}
             {projection.target && (
               <span
                 title={`Target ${projection.target}${projection.targetStatus === "met" ? " · met" : ""}`}
-                className={`ml-0.5 inline-flex items-center rounded-[3px] px-[3px] py-px text-[7px] font-extrabold leading-none transition-colors ${
+                className={`ml-0.5 inline-flex items-center rounded-[3px] px-[3px] py-px text-[7px] font-bold leading-none transition-colors ${
                   projection.targetStatus === "met"
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                    : "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
+                    ? "bg-[var(--turf-soft)] text-[var(--turf-ink)]"
+                    : "bg-[var(--gold-soft)] text-[var(--gold-dark)]"
                 }`}
               >
                 {projection.target}
@@ -148,24 +149,33 @@ export function AptitudeCell({
             )}
           </div>
           <div
-            className={`flex ${compactCell ? "h-5.5 sm:h-6.5" : "h-6 sm:h-7"} w-full items-center justify-center py-0.5 ${
-              isPinkFactor
-                ? "bg-[#e4007f] text-white"
-                : isBoosted
-                ? "bg-pink-50/60 dark:bg-pink-950/20 text-zinc-800 dark:text-zinc-100"
-                : "bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100"
-            }`}
+            style={{
+              backgroundColor:
+                displayGrade === "-" || displayGrade === "?"
+                  ? isPinkFactor
+                    ? "var(--sakura-fill)"
+                    : "var(--bg-panel)"
+                  : isPinkFactor
+                    ? "var(--sakura-fill)"
+                    : gradeStyle.bgVar,
+            }}
+            className={`flex ${compactCell ? "h-5.5 sm:h-6.5" : "h-6 sm:h-7"} w-full items-center justify-center py-0.5`}
           >
             {displayGrade === "-" || displayGrade === "?" ? (
-              <span className={`text-[11px] font-bold ${isPinkFactor ? "text-white" : "text-zinc-400"}`}>?</span>
+              <span className={`text-[11px] font-bold ${isPinkFactor ? "text-white" : "text-[var(--ink-3)]"}`}>?</span>
             ) : (
-              <StatusRankIcon grade={displayGrade} className={`${compactCell ? "h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" : "h-4 w-4 sm:h-5 sm:w-5"} object-contain`} />
+              <span
+                data-aptitude-grade={displayGrade}
+                className={`font-bold leading-none tabular-nums ${compactCell ? "text-xs" : "text-[13px]"} ${isPinkFactor ? "text-white" : gradeStyle.textClass}`}
+              >
+                {displayGrade}
+              </span>
             )}
             {genetic && isGeneticTarget && (
               <span
                 data-genetic-tag
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-0 rounded-tl-[4px] bg-violet-600 px-[3px] py-px text-[7px] font-extrabold leading-none text-white dark:bg-violet-500"
+                className="pointer-events-none absolute bottom-0 right-0 rounded-tl-[4px] bg-[#5B3B8C] px-[3px] py-px text-[7px] font-bold leading-none text-white dark:bg-[#6C44A8]"
               >
                 {genetic.status === "guaranteed" ? "100%" : "40%"}
               </span>
@@ -174,25 +184,25 @@ export function AptitudeCell({
         </div>
       }
     >
-      <p className="text-sm font-semibold">{aptitude} · Base {projection.base} {isBoosted ? `→ Boosted ${projection.projected}` : ""}</p>
-      <p className="mt-1 text-xs">{projection.availablePinkStars} pink ★ from ancestors pushing this up</p>
-      {genetic && <p className="mt-1 text-xs font-semibold text-violet-700 dark:text-violet-300">{geneticShort}{isGeneticTarget ? " · Target" : ""}</p>}
+      <p className="text-sm font-semibold text-[var(--ink-1)]">{aptitude} · Base {projection.base} {isBoosted ? `→ Boosted ${projection.projected}` : ""}</p>
+      <p className="mt-1 text-xs text-[var(--ink-2)]">{projection.availablePinkStars} pink ★ from ancestors pushing this up</p>
+      {genetic && <p className="mt-1 text-xs font-semibold text-[#5B3B8C] dark:text-[#D9C6F7]">{geneticShort}{isGeneticTarget ? " · Target" : ""}</p>}
       {projection.confidence === "unknown" && projection.availablePinkStars > 0 && (
-        <p className="mt-1 text-xs text-zinc-500">Some ancestors not yet set. Current projection: {projection.projected}.</p>
+        <p className="mt-1 text-xs text-[var(--ink-3)]">Some ancestors not yet set. Current projection: {projection.projected}.</p>
       )}
-      {assessment.partialLineage && <p className="mt-1 text-xs text-zinc-500">Only the two declared GGGP inputs are included.</p>}
+      {assessment.partialLineage && <p className="mt-1 text-xs text-[var(--ink-3)]">Only the two declared GGGP inputs are included.</p>}
       {allowTargetSelection && onTargetChange && baseLocksTarget(projection.base) && (
-        <div className="mt-2 border-t border-zinc-200 pt-2 dark:border-zinc-800">
-          <p className="text-xs text-zinc-500">Base {projection.base} — already at the top rank, no target needed.</p>
+        <div className="mt-2 border-t border-[var(--divider)] pt-2">
+          <p className="text-xs text-[var(--ink-3)]">Base {projection.base} — already at the top rank, no target needed.</p>
           {projection.target && (
-            <button type="button" onClick={() => onTargetChange(aptitude, null)} className={`${BUTTON} mt-1 max-w-20 flex-1 text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800`}>
+            <button type="button" onClick={() => onTargetChange(aptitude, null)} className={`${BUTTON} mt-1 max-w-20 flex-1`}>
               Clear
             </button>
           )}
         </div>
       )}
       {allowTargetSelection && onTargetChange && !baseLocksTarget(projection.base) && (
-        <div className="mt-2 border-t border-zinc-200 pt-2 dark:border-zinc-800">
+        <div className="mt-2 border-t border-[var(--divider)] pt-2">
           <RadioGroup
             aria-label={`${label} ${aptitude} target aptitude`}
             value={projection.target ?? ""}
@@ -209,7 +219,7 @@ export function AptitudeCell({
             })}
           </RadioGroup>
           <div className="mt-1 flex items-center justify-between gap-2">
-            <p className="text-xs">
+            <p className="text-xs text-[var(--ink-2)]">
               {projection.targetStatus === "met"
                 ? "Target met"
                 : projection.target
@@ -217,14 +227,14 @@ export function AptitudeCell({
                 : "No target set"}
             </p>
             {projection.target && (
-              <button type="button" onClick={() => onTargetChange(aptitude, null)} className={`${BUTTON} flex-1 max-w-20 text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800`}>
+              <button type="button" onClick={() => onTargetChange(aptitude, null)} className={`${BUTTON} flex-1 max-w-20`}>
                 Clear
               </button>
             )}
           </div>
         </div>
       )}
-      <ul className="mt-2 border-t border-zinc-200 pt-2 text-xs dark:border-zinc-800">
+      <ul className="mt-2 border-t border-[var(--divider)] pt-2 text-xs text-[var(--ink-2)]">
         {sources.map((source) => <li key={source.label} className="py-1">{source.label}: {source.pink === undefined ? "Not set" : source.pink === null ? "No factor" : `${source.pink} ${source.stars ?? "?"}★`}</li>)}
       </ul>
     </ParentingPopover>
@@ -261,7 +271,7 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
 
   const popoverContent = (
     <div className="space-y-2">
-      <p className="mb-2 text-xs font-semibold">Target genetic <span className="font-normal text-zinc-500">{targets.length}/{maxTargets}</span></p>
+      <p className="mb-2 text-xs font-semibold text-[var(--ink-1)]">Target genetic <span className="font-mono font-normal tabular-nums text-[var(--ink-3)]">{targets.length}/{maxTargets}</span></p>
       <CheckboxGroup
         aria-label="White genetic targets"
         value={targets}
@@ -283,7 +293,7 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
                 isDisabled={isDisabled}
                 className={`${GENETIC_CHOICE} ${
                   !isEligible
-                    ? "cursor-not-allowed text-zinc-500 dark:text-zinc-400"
+                    ? "cursor-not-allowed text-[var(--ink-3)]"
                     : stars >= 12
                     ? "font-bold"
                     : "font-semibold"
@@ -300,12 +310,12 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
                   }
                 >
                   <span>{SHORT[key]}</span>
-                  <span className={`text-[8px] mt-0.5 ${
+                  <span className={`text-[8px] mt-0.5 tabular-nums ${
                     !isEligible
-                      ? "text-zinc-500 dark:text-zinc-400"
+                      ? "text-[var(--ink-3)]"
                       : stars >= 12
-                      ? "text-pink-700 dark:text-pink-300 font-extrabold group-data-[selected]:text-white"
-                      : "text-pink-600 dark:text-pink-400 font-bold group-data-[selected]:text-white"
+                      ? "text-[var(--sakura-dark)] dark:text-[#F9A8C4] font-bold group-data-[selected]:text-white"
+                      : "text-[var(--sakura)] font-semibold group-data-[selected]:text-white"
                   }`}>
                     {stars}★{isEligible ? stars >= 12 ? " · 100%" : " · ≈40%" : ""}
                   </span>
@@ -315,14 +325,14 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
           }}
         />
       </CheckboxGroup>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-[var(--ink-2)]">
         {targets.length >= maxTargets
           ? `Max ${maxTargets} genetics selected. Uncheck one to change.`
           : "Requires ≥ 6★ pink factor in 3-generation lineage to unlock."}
       </p>
-      <p className="text-[10px] text-zinc-500">White genetic roll odds: 6–11★ ≈40% · 12★ = 100%.</p>
-      <div className="mt-2 flex border-t border-zinc-200 pt-2 dark:border-zinc-800">
-        <button type="button" onClick={() => onChange([])} className={`${BUTTON} flex-1 text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800`}>
+      <p className="text-[10px] text-[var(--ink-3)]">White genetic roll odds: 6–11★ ≈40% · 12★ = 100%.</p>
+      <div className="mt-2 flex border-t border-[var(--divider)] pt-2">
+        <button type="button" onClick={() => onChange([])} className={`${BUTTON} flex-1`}>
           Clear targets
         </button>
       </div>
@@ -337,7 +347,7 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
       <div className={className}>
         <ParentingPopover
           label={`${label} Target genetic`}
-          className="group/footer flex items-center justify-center gap-1 sm:gap-1.5 w-full border-t border-zinc-200/80 bg-zinc-50/90 dark:border-zinc-700/80 dark:bg-zinc-900/60 px-2 py-1.5 sm:py-2 text-center cursor-pointer transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-b-xl sm:rounded-b-2xl shadow-2xs"
+          className="group/footer flex items-center justify-center gap-1 sm:gap-1.5 w-full border-t border-[var(--divider)] bg-[var(--bg-subtle)]/75 px-2 py-1.5 sm:py-2 text-center cursor-pointer transition-colors hover:bg-[var(--bg-subtle)] outline-none focus-visible:ring-2 focus-visible:ring-[#7C4DDB] rounded-b-xl"
           trigger={
             <div className="flex items-center justify-center gap-1 sm:gap-1.5 w-full min-w-0">
               <svg
@@ -346,7 +356,7 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
                 viewBox="0 0 24 24"
                 strokeWidth="2"
                 stroke="currentColor"
-                className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-none text-amber-500/90 dark:text-amber-400 transition-transform group-hover/footer:scale-110"
+                className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-none text-[var(--gold)] transition-transform group-hover/footer:scale-110"
                 aria-hidden="true"
               >
                 <g transform="translate(0 -1.2)">
@@ -355,7 +365,7 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
                   <path d="M12 11.2 12.94 13.71 15.61 13.83 13.52 15.49 14.23 18.07 12 16.6 9.77 18.07 10.48 15.49 8.39 13.83 11.06 13.71Z" fill="currentColor" stroke="none" />
                 </g>
               </svg>
-              <span className={`truncate text-[9px] sm:text-[11px] font-bold ${targets.length ? "text-violet-700 dark:text-violet-300" : "text-zinc-500 dark:text-zinc-400"} group-hover/footer:text-violet-900 dark:group-hover/footer:text-violet-200 transition-colors`}>
+              <span className={`truncate text-[9px] sm:text-[11px] font-semibold ${targets.length ? "text-[#5B3B8C] dark:text-[#D9C6F7]" : "text-[var(--ink-2)]"} group-hover/footer:text-[var(--ink-1)] transition-colors`}>
                 {triggerText}
               </span>
             </div>
@@ -372,10 +382,10 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
       <div className={className}>
         <ParentingPopover
           label={`${label} Target genetic`}
-          className="parenting-aptitude-cell flex h-full min-h-6 w-full min-w-0 items-center justify-center gap-0.5 rounded-md border border-violet-300/80 bg-violet-50/80 px-1 py-0.5 text-center font-bold text-[8.5px] sm:text-[9px] text-violet-800 transition-colors hover:bg-violet-100 cursor-pointer dark:border-violet-800/70 dark:bg-violet-950/30 dark:text-violet-300 dark:hover:bg-violet-900/40 outline-none focus-visible:ring-1 focus-visible:ring-violet-500 shadow-2xs"
+          className="parenting-aptitude-cell flex h-full min-h-6 w-full min-w-0 items-center justify-center gap-0.5 rounded-md border border-[#6C44A8]/35 bg-[#F2ECFA] px-1 py-0.5 text-center font-semibold text-[8.5px] sm:text-[9px] text-[#5B3B8C] transition-colors hover:border-[#6C44A8]/60 cursor-pointer dark:bg-[#6C44A8]/25 dark:text-[#D9C6F7] outline-none focus-visible:ring-2 focus-visible:ring-[#7C4DDB]"
           trigger={
             <div className="flex items-center justify-center gap-0.5 w-full truncate">
-              <span className="text-[9px] text-violet-600 dark:text-violet-400 flex-none leading-none">○</span>
+              <span className="text-[9px] text-[#6C44A8] dark:text-[#D9C6F7] flex-none leading-none">○</span>
               <span className="truncate">{targets.length ? targets.map((key) => SHORT[key]).join("·") : "Targets"}</span>
             </div>
           }
@@ -390,7 +400,7 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
     <div className={className}>
       <ParentingPopover
         label={`${label} Target genetic`}
-        className={`${BUTTON} ${compact ? "h-8 min-h-8 text-[11px]" : "h-10 min-h-10"} w-full text-center flex items-center justify-center gap-1.5 font-bold text-violet-700 bg-violet-50/80 hover:bg-violet-100 border border-violet-300 dark:border-violet-800/80 dark:bg-violet-950/30 dark:hover:bg-violet-900/40 dark:text-violet-300 shadow-2xs rounded-lg py-1.5`}
+        className={`${BUTTON} ${compact ? "h-8 min-h-8 text-[11px]" : "h-10 min-h-10"} w-full text-center flex items-center justify-center gap-1.5 font-semibold text-[#5B3B8C] bg-[#F2ECFA] hover:border-[#6C44A8]/60 border border-[#6C44A8]/35 dark:bg-[#6C44A8]/25 dark:text-[#D9C6F7] rounded-lg py-1.5`}
         trigger={targets.length
           ? <span className="min-w-0 truncate">Target: {targets.map((key) => SHORT[key]).join(" · ")}</span>
           : <>Target genetic</>}

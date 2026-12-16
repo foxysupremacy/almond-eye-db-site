@@ -36,8 +36,8 @@ export function PositionDots({ racerCount, range, label }: { racerCount: number;
           <li
             key={place}
             data-allowed={allowed ? "true" : "false"}
-            className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${
-              allowed ? "bg-emerald-600 text-white" : "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+            className={`flex h-5 w-5 items-center justify-center rounded-md font-mono text-[10px] font-semibold tabular-nums ${
+              allowed ? "bg-[var(--turf-fill)] text-white" : "bg-[var(--bg-subtle)] text-[var(--ink-3)]"
             }`}
           >
             {place}

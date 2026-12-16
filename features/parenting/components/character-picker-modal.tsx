@@ -50,7 +50,7 @@ export default function CharacterPickerModal({
       headerAction={<AppButton variant="quiet" iconOnly aria-label="Close character picker" onPress={onClose}><XIcon className="h-4 w-4" /></AppButton>}
     >
         {/* Search */}
-        <div className="p-4 border-b border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-950/40">
+        <div className="p-4 border-b border-[var(--divider)] bg-[var(--bg-subtle)]/60">
           <PickerSearchBar
             value={search}
             onChange={setSearch}
@@ -62,7 +62,7 @@ export default function CharacterPickerModal({
         {/* Characters Grid */}
         <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
           {filtered.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-xs text-zinc-500">
+            <div className="col-span-full py-12 text-center text-xs text-[var(--ink-3)]">
               No characters matched "{search}".
             </div>
           ) : (
@@ -75,13 +75,13 @@ export default function CharacterPickerModal({
                     onSelect(chara);
                     onClose();
                   }}
-                  className="group flex items-center gap-2.5 min-h-14 p-2 border-b border-zinc-100 dark:border-zinc-800/80 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 text-left outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 transition-colors cursor-pointer"
+                  className="group flex items-center gap-2.5 min-h-14 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-2.5 text-left shadow-[var(--card-shadow)] outline-none transition-[border-color,background-color] duration-150 hover:border-[var(--sakura)] hover:bg-[var(--bg-raised)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] cursor-pointer"
                 >
-                  <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                  <div className="relative w-12 h-12 shrink-0 flex items-center justify-center rounded-lg bg-[var(--bg-subtle)] p-0.5 overflow-hidden">
                     <img
                       src={avatarUrl}
                       alt={chara.nameEn}
-                      className="h-full w-full object-contain filter drop-shadow-2xs group-hover:scale-105 transition-transform duration-200 ease-out-quart"
+                      className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-200 ease-out-quart"
                       loading="lazy"
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.opacity = "0";
@@ -89,14 +89,14 @@ export default function CharacterPickerModal({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                    <h4 className="text-xs font-semibold text-[var(--ink-1)] truncate group-hover:text-[var(--turf-ink)] transition-colors">
                       {chara.nameEn}
                     </h4>
-                    <p className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+                    <p className="text-[10px] text-[var(--ink-2)] truncate">
                       {chara.titleEn || chara.titleJp || `Costume ${chara.variant}`}
                     </p>
                     <div className="flex items-center gap-1 mt-0.5">
-                      <span className="text-[10px] font-semibold text-amber-500">
+                      <span className="text-[10px] font-semibold text-[var(--gold)]">
                         {"★".repeat(chara.rarity)}
                       </span>
                     </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import { StarIcon } from "@/app/common/ui/primitives/icons";
 
 interface ChainArrowIconProps {
   step: number;
@@ -13,7 +14,7 @@ interface ChainArrowIconProps {
  */
 export function ChainArrowIcon({
   step,
-  className = "text-amber-700",
+  className = "text-[var(--gold-dark)] dark:text-amber-300",
   size = "md",
 }: ChainArrowIconProps) {
   const count = Math.max(1, Math.min(step, 4));
@@ -77,22 +78,22 @@ export function ChainStepBadge({
   if (isGoldStep) {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-md border border-amber-400/80 dark:border-amber-700 bg-amber-200/90 dark:bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-950 dark:text-amber-100 shadow-2xs ${className}`}
+        className={`inline-flex items-center gap-1 rounded-md border border-[var(--gold)]/55 bg-[var(--gold-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--gold-dark)] dark:text-amber-200 ${className}`}
         title={`Continuous Event Step ${step} (Gold Skill Climax)`}
       >
-        <ChainArrowIcon step={step} size="sm" className="text-amber-800 dark:text-amber-300" />
+        <ChainArrowIcon step={step} size="sm" className="text-[var(--gold-dark)] dark:text-amber-300" />
         <span>Step {step}</span>
-        <span className="text-[9px] text-amber-800 dark:text-amber-300 font-extrabold">★</span>
+        <StarIcon className="h-2.5 w-2.5" />
       </span>
     );
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:text-zinc-300 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-2)] ${className}`}
       title={`Continuous Event Step ${step}`}
     >
-      <ChainArrowIcon step={step} size="sm" className="text-zinc-500 dark:text-zinc-400" />
+      <ChainArrowIcon step={step} size="sm" className="text-[var(--ink-3)]" />
       <span>Step {step}</span>
     </span>
   );

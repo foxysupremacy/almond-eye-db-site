@@ -21,7 +21,7 @@ export function CharacterPortrait({ src, className = "" }: { src: string; classN
     <div className={`relative ${className} flex-none overflow-visible rounded-full`}>
       <div data-portrait-layer="back" aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden rounded-full">
         {failed ? (
-          <div data-portrait-fallback="true" className="flex h-full w-full items-center justify-center bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
+          <div data-portrait-fallback="true" className="flex h-full w-full items-center justify-center bg-[var(--bg-subtle)] text-[var(--ink-3)]">
             <LineageIcon className="h-1/2 w-1/2" />
           </div>
         ) : (
