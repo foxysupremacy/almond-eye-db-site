@@ -14,7 +14,6 @@ import { evaluateSkillForTrack } from "@/lib/evaluator";
 import { TrackCanvas } from "./components/track-canvas";
 import { TrackSkillSidebar } from "./components/track-skill-sidebar";
 import { SkillDetailPanel } from "@/app/common/ui/skills/details/skill-detail-panel";
-import { useSpatialSkillInspector } from "@/app/common/ui/skills/details/skill-hover-card";
 import { isSkillBanned } from "@/lib/pvp/events";
 import { useRaceImpactProfile } from "@/app/common/hooks/use-race-impact-profile";
 import { useParentingSetup } from "@/features/parenting/hooks";
@@ -61,7 +60,6 @@ export default function TrackView() {
   const activeSkills: VisualizerSkill[] = visualizerDeck === "main" ? pools.main : pools.parent;
 
   const [selectedSkillId, setSelectedSkillId] = useState<number | null>(null);
-  const spatial = useSpatialSkillInspector();
   const [skillDetail, setSkillDetail] = useState<SkillDetail | null>(null);
   const [skillLoading, setSkillLoading] = useState(false);
   const [zones, setZones] = useState<SkillZoneResult[] | null>(null);
@@ -217,28 +215,9 @@ export default function TrackView() {
 
   const selectedSkill = activeSkills.find((skill) => skill.id === selectedSkillId) ?? null;
 
-  const handleSelectSkill = useCallback(
-    (id: number) => {
-      setSelectedSkillId(id);
-      const skill = activeSkills.find((item) => item.id === id);
-      if (skill && spatial) {
-        spatial.pinSkill({
-          key: `visualizer-${skill.id}`,
-          skillId: skill.id,
-          anchor: document.body,
-          fallbackSkill: {
-            nameEn: skill.nameEn,
-            nameJp: skill.nameJp,
-            rarity: skill.rarity,
-            iconId: skill.iconId,
-          },
-          origins: skill.origins,
-          isParentMode: visualizerDeck === "parent",
-        });
-      }
-    },
-    [activeSkills, spatial, visualizerDeck],
-  );
+  const handleSelectSkill = useCallback((id: number) => {
+    setSelectedSkillId(id);
+  }, []);
   const hasContent = activeSkills.length > 0;
 
   // Whether a skill fires on the current course (null while zones haven't

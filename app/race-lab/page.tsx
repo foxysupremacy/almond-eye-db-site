@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function RaceLabPage() {
   return (
-    <AppShellFrame activeRoute="race-lab">
+    <AppShellFrame activeRoute="race-lab" enableSpatialInspector={false}>
       <div className="flex flex-col gap-5">
         <RaceLabSubTabs activeTab="visualizer" />
         <VisualizerFeature />

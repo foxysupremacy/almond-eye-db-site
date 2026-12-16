@@ -300,4 +300,28 @@ describe("v2 Turf Craft Shell & Navigation primitives", () => {
     expect(css).toContain("@layer base {");
     expect(/\n\na \{\n\s*color: inherit;\n\}/.test(css)).toBe(false);
   });
+
+  it("omits Spatial Inspector button when enableSpatialInspector is false and disables it on Race Lab routes", () => {
+    const html = renderToStaticMarkup(
+      <GlobalControlsBar
+        isCollapsed={true}
+        onToggleCollapse={() => {}}
+        enableSpatialInspector={false}
+        onToggleInspector={() => {}}
+        summaryOverride={{
+          venueLabel: "Tokyo · Turf 2400m",
+          styleLabel: "Front Runner",
+          racerCount: 9,
+          courseLength: 2400,
+        }}
+      />,
+    );
+    expect(html).not.toContain("Spatial Inspector");
+    expect(html).not.toContain('aria-controls="spatial-inspector-drawer"');
+
+    const raceLabPage = readFileSync(fileURLToPath(new URL("../race-lab/page.tsx", import.meta.url)), "utf8");
+    const staminaPage = readFileSync(fileURLToPath(new URL("../race-lab/stamina/page.tsx", import.meta.url)), "utf8");
+    expect(raceLabPage).toContain("enableSpatialInspector={false}");
+    expect(staminaPage).toContain("enableSpatialInspector={false}");
+  });
 });

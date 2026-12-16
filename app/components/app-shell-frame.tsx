@@ -63,6 +63,14 @@ function WorkspaceWithSpatialDrawer({
   const clearPinned = spatial?.clearPinned;
   const lastTargetRef = useRef<typeof pinnedTarget>(null);
 
+  // Reset drawer state if spatial inspector is disabled on the active route (e.g. /race-lab)
+  useEffect(() => {
+    if (!enableSpatialInspector) {
+      setDrawerOpen(false);
+      setDrawerPinned(false);
+    }
+  }, [enableSpatialInspector]);
+
   // Open automatically whenever a skill is clicked/pinned from any view (e.g. SkillLedger)
   useEffect(() => {
     if (!enableSpatialInspector) return;
@@ -146,11 +154,12 @@ export interface AppShellFrameProps {
 function AppShellInner({
   children,
   activeRoute: routeOverride,
-  enableSpatialInspector = true,
+  enableSpatialInspector: enableSpatialInspectorProp,
 }: AppShellFrameProps) {
   const pathname = usePathname() ?? "/deck";
   const router = useRouter();
   const activeRoute = routeOverride ?? resolveV2RouteFromPathname(pathname);
+  const enableSpatialInspector = enableSpatialInspectorProp ?? activeRoute !== "race-lab";
   const { activePreset } = useDeckPresets();
 
   const [controlsCollapsed, setControlsCollapsed] = useState(false);
