@@ -1,4 +1,5 @@
 import type { Course, RaceParameters } from "../skill-engine/types";
+import type { RatingEnvironment } from "../skill-rating/types";
 import { computeAllZones, horseForStrategy } from "../skill-engine/zones";
 import {
   evaluateSkillForTrack,
@@ -87,7 +88,8 @@ export function evaluateSkillActivation(
       true, // isParentMode = true
       zones,
       undefined,
-      { skipRaceImpact: true }
+      // Activation check only (card sheets, target-skill counts): no grade is shown, so skip the slow one.
+      { skipRaceImpact: true, skipCanonicalRating: true }
     );
 
     if (evalResult.category === "invalid") {
@@ -140,7 +142,8 @@ export function evaluateSkillActivation(
 export function evaluateUniqueSkill(
   uniqueSkillId: number | undefined,
   course: Course | null | undefined,
-  runningStyle: RunningStyle | number | string | null | undefined
+  runningStyle: RunningStyle | number | string | null | undefined,
+  options?: { ratingEnvironment?: RatingEnvironment },
 ): LegacyUniqueEval {
   if (!uniqueSkillId) {
     return {
@@ -154,6 +157,7 @@ export function evaluateUniqueSkill(
 
   return evaluateUniqueSkillFromSkill(skillsById.get(uniqueSkillId), course, runningStyle, {
     isFirstPlaceInsurance: isFirstPlaceInsuranceUnique(uniqueSkillId),
+    ratingEnvironment: options?.ratingEnvironment,
   });
 }
 

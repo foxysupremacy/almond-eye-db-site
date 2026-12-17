@@ -48,11 +48,16 @@ export function createSkillRatingSession(context: RatingContext, environment: Ra
       memo.set(key+detail,result);return result;
     }
     // Enhanced precedence is based on condition implication from the planner,
-    // never on a comparison of the two payloads' scores.
-    const feasibleIds = new Set(analysis.scenarios.map(s=>s.id));
-    const candidates=analysis.scenarios.filter(s=>!s.suppressedBy?.some(id=>feasibleIds.has(id)&&analysis.scenarios.find(candidate=>candidate.id===id)?.paths.every(path=>!path.assumptions.some(a=>a.kind==='unknown'))));
-    let selected:SkillRating|undefined;
-    for(const scenario of candidates){
+    // never on a comparison of the two payloads' scores. A suppressor without unknown assumptions
+    // replaces its fallback only when it actually activates on the timeline (K2): a failed intrinsic
+    // predicate (hp_per>=100 late in the race) must not erase an eligible weaker branch.
+    const scenarioById=new Map(analysis.scenarios.map(s=>[s.id,s] as const));
+    const certainSuppressors=(scenario:RatingScenario)=>(scenario.suppressedBy??[])
+      .map(id=>scenarioById.get(id))
+      .filter((candidate):candidate is RatingScenario=>!!candidate&&candidate.paths.every(path=>!path.assumptions.some(a=>a.kind==='unknown')));
+    const rated=new Map<string,SkillRating>();
+    const rate=(scenario:RatingScenario):SkillRating=>{
+      const cached=rated.get(scenario.id);if(cached)return cached;
       const samples=jointSamples(scenario);
       const effects=scenario.paths.flatMap(p=>p.effects);
       const families=[...new Set(effects.map(effectFamily).filter((f):f is EffectFamily=>f!=null))];
@@ -119,6 +124,12 @@ export function createSkillRatingSession(context: RatingContext, environment: Ra
         ...(activationOutcome === 'not-activated' ? ['No selected trigger activated in the modeled timeline samples.'] : activationOutcome === 'activated' && Math.abs(total) < 1e-9 ? [(recovery?.policyPoints??0)>0?'Activated with no net simulated time benefit; Recovery reserve points come from the product policy.':'The modeled effects activated but produced no net race benefit.'] : []),
         ...partialReasons,
       ]};
+      rated.set(scenario.id,result);return result;
+    };
+    let selected:SkillRating|undefined;
+    for(const scenario of analysis.scenarios){
+      if(certainSuppressors(scenario).some(suppressor=>rate(suppressor).activationOutcome==='activated'))continue;
+      const result=rate(scenario);
       if(!selected||result.score>selected.score)selected=result;
     }
     let result=selected??empty;

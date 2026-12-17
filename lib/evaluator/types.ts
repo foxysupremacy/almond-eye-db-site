@@ -55,9 +55,12 @@ export interface CalculationBreakdown {
 }
 
 export interface SkillEvaluationResult {
+  /** Canonical rating behind score/tier/stars; absent when the caller skipped it or no course is set. */
+  canonicalRating?: import("../skill-rating/types").SkillRating;
   score: number;
-  stars: 1 | 2 | 3 | 4 | 5;
-  tier: "S" | "A" | "B" | "C" | "D" | "F";
+  /** null: the rating is partial (part of the skill is not modelled), so no grade is given. */
+  stars: 1 | 2 | 3 | 4 | 5 | null;
+  tier: "S" | "A" | "B" | "C" | "D" | "F" | null;
   category: SkillTacticalCategory;
   primaryBadge: {
     label: string;

@@ -29,7 +29,8 @@ export interface DeckAnalysis {
 export interface LegacyUniqueEval {
   skillName?: string;
   category: string;
-  tier: "S+" | "S" | "A" | "B" | "C" | "D" | "F";
+  /** null: partial rating (part of the unique is not modelled), shown as "Unrated". */
+  tier: "S+" | "S" | "A" | "B" | "C" | "D" | "F" | null;
   badge: string;
   badgeClass: string;
   explanation: string;

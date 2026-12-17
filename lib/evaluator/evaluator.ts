@@ -28,6 +28,8 @@ import {
   evaluateTriggerRaceImpact,
   type RaceImpactProfile,
 } from "../race-impact";
+import { getCachedRatingSession, getDefaultRatingEnvironment } from "../skill-rating/environment";
+import type { RatingEnvironment } from "../skill-rating/types";
 
 export interface EvaluationOptions {
   skipTriggerEvaluations?: boolean;
@@ -36,12 +38,76 @@ export interface EvaluationOptions {
   raceImpactProfile?: RaceImpactProfile;
   /** Unique-skill level for race impact; default Lv1 (same as Rankings/modal). */
   uniqueLevel?: number;
+  /**
+   * Skip the canonical rating (the slow part, ~7-13 ms a skill on first use). For callers that only read
+   * activation or the descriptive category, never the grade: they get the tactical heuristic's grade.
+   */
+  skipCanonicalRating?: boolean;
+  /**
+   * Rating data source. The main thread registers the registry-backed one (lib/skill-rating/application.ts,
+   * loaded by lib/api); Web Workers cannot read the registry and pass createWorkerRatingEnvironment(...).
+   */
+  ratingEnvironment?: RatingEnvironment;
+  /**
+   * "full" (default) adds the rating's timeline trace and distribution, which only the detail panel shows.
+   * Callers that rate many skills (parent picker, Recommended) ask for "summary": same score and grade.
+   */
+  ratingDetail?: "summary" | "full";
 }
 
 /**
- * Primary skill evaluation function.
+ * Primary skill evaluation function. The grade (score, tier, stars) comes from the canonical rating
+ * engine (`lib/skill-rating`), the same everywhere on the site; the tactical pass below supplies the
+ * descriptive parts (category, badge, timing, special effects, race impact, breakdown).
  */
 export function evaluateSkillForTrack(
+  skill: SkillDetailInput,
+  course: Course | null | undefined,
+  runningStyle: RunningStyle | null | undefined,
+  racerCount: number = 9,
+  isParentMode: boolean = false,
+  zones: EvaluatorZoneInput[] = [],
+  raceParams?: { groundCondition?: number | string | null },
+  options?: EvaluationOptions,
+): SkillEvaluationResult {
+  const result = evaluateTacticalProfile(skill, course, runningStyle, racerCount, isParentMode, zones, raceParams, options);
+  const environment = options?.ratingEnvironment ?? getDefaultRatingEnvironment();
+  if (options?.skipCanonicalRating || !course || !environment) return result;
+  const ground = raceParams?.groundCondition;
+  const groundCondition = typeof ground === "string" ? (Number.isFinite(Number(ground)) ? Number(ground) : undefined) : ground ?? undefined;
+  const session = getCachedRatingSession({
+    course,
+    style: runningStyle ?? null,
+    racerCount,
+    raceParameters: groundCondition == null ? undefined : { groundCondition },
+    profile: options?.raceImpactProfile ?? defaultRaceImpactProfile(),
+  }, environment);
+  // Parent mode rates what is inherited: a gold skill's white version, a unique's inherited version.
+  const rarity = skill.rarity ?? 0;
+  const variant = !isParentMode ? "original" : rarity === 2 ? "parent-factor" : rarity >= 3 && rarity <= 5 ? "inherited-unique" : "original";
+  const rating = session.evaluate({ skill, variant }, { detail: options?.ratingDetail ?? "full" });
+  const factorTier = rating.tier === "S" || rating.tier === "A" || rating.tier === "B" ? rating.tier : rating.tier ? "C" : result.parentMeta?.factorTier;
+  // The breakdown's last step states the verdict; it must name the grade shown above it.
+  const steps = result.calculationBreakdown.steps.map((step) => step.title.startsWith("5. ")
+    ? {
+        ...step,
+        formula: `Verdict: ${rating.tier ?? "Unrated"} Tier${rating.stars ? ` (${rating.stars}★)` : ""} · ${rating.score.toFixed(1)} rating pts`,
+        badgeType: (rating.stars ?? 0) >= 4 ? "optimal" as const : rating.stars === 3 ? "warning" as const : rating.stars ? "error" as const : "neutral" as const,
+      }
+    : step);
+  return {
+    ...result,
+    canonicalRating: rating,
+    score: rating.score,
+    tier: rating.tier,
+    stars: rating.stars,
+    calculationBreakdown: { ...result.calculationBreakdown, steps },
+    parentMeta: result.parentMeta && factorTier ? { ...result.parentMeta, factorTier } : result.parentMeta,
+  };
+}
+
+/** Descriptive tactical pass: category, timing, badges, trap checks and the heuristic grade. */
+function evaluateTacticalProfile(
   skill: SkillDetailInput,
   course: Course | null | undefined,
   runningStyle: RunningStyle | null | undefined,
@@ -647,7 +713,7 @@ export function evaluateSkillForTrack(
           triggerIndex,
           evaluation:
             zones[triggerIndex]?.regions.length
-              ? evaluateSkillForTrack(
+              ? evaluateTacticalProfile(
                   { ...skill, conditionGroups: [group] },
                   course,
                   runningStyle,
@@ -709,8 +775,9 @@ export function evaluateSkillForTrack(
       );
       score = bestTrigger.score;
       category = bestTrigger.category;
-      stars = bestTrigger.stars;
-      tier = bestTrigger.tier;
+      // Trigger evaluations come from the tactical pass, which always grades.
+      stars = bestTrigger.stars ?? stars;
+      tier = bestTrigger.tier ?? tier;
       primaryBadge = bestTrigger.primaryBadge;
       verdictSummary = `${bestTrigger.verdictSummary} Best of ${activeTriggerResults.length} alternative activation paths on this course.`;
       // raceImpact is not mixed across alternatives (R14): the game uses the first firable group, as scoreSkill does.

@@ -208,3 +208,31 @@ describe('canonical skill rating session',()=>{
    expect(a.contributions[0].benchmark).toBe(fixed); expect(b.contributions[0].benchmark).toBe(fixed); expect(a.simulatedBenefit).not.toBe(b.simulatedBenefit);
  });
 });
+
+describe('K2: enhanced precedence needs the enhanced branch to actually activate', () => {
+  const twoBranch = { id: 123, rarity: 1, conditionGroups: [
+    { condition: 'phase==3&hp_per>=100', base_time: 30000, effects: [{ type: 27, value: 5500 }] },
+    { condition: 'phase==3', base_time: 30000, effects: [{ type: 27, value: 3500 }] },
+  ] };
+
+  test('the fallback still counts when the enhanced branch cannot activate (HP is never 100% that late)', () => {
+    const session = createSkillRatingSession(context, environment);
+    const both = session.evaluate({ skill: twoBranch });
+    const fallbackOnly = session.evaluate({ skill: { ...twoBranch, id: 124, conditionGroups: twoBranch.conditionGroups.slice(1) } });
+    expect(fallbackOnly.activationOutcome).toBe('activated');
+    expect(both.activationOutcome).toBe('activated');
+    expect(both.score).toBeCloseTo(fallbackOnly.score, 6);
+  });
+
+  test('the enhanced branch still wins outright when it activates', () => {
+    const session = createSkillRatingSession(context, environment);
+    const reachable = { ...twoBranch, id: 125, conditionGroups: [
+      { ...twoBranch.conditionGroups[0], condition: 'phase==3&distance_type==3' },
+      twoBranch.conditionGroups[1],
+    ] };
+    const both = session.evaluate({ skill: reachable });
+    const enhancedOnly = session.evaluate({ skill: { ...reachable, id: 126, conditionGroups: reachable.conditionGroups.slice(0, 1) } });
+    expect(both.activationOutcome).toBe('activated');
+    expect(both.score).toBeCloseTo(enhancedOnly.score, 6);
+  });
+});

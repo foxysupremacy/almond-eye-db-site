@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { LegacyCandidate } from "@/lib/parenting/types";
-import { effectiveSort, isSortAvailable, searchRecommended, sortRecommended, uniqueFireState, type VeteranPickerSort } from "./picker-utils";
+import type { LegacyCandidate, LegacyUniqueEval } from "@/lib/parenting/types";
+import { compareUniqueTier, effectiveSort, isSortAvailable, searchRecommended, sortRecommended, uniqueFireState, type VeteranPickerSort } from "./picker-utils";
 
 function candidate(cardId: number, totalScore: number, tier?: string, score = 0): LegacyCandidate {
   return {
@@ -113,5 +113,13 @@ describe("Recommended display order puts evolved uniques first", () => {
   test("an evolved unique that does not activate is not lifted above one that does", () => {
     const deadEvolved = { ...candidate(3, 10, "F", 0), evolvedUnique: true };
     expect(sortRecommended([deadEvolved, plain], "skill_effect").map((c) => c.cardId)).toEqual([1, 3]);
+  });
+});
+
+describe("unrated uniques in the Unique Rating order", () => {
+  const ev = (tier: LegacyUniqueEval["tier"]): LegacyUniqueEval => ({ category: "late_speed", tier, badge: "", badgeClass: "", explanation: "" });
+  test("a partial (unrated) unique sorts after D and before F: it fires, part of it is just not modelled", () => {
+    expect(compareUniqueTier(ev(null), ev("D"))).toBeGreaterThan(0);
+    expect(compareUniqueTier(ev(null), ev("F"))).toBeLessThan(0);
   });
 });

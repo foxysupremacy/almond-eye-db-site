@@ -536,6 +536,10 @@ export interface ParentingWorkerDataSlice {
   compactFactors: Record<string, CompactFactorEntry>;
   g1Calendar: G1CalendarData;
   cards: CardIndexEntry[];
+  /** Evolved succession uniques by direct-parent card (their skills are in `skills`). */
+  successionEvo: Array<{ parentCardId: number; skillId: number }>;
+  /** Canonical skill-rating benchmarks, so the worker grades exactly like the main thread. */
+  skillRatingBenchmarks: RatingBenchmarks;
 }
 
 export function hydrateWorkerDataSlice(slice: ParentingWorkerDataSlice): void {
@@ -560,6 +564,15 @@ export function hydrateWorkerDataSlice(slice: ParentingWorkerDataSlice): void {
   }
 
   replaceRecord(uniqueInheritMap, slice.uniqueInheritMap);
+  successionEvolvedSkillByParentCardId.clear();
+  for (const entry of slice.successionEvo) {
+    const skill = skillsById.get(entry.skillId);
+    if (skill) successionEvolvedSkillByParentCardId.set(entry.parentCardId, skill);
+  }
+  replaceRecord(
+    skillRatingBenchmarks as unknown as Record<string, unknown>,
+    slice.skillRatingBenchmarks as unknown as Record<string, unknown>,
+  );
   replaceRecord(affinityData.relationPoints as unknown as Record<string, number>, slice.affinityData.relationPoints);
   replaceRecord(affinityData.charaRelationTypes as unknown as Record<string, number[]>, slice.affinityData.charaRelationTypes);
   affinityData.g1Saddles.length = 0;

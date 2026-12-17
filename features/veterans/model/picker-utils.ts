@@ -52,6 +52,12 @@ const TIER_ORDER: Record<string, number> = {
   F: 6,
 };
 
+/** Order of a grade; an unrated (partial) unique fires but is not fully modelled, so it sits between D and F. */
+function tierRank(tier: LegacyUniqueEval["tier"] | undefined): number {
+  if (tier === null) return 5.5;
+  return TIER_ORDER[tier ?? "F"] ?? 9;
+}
+
 /** Prioritize unique skills that can activate on the selected course/style. */
 export function uniqueFireState(uniqueEval?: LegacyUniqueEval): number {
   if (!uniqueEval) return 1;
@@ -81,7 +87,7 @@ export function sortRecommended(
       case "rank_score": return (b.veteran?.rank_score ?? 0) - (a.veteran?.rank_score ?? 0);
       case "blue_stars": return (b.blueStarsTotal ?? 0) - (a.blueStarsTotal ?? 0);
       case "skill_effect": return (b.uniqueEval?.score ?? -1) - (a.uniqueEval?.score ?? -1);
-      case "unique_tier": return (TIER_ORDER[a.uniqueEval?.tier ?? "F"] ?? 9) - (TIER_ORDER[b.uniqueEval?.tier ?? "F"] ?? 9);
+      case "unique_tier": return tierRank(a.uniqueEval?.tier) - tierRank(b.uniqueEval?.tier);
       default: return 0;
     }
   };
@@ -89,5 +95,5 @@ export function sortRecommended(
 }
 
 export function compareUniqueTier(a?: LegacyUniqueEval, b?: LegacyUniqueEval): number {
-  return (TIER_ORDER[a?.tier ?? "F"] ?? 9) - (TIER_ORDER[b?.tier ?? "F"] ?? 9);
+  return tierRank(a ? a.tier : undefined) - tierRank(b ? b.tier : undefined);
 }

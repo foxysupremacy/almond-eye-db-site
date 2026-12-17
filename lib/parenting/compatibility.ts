@@ -31,6 +31,7 @@ import {
 import { calculateLineageBlueStars, decodeFactor } from "../lineage/factor-decoder";
 import { getDeckAnalysis } from "./deck-analyzer";
 import { evaluateUniqueSkill, runningStyleToNum } from "./skill-evaluator";
+import type { RatingEnvironment } from "../skill-rating/types";
 import {
   getCareerCourseFit,
   getCareerG1Races,
@@ -83,6 +84,8 @@ export interface SlotRecommendationOptions {
   supportCardIds?: (number | null)[];
   limit?: number;
   minmax?: ParentingMinmaxContext & { slot: LoopAncestorSlot };
+  /** Rating data for the canonical grade; the Recommended worker builds it from its data slice. */
+  ratingEnvironment?: RatingEnvironment;
 }
 
 export interface SlotRecommendations {
@@ -109,12 +112,14 @@ function evaluateUnique(
   course: Course | null | undefined,
   runningStyle: RunningStyle | number | null | undefined,
   directParent: boolean,
+  ratingEnvironment?: RatingEnvironment,
 ): LegacyUniqueEval | undefined {
   if (!course) return undefined;
   const evalResult = evaluateUniqueSkill(
     getParentUnique(cardId, { directParent })?.id,
     course,
-    runningStyleToNum(runningStyle)
+    runningStyleToNum(runningStyle),
+    { ratingEnvironment },
   );
   return {
     skillName: evalResult.skillName,
@@ -177,13 +182,14 @@ function buildCandidate(
   runningStyle: RunningStyle | number | null | undefined,
   minmax: SlotRecommendationOptions["minmax"],
   directParent: boolean,
+  ratingEnvironment?: RatingEnvironment,
 ): LegacyCandidate | null {
   const chara = characterMap.get(entry.cardId) || characterByCharIdMap.get(entry.charId);
   if (!chara) return null;
 
   if (!hasMinimumParentSkillEffect(getParentUnique(chara.id, { directParent }), course, runningStyle)) return null;
 
-  const uniqueEval = evaluateUnique(chara.id, course, runningStyle, directParent);
+  const uniqueEval = evaluateUnique(chara.id, course, runningStyle, directParent, ratingEnvironment);
   if (isUniqueFiltered(uniqueEval)) return null;
 
   // Untrained picks are gated: they cannot be trained to win the course.
@@ -324,6 +330,7 @@ export function getSlotRecommendations(
     supportCardIds,
     limit = 20,
     minmax,
+    ratingEnvironment,
   } = options;
   if (!targetCharaId) return { owned: [], borrow: [] };
 
@@ -343,7 +350,7 @@ export function getSlotRecommendations(
     veteransByCharId.set(cId, list);
   }
   for (const [cId, runs] of veteransByCharId.entries()) {
-    const scored = runs.map((vet) => ({ vet, candidate: buildCandidate({ charId: cId, cardId: vet.card_id, vet }, targetCharaId, branchParent, course, runningStyle, minmax, directParent) }))
+    const scored = runs.map((vet) => ({ vet, candidate: buildCandidate({ charId: cId, cardId: vet.card_id, vet }, targetCharaId, branchParent, course, runningStyle, minmax, directParent, ratingEnvironment) }))
       .filter((entry) => entry.candidate !== null);
     if (!scored.length) continue;
     scored.sort((a, b) => compareMinmax(a.candidate?.minmax, b.candidate?.minmax) || calculateLineageBlueStars(b.vet).total - calculateLineageBlueStars(a.vet).total || (b.vet.rank_score || 0) - (a.vet.rank_score || 0));
@@ -366,7 +373,7 @@ export function getSlotRecommendations(
     }
   }
 
-  const build = (entry: PoolEntry) => buildCandidate(entry, targetCharaId, branchParent, course, runningStyle, minmax, directParent);
+  const build = (entry: PoolEntry) => buildCandidate(entry, targetCharaId, branchParent, course, runningStyle, minmax, directParent, ratingEnvironment);
   const owned: LegacyCandidate[] = [];
   for (const entry of ownedEntries.values()) {
     const c = build(entry);

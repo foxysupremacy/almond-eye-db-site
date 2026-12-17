@@ -376,3 +376,16 @@ test("activation windows keep the pre-merge main layout with one overall verdict
   expect(screen.getAllByText("Tactical Verdict & Mechanics")).toHaveLength(1);
   expect(screen.getAllByText("Race impact")).toHaveLength(1);
 });
+
+test("SkillDetailPanel shows the canonical rating, the same grade the parent picker uses", async () => {
+  const course = flattenCourse((await loadRacetracks()).find((track) => track.id === 10008)!.courses.find((row) => row.id === 10810)!);
+  const skill = await api.skill(900071); // Anchors Aweigh! (inherited): canonical C on this course
+  const zones = [{ regions: new RegionList(new Region(1800, 2400)), isRandom: false, earliestFire: 1800 }];
+  const evaluation = evaluateSkillForTrack(skill, course, 3, 9, false, zones, undefined, { skipRaceImpact: true });
+  expect(evaluation.canonicalRating).toBeDefined();
+  render(<SkillDetailPanel skillDetail={skill} skillLoading={false} selectedSkill={null}
+    selectedSkillId={skill.id} zones={zones} course={course} racerCount={9} evaluation={evaluation} />);
+  expect(screen.getByText("Conditional skill rating")).toBeTruthy();
+  expect(screen.getByText(`${evaluation.canonicalRating!.score.toLocaleString("en-US", { maximumFractionDigits: 1 })} pts`)).toBeTruthy();
+  expect(screen.queryByText(/^\(\d+(\.\d+)? pts\)$/)).toBeNull(); // no heuristic grade header beside it
+});

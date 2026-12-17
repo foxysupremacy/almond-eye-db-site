@@ -3,6 +3,9 @@ import type { RawSkillEffect, SkillConditionGroup, SkillDetail } from "../data/t
 import { charactersById, skillsById } from "../data/registry";
 import type { Course } from "../skill-engine/types";
 import { evaluateUniqueSkill } from "./skill-evaluator";
+import { computeZonesForSkill } from "./unique-eval-pure";
+import { evaluateSkillForTrack } from "../evaluator";
+import "../skill-rating/application"; // main-thread rating environment: grade with the canonical engine
 import { getParentInheritedUnique, getParentUnique, hasMinimumParentSkillEffect, isEvolvedParentUnique } from "./unique-effect-filter";
 
 const course: Course = {
@@ -83,7 +86,9 @@ describe("parent inherited unique effect filter", () => {
     expect(hasMinimumParentSkillEffect(skillsById.get(100851), course, 4)).toBe(true);
     expect(hasMinimumParentSkillEffect(inherited)).toBe(false);
     expect(hasMinimumParentSkillEffect(inherited, course, 4)).toBe(false);
-    expect(evaluateUniqueSkill(inherited.id, course, 4).tier).toBe("S"); // the evaluator's own grade (no picker-only S+)
+    // The picker shows the evaluator's own grade (no picker-only S+ or category remap).
+    const zones = computeZonesForSkill(inherited, course, 4);
+    expect(evaluateUniqueSkill(inherited.id, course, 4).tier).toBe(evaluateSkillForTrack(inherited, course, 4, 9, true, zones, undefined, { skipRaceImpact: true }).tier);
     const alt = getParentInheritedUnique(110851)!;
     expect(hasMinimumParentSkillEffect(alt, course, 3)).toBe(true);
     expect(hasMinimumParentSkillEffect(alt, { ...course, distance: 3 }, 3)).toBe(false);

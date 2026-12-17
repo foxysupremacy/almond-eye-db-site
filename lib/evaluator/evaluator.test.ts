@@ -1,7 +1,13 @@
 import { describe, expect, it, test } from "bun:test";
-import { evaluateSkillForTrack } from "./evaluator";
+import { evaluateSkillForTrack as evaluateWithCanonicalGrade, type EvaluationOptions } from "./evaluator";
 import type { Course } from "../skill-engine/types";
 import type { SkillDetailInput } from "./types";
+
+// These tests cover the tactical pass: category, timing, traps and the heuristic score that card ranking
+// still uses. The site's grade comes from the canonical rating engine (canonical-wiring.test.ts), so the
+// heuristic grade is asserted with that rating skipped, whatever other test files have loaded.
+const evaluateSkillForTrack = (...[skill, course, style, racers, parent, zones, race, options]: Parameters<typeof evaluateWithCanonicalGrade>) =>
+  evaluateWithCanonicalGrade(skill, course, style, racers, parent, zones, race, { ...options, skipCanonicalRating: true } satisfies EvaluationOptions);
 
 function mockCourse(partial: Partial<Course>): Course {
   return {
@@ -323,7 +329,7 @@ describe("skill-evaluator", () => {
     );
 
     expect(result.category).toBe("carry_over");
-    expect(result.stars >= 4).toBe(true);
+    expect(result.stars! >= 4).toBe(true);
     expect(result.timingAnalysis.connectsToLateRace).toBe(true);
     expect(result.specialEffects.some((e) => e.id === "carry_over_dynamic")).toBe(true);
     expect(result.specialEffects.some((e) => e.id === "downhill_synergy")).toBe(true);

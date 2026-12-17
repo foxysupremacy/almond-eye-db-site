@@ -1,4 +1,4 @@
-import type { SkillAnalysis } from "@/lib/skill-rating/types";
+import type { AssumedClause, SkillAnalysis, SkillRating } from "@/lib/skill-rating/types";
 import { Region, RegionList } from "@/lib/skill-engine/region";
 import type { SkillZoneResult } from "@/lib/skill-engine/zones";
 
@@ -20,4 +20,22 @@ export function skillRatingZones(analysis: SkillAnalysis): SkillZoneResult[] {
       earliestFire: regions.length ? regions[0].start : null,
     };
   });
+}
+
+/**
+ * Assumed clauses for one trigger, from every analysed scenario rather than only the selected one (K1):
+ * a branch the rating did not select still shows which of its conditions are assumed, not checked.
+ */
+export function assumptionsForTrigger(rating: SkillRating, triggerIndex: number): AssumedClause[] {
+  const seen = new Set<string>();
+  return rating.scenarios
+    .flatMap((scenario) => scenario.paths)
+    .filter((path) => path.triggerIndex === triggerIndex)
+    .flatMap((path) => path.assumptions)
+    .filter((entry) => {
+      const key = `${entry.source}|${entry.clause}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }

@@ -272,7 +272,9 @@ export function recommendCardsForParent({
           true, // isParentMode = true
           zones,
           undefined,
-          { skipRaceImpact: true }
+          // Card ranking uses the tactical category and heuristic score; it rates hundreds of skills,
+          // so it skips the slower canonical grade (not shown in the card picker).
+          { skipRaceImpact: true, skipCanonicalRating: true }
         );
 
         const hasZones = zones.some((z) => z.regions.length > 0);
@@ -280,8 +282,8 @@ export function recommendCardsForParent({
         const isRankMismatch = evalResult.specialEffects.some((e) => e.id === "rank_mismatch");
         firesOnCourse = hasZones && evalResult.category !== "invalid" && !isBanned && !isStyleMismatch && !isRankMismatch;
         tacticalCategory = evalResult.category;
-        evalTier = evalResult.tier;
-        evalStars = evalResult.stars;
+        evalTier = evalResult.tier ?? undefined;
+        evalStars = evalResult.stars ?? undefined;
         tacticalLabel = evalResult.primaryBadge.label;
         tacticalBadgeClass = evalResult.primaryBadge.badgeClass;
         evalScore = evalResult.score;

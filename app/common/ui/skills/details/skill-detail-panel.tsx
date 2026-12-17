@@ -13,6 +13,8 @@ import { ZONE_COLORS } from "@/lib/visualizer/colors";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { CardSourceIcon, splitStylePrefix } from "@/app/common/ui/skills/skill-badges";
 import { ConditionChips } from "@/app/common/ui/skills/details/condition-chips";
+import { SkillRatingSummary } from "@/app/common/ui/skills/details/skill-rating-summary";
+import { assumptionsForTrigger } from "@/app/common/ui/skills/details/skill-rating-presentation";
 import { hexToRgba } from "@/app/common/ui/primitives/color-utils";
 import {
   HighlightText,
@@ -254,6 +256,7 @@ export function SkillDetailPanel({
                           precondition={g.precondition}
                           scalingNeeds={effectScalings}
                           selectedUma={selectedUma}
+                          assumptions={evaluation?.canonicalRating ? assumptionsForTrigger(evaluation.canonicalRating, gi) : undefined}
                         />
                       </div>
 
@@ -292,7 +295,18 @@ export function SkillDetailPanel({
           {/* Block 3: Tactical Verdict & Calculation Breakdown (Unboxed) */}
           {evaluation && (
             <div className="p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                {evaluation.canonicalRating ? (
+                  // The grade: canonical rating engine (same as the parent picker and Recommended).
+                  <div className="min-w-0 flex-1">
+                    <span className="text-xs font-semibold text-[var(--turf-ink)]">
+                      Tactical Verdict & Mechanics
+                    </span>
+                    <div className="mt-1.5">
+                      <SkillRatingSummary rating={evaluation.canonicalRating} compact={compact} />
+                    </div>
+                  </div>
+                ) : (
                 <div>
                   <span className="text-xs font-semibold text-[var(--turf-ink)]">
                     Tactical Verdict & Mechanics
@@ -305,6 +319,7 @@ export function SkillDetailPanel({
                     </span>
                   </div>
                 </div>
+                )}
 
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs border ${evaluation.primaryBadge.badgeClass}`}

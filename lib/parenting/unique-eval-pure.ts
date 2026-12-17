@@ -9,6 +9,7 @@ import { classifyEffect } from "../evaluator/effects";
 import type { Course, RaceParameters } from "../skill-engine/types";
 import { computeAllZones, horseForStrategy } from "../skill-engine/zones";
 import type { LegacyUniqueEval } from "./types";
+import type { RatingEnvironment } from "../skill-rating/types";
 
 const TRAP_BADGE_CLASS =
   "bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border-red-400/50";
@@ -109,7 +110,7 @@ export function hasMinimumParentSkillEffect(
           true,
           [zones[index]],
           undefined,
-          { skipTriggerEvaluations: true, skipRaceImpact: true },
+          { skipTriggerEvaluations: true, skipRaceImpact: true, skipCanonicalRating: true },
         );
         const trapped = result.specialEffects.some(
           (effect) => effect.id === "style_mismatch" || effect.id === "rank_mismatch",
@@ -129,7 +130,7 @@ export function hasMinimumParentSkillEffect(
               true,
               [runnerZones[index]],
               undefined,
-              { skipTriggerEvaluations: true, skipRaceImpact: true },
+              { skipTriggerEvaluations: true, skipRaceImpact: true, skipCanonicalRating: true },
             ).category === "fastest_accel"
           );
         }
@@ -167,8 +168,10 @@ export function evaluateUniqueSkillFromSkill(
   rawSkill: SkillDetail | undefined,
   course: Course | null | undefined,
   runningStyle: RunningStyle | number | string | null | undefined,
-  options?: { isFirstPlaceInsurance?: boolean },
+  options?: { isFirstPlaceInsurance?: boolean; ratingEnvironment?: RatingEnvironment },
 ): LegacyUniqueEval {
+  // Grade only: the picker and Recommended never show the rating's timeline detail.
+  const rating = { ratingEnvironment: options?.ratingEnvironment, ratingDetail: "summary" as const };
   if (!rawSkill) {
     return {
       category: "other",
@@ -202,7 +205,7 @@ export function evaluateUniqueSkillFromSkill(
       true,
       computeZonesForSkill(rawSkill, course, 1),
       undefined,
-      { skipRaceImpact: true },
+      { skipRaceImpact: true, ...rating },
     );
     if (runnerEval.category === "fastest_accel") {
       return {
@@ -227,7 +230,7 @@ export function evaluateUniqueSkillFromSkill(
       true,
       computeZonesForSkill(rawSkill, course, styleNum),
       undefined,
-      { skipRaceImpact: true },
+      { skipRaceImpact: true, ...rating },
     );
 
     if (evalResult.category !== "invalid") {
@@ -259,7 +262,7 @@ export function evaluateUniqueSkillFromSkill(
       true,
       computeZonesForSkill(rawSkill, course, style),
       undefined,
-      { skipRaceImpact: true },
+      { skipRaceImpact: true, ...rating },
     );
     if (!best || result.score > best.score) best = result;
   }

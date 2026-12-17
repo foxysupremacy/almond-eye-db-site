@@ -10,7 +10,9 @@ import {
   compactFactors,
   g1Calendar,
   skillsById,
+  skillRatingBenchmarks,
   skillsInherit,
+  successionEvolvedSkillByParentCardId,
   successionFactors,
   uniqueInheritMap,
 } from "@/lib/data/registry";
@@ -44,12 +46,16 @@ let pendingCallback: {
   onError: (error: string) => void;
 } | null = null;
 
-function buildParentingWorkerSlice(): ParentingWorkerDataSlice {
+export function buildParentingWorkerSlice(): ParentingWorkerDataSlice {
   const inheritSkillIds = new Set<number>(skillsInherit.map((s) => s.id));
   for (const id of Object.values(uniqueInheritMap)) inheritSkillIds.add(id);
   for (const c of characters) {
     if (c.uniqueSkillId) inheritSkillIds.add(c.uniqueSkillId);
   }
+  const successionEvo = [...successionEvolvedSkillByParentCardId].map(([parentCardId, skill]) => {
+    inheritSkillIds.add(skill.id);
+    return { parentCardId, skillId: skill.id };
+  });
   const relevantSkills: SkillDetail[] = [];
   for (const id of inheritSkillIds) {
     const s = skillsById.get(id);
@@ -66,6 +72,8 @@ function buildParentingWorkerSlice(): ParentingWorkerDataSlice {
     compactFactors,
     g1Calendar,
     cards: [],
+    successionEvo,
+    skillRatingBenchmarks,
   };
 }
 

@@ -5,6 +5,7 @@ import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
 import { isFirstPlaceInsuranceUnique } from "@/lib/parenting/skill-evaluator";
 import type { LegacyUniqueEval } from "@/lib/parenting/types";
 import { getParentUnique } from "@/lib/parenting/unique-effect-filter";
+import { workerRatingData } from "@/lib/skill-rating/application";
 
 export interface VeteranEvaluationParams {
   cardIds: number[];
@@ -107,7 +108,7 @@ export function queryVeteranEvaluation(
     onError: options.onError,
   };
   const slice = buildVeteranEvaluationSlice(params.cardIds, params.directParent);
-  worker.postMessage({ requestId, ...params, ...slice });
+  worker.postMessage({ requestId, ...params, ...slice, rating: workerRatingData() });
   return () => {
     if (pendingCallback?.requestId === requestId) {
       pendingCallback = null;

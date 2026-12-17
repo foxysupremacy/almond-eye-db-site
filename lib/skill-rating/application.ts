@@ -1,8 +1,8 @@
 import { goldToWhiteMap, uniqueInheritMap, skillsById, skillRatingBenchmarks, successionEvolvedSkillByParentCardId } from "../data/registry";
 import type { SkillDetailInput } from "../evaluator/types";
-import type { RatingContext, RatingEnvironment, SkillVariant } from "./types";
+import type { RatingContext, RatingEnvironment, SkillRatingSession, SkillVariant } from "./types";
 import { createSkillRatingSession } from "./index";
-import { BANNED_DEBUFF_SKILL_IDS } from "../pvp/events";
+import { getCachedRatingSession, isRatingSkillAllowed, setDefaultRatingEnvironment, type WorkerRatingData } from "./environment";
 
 // Inherited uniques plus their evolved succession versions (rarity 6, still inherited skills).
 // Built on first use, not at import: in the browser the registry fills these maps after the
@@ -24,7 +24,7 @@ function isInheritedSkillId(skillId: number): boolean {
 /** Application data dependencies stay outside the rating algorithm. */
 export const applicationRatingEnvironment: RatingEnvironment = {
   benchmarks: skillRatingBenchmarks,
-  isSkillAllowed: (skillId, context) => !context.raceParameters?.noDebuffs || !BANNED_DEBUFF_SKILL_IDS.has(skillId),
+  isSkillAllowed: isRatingSkillAllowed,
   isInheritedSkill: (skillId) => isInheritedSkillId(skillId),
   resolveVariant(skill: SkillDetailInput, variant: SkillVariant): SkillDetailInput | null {
     if (variant === "original") return skill;
@@ -44,3 +44,17 @@ export const applicationRatingEnvironment: RatingEnvironment = {
 export function createApplicationRatingSession(context: RatingContext) {
   return createSkillRatingSession(context, applicationRatingEnvironment);
 }
+
+/** Shared session for a rating context on the main thread (cached; see getCachedRatingSession). */
+export function getApplicationRatingSession(context: RatingContext): SkillRatingSession {
+  return getCachedRatingSession(context, applicationRatingEnvironment);
+}
+
+/** What a Web Worker needs to rate skills the way the main thread does (workers cannot read the registry). */
+export function workerRatingData(): WorkerRatingData {
+  isInheritedSkillId(-1); // refresh the inherited set from the loaded registry
+  return { benchmarks: skillRatingBenchmarks, inheritedSkillIds: [...(inheritedSkillIds ?? [])] };
+}
+
+// The main thread's default: evaluateSkillForTrack grades with this unless a worker passes its own.
+setDefaultRatingEnvironment(applicationRatingEnvironment);
