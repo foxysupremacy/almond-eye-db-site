@@ -4,16 +4,17 @@ import { charactersByCharId, charactersById } from "@/lib/data/registry";
 import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
 import { isFirstPlaceInsuranceUnique } from "@/lib/parenting/skill-evaluator";
 import type { LegacyUniqueEval } from "@/lib/parenting/types";
-import { getParentInheritedUnique } from "@/lib/parenting/unique-effect-filter";
+import { getParentUnique } from "@/lib/parenting/unique-effect-filter";
 
 export interface VeteranEvaluationParams {
   cardIds: number[];
   course: Course | null;
   runningStyle: number | string | null;
+  /** Direct-parent slot: an evolvable outfit passes its evolved succession unique. */
+  directParent: boolean;
 }
 
 export interface VeteranEvaluationResult {
-  eligibleCardIds: number[];
   uniqueEvals: Array<[number, LegacyUniqueEval]>;
 }
 
@@ -30,7 +31,7 @@ let pendingCallback: {
   onError: (error: string) => void;
 } | null = null;
 
-function buildVeteranEvaluationSlice(cardIds: number[]) {
+function buildVeteranEvaluationSlice(cardIds: number[], directParent: boolean) {
   const uniqueSkillsById: Record<number, SkillDetail> = {};
   const cardUniqueSkillIds: Record<number, number> = {};
   const firstPlaceInsuranceSkillIds: number[] = [];
@@ -39,7 +40,7 @@ function buildVeteranEvaluationSlice(cardIds: number[]) {
   for (const cardId of cardIds) {
     const character =
       charactersById.get(cardId) ?? charactersByCharId.get(getCharaIdFromCardId(cardId));
-    const skill = getParentInheritedUnique(character?.uniqueSkillId);
+    const skill = character ? getParentUnique(character.id, { directParent }) : undefined;
     if (!skill) continue;
 
     cardUniqueSkillIds[cardId] = skill.id;
@@ -64,18 +65,17 @@ function getOrCreateWorker(): Worker | null {
     );
     workerInstance.onmessage = (event: MessageEvent<{
       requestId?: number;
-      eligibleCardIds: number[];
       uniqueEvals: Array<[number, LegacyUniqueEval]>;
       error?: string;
     }>) => {
-      const { requestId, eligibleCardIds, uniqueEvals, error } = event.data;
+      const { requestId, uniqueEvals, error } = event.data;
       if (pendingCallback && (requestId === undefined || requestId === pendingCallback.requestId)) {
         const cb = pendingCallback;
         pendingCallback = null;
         if (error) {
           cb.onError(error);
         } else {
-          cb.onResult({ eligibleCardIds, uniqueEvals });
+          cb.onResult({ uniqueEvals });
         }
       }
     };
@@ -106,7 +106,7 @@ export function queryVeteranEvaluation(
     onResult: options.onResult,
     onError: options.onError,
   };
-  const slice = buildVeteranEvaluationSlice(params.cardIds);
+  const slice = buildVeteranEvaluationSlice(params.cardIds, params.directParent);
   worker.postMessage({ requestId, ...params, ...slice });
   return () => {
     if (pendingCallback?.requestId === requestId) {

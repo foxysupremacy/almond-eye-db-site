@@ -40,7 +40,7 @@ import {
 import { evaluateParentingMinmax, compareMinmax, type ParentingMinmaxContext } from "./minmax";
 import { buildLoopCandidates, type LoopAncestorSlot } from "./loop-planner";
 import type { LegacyCandidate, LegacyUniqueEval } from "./types";
-import { getParentInheritedUnique, hasMinimumParentSkillEffect } from "./unique-effect-filter";
+import { getParentUnique, hasMinimumParentSkillEffect, isEvolvedParentUnique } from "./unique-effect-filter";
 
 
 /** Avatar image URL for a character */
@@ -71,6 +71,8 @@ export type SlotKind = "parent" | "grandparent";
 
 export interface SlotRecommendationOptions {
   targetCharaId: number | null;
+  /** True for the two direct-parent slots; only they can pass an evolved succession unique. */
+  directParent?: boolean;
   /** For grandparent slots: the branch parent to score against ("with P1"). */
   branchParent?: KyumaruVeteranItem | null;
   /** Extra charIds to exclude (other parent, sibling GP, …). */
@@ -105,13 +107,12 @@ interface PoolEntry {
 function evaluateUnique(
   cardId: number,
   course: Course | null | undefined,
-  runningStyle: RunningStyle | number | null | undefined
+  runningStyle: RunningStyle | number | null | undefined,
+  directParent: boolean,
 ): LegacyUniqueEval | undefined {
   if (!course) return undefined;
-  const chara =
-    characterMap.get(cardId) || characterByCharIdMap.get(getCharaIdFromCardId(cardId));
   const evalResult = evaluateUniqueSkill(
-    getParentInheritedUnique(chara?.uniqueSkillId)?.id,
+    getParentUnique(cardId, { directParent })?.id,
     course,
     runningStyleToNum(runningStyle)
   );
@@ -174,14 +175,15 @@ function buildCandidate(
   branchParent: KyumaruVeteranItem | null,
   course: Course | null | undefined,
   runningStyle: RunningStyle | number | null | undefined,
-  minmax?: SlotRecommendationOptions["minmax"],
+  minmax: SlotRecommendationOptions["minmax"],
+  directParent: boolean,
 ): LegacyCandidate | null {
   const chara = characterMap.get(entry.cardId) || characterByCharIdMap.get(entry.charId);
   if (!chara) return null;
 
-  if (!hasMinimumParentSkillEffect(getParentInheritedUnique(chara.uniqueSkillId), course, runningStyle)) return null;
+  if (!hasMinimumParentSkillEffect(getParentUnique(chara.id, { directParent }), course, runningStyle)) return null;
 
-  const uniqueEval = evaluateUnique(entry.cardId, course, runningStyle);
+  const uniqueEval = evaluateUnique(chara.id, course, runningStyle, directParent);
   if (isUniqueFiltered(uniqueEval)) return null;
 
   // Untrained picks are gated: they cannot be trained to win the course.
@@ -266,14 +268,42 @@ function buildCandidate(
     pairScore,
     totalScore,
     uniqueEval,
+    evolvedUnique: isEvolvedParentUnique(chara.id, { directParent }) || undefined,
     reasons,
   };
 }
 
+/** 2 = activates on the course, 1 = not evaluated (no course), 0 = does not activate. */
+function fireState(uniqueEval: LegacyUniqueEval | undefined): number {
+  if (!uniqueEval) return 1;
+  return uniqueEval.tier === "F" ? 0 : 2;
+}
+
+/**
+ * Recommended order, also used for the list cap: evolved succession uniques first (the most value a
+ * parent can pass), then uniques that activate, then unique effect on the course, then compatibility.
+ * The picker re-sorts for display, so the Minmax sort still orders whatever survives the cap.
+ */
+function compareRecommendedValue(a: LegacyCandidate, b: LegacyCandidate): number {
+  return Number(Boolean(b.evolvedUnique)) - Number(Boolean(a.evolvedUnique)) ||
+    fireState(b.uniqueEval) - fireState(a.uniqueEval) ||
+    (b.uniqueEval?.score ?? -1) - (a.uniqueEval?.score ?? -1) ||
+    b.totalScore - a.totalScore ||
+    a.nameEn.localeCompare(b.nameEn);
+}
+
 function sortCandidates(candidates: LegacyCandidate[]): LegacyCandidate[] {
-  return candidates.sort(
-    (a, b) => compareMinmax(a.minmax, b.minmax) || b.totalScore - a.totalScore || a.nameEn.localeCompare(b.nameEn)
-  );
+  return candidates.sort(compareRecommendedValue);
+}
+
+/** One candidate per character: the outfit with the most valuable unique (evolved first). */
+function bestOutfitPerCharacter(candidates: LegacyCandidate[]): LegacyCandidate[] {
+  const best = new Map<number, LegacyCandidate>();
+  for (const candidate of candidates) {
+    const current = best.get(candidate.charId);
+    if (!current || compareRecommendedValue(candidate, current) < 0) best.set(candidate.charId, candidate);
+  }
+  return [...best.values()];
 }
 
 /**
@@ -286,6 +316,7 @@ export function getSlotRecommendations(
   const {
     targetCharaId,
     branchParent = null,
+    directParent = false,
     excludedCharIds = [],
     course,
     runningStyle,
@@ -312,7 +343,7 @@ export function getSlotRecommendations(
     veteransByCharId.set(cId, list);
   }
   for (const [cId, runs] of veteransByCharId.entries()) {
-    const scored = runs.map((vet) => ({ vet, candidate: buildCandidate({ charId: cId, cardId: vet.card_id, vet }, targetCharaId, branchParent, course, runningStyle, minmax) }))
+    const scored = runs.map((vet) => ({ vet, candidate: buildCandidate({ charId: cId, cardId: vet.card_id, vet }, targetCharaId, branchParent, course, runningStyle, minmax, directParent) }))
       .filter((entry) => entry.candidate !== null);
     if (!scored.length) continue;
     scored.sort((a, b) => compareMinmax(a.candidate?.minmax, b.candidate?.minmax) || calculateLineageBlueStars(b.vet).total - calculateLineageBlueStars(a.vet).total || (b.vet.rank_score || 0) - (a.vet.rank_score || 0));
@@ -326,30 +357,36 @@ export function getSlotRecommendations(
   // (with real factors) is strictly better.
   const borrowEntries: PoolEntry[] = [];
   const untrainedEntries: PoolEntry[] = [];
+  // Every outfit is evaluated; bestOutfitPerCharacter keeps the one with the most valuable unique.
   for (const [cId, variants] of variantsByCharIdMap.entries()) {
     if (excluded.has(cId) || ownedEntries.has(cId)) continue;
-    borrowEntries.push({ charId: cId, cardId: variants[0].id });
-    untrainedEntries.push({ charId: cId, cardId: variants[0].id, isUntrained: true });
+    for (const variant of variants) {
+      borrowEntries.push({ charId: cId, cardId: variant.id });
+      untrainedEntries.push({ charId: cId, cardId: variant.id, isUntrained: true });
+    }
   }
 
+  const build = (entry: PoolEntry) => buildCandidate(entry, targetCharaId, branchParent, course, runningStyle, minmax, directParent);
   const owned: LegacyCandidate[] = [];
   for (const entry of ownedEntries.values()) {
-    const c = buildCandidate(entry, targetCharaId, branchParent, course, runningStyle, minmax);
+    const c = build(entry);
     if (c) owned.push(c);
   }
+  const untrained: LegacyCandidate[] = [];
   for (const entry of untrainedEntries) {
-    const c = buildCandidate(entry, targetCharaId, branchParent, course, runningStyle, minmax);
-    if (c) owned.push(c);
+    const c = build(entry);
+    if (c) untrained.push(c);
   }
+  owned.push(...bestOutfitPerCharacter(untrained));
 
   const borrow: LegacyCandidate[] = [];
   for (const entry of borrowEntries) {
-    const c = buildCandidate(entry, targetCharaId, branchParent, course, runningStyle, minmax);
+    const c = build(entry);
     if (c) borrow.push(c);
   }
 
   return {
     owned: sortCandidates(owned).slice(0, limit),
-    borrow: sortCandidates(borrow).slice(0, limit),
+    borrow: sortCandidates(bestOutfitPerCharacter(borrow)).slice(0, limit),
   };
 }

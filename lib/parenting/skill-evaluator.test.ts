@@ -6,6 +6,9 @@ import {
   getRecommendedStyleForKit,
 } from "./skill-evaluator";
 import type { Course } from "../skill-engine/types";
+import { skillsById, uniqueInheritMap } from "../data/registry";
+import { evaluateSkillForTrack } from "../evaluator";
+import { computeZonesForSkill, isFirstPlaceInsuranceSkillId } from "./unique-eval-pure";
 
 const kyoto2200Course: Course = {
   id: 10001,
@@ -69,6 +72,24 @@ describe("evaluateUniqueSkill — style/position mismatch filter", () => {
 
     const asRunner = evaluateUniqueSkill(ALMOND_EYE_UNIQUE, kyoto2200Course, 1);
     expect(unknown.tier).toBe(asRunner.tier);
+  });
+});
+
+describe("evaluateUniqueSkill — grade matches the skill evaluator", () => {
+  test("the picker grade is the evaluator's own grade (the one the hover card and detail panel show)", () => {
+    const mismatches: string[] = [];
+    for (const [sourceId, inheritedId] of Object.entries(uniqueInheritMap)) {
+      const skill = skillsById.get(inheritedId);
+      if (!skill || isFirstPlaceInsuranceSkillId(skill.id)) continue;
+      for (const style of [1, 2, 3, 4] as const) {
+        const picker = evaluateUniqueSkill(skill.id, kyoto2200Course, style);
+        if (picker.category === "style_invalid" || picker.category === "rank_invalid") continue;
+        const zones = computeZonesForSkill(skill, kyoto2200Course, style);
+        const evaluator = evaluateSkillForTrack(skill, kyoto2200Course, style, 9, true, zones, undefined, { skipRaceImpact: true });
+        if (picker.tier !== evaluator.tier) mismatches.push(`${sourceId}/${style}: ${picker.tier} vs ${evaluator.tier}`);
+      }
+    }
+    expect(mismatches).toEqual([]);
   });
 });
 

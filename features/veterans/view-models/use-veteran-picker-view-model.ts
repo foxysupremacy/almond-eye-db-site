@@ -11,14 +11,18 @@ import {
 } from "@/lib/lineage/affinity-engine";
 import { calculateLineageBlueStars } from "@/lib/lineage/factor-decoder";
 import type { LegacyUniqueEval } from "@/lib/parenting/types";
-import { getParentInheritedUnique } from "@/lib/parenting/unique-effect-filter";
+import { getParentUnique } from "@/lib/parenting/unique-effect-filter";
 import { getCareerG1Saddles } from "@/lib/parenting/career-engine";
 import { useOwnedUmas } from "@/app/common/hooks/use-owned-umas";
 import { useDeckTrack } from "@/features/deck/state";
 import {
+  effectiveSort,
+  isSortAvailable,
   type VeteranPickerSort,
   type WhiteUniqueInfo,
 } from "@/features/veterans/model/picker-utils";
+
+const SORT_OPTIONS: readonly VeteranPickerSort[] = ["minmax", "affinity", "rank_score", "blue_stars", "skill_effect", "unique_tier"];
 import {
   projectCharacterTemplates,
   projectOwnedUmaEntries,
@@ -36,7 +40,6 @@ import type { Course } from "@/lib/skill-engine/types";
 import type { RunningStyle } from "@/lib/deck/types";
 
 export interface ActiveTabProjection {
-  eligibleCardIds: Set<number>;
   uniqueEvalByCardId: Map<number, LegacyUniqueEval>;
   ownedUmaEntries: OwnedUmaEntry[];
   unifiedVeterans: ReturnType<typeof projectVeteranGroups>;
@@ -44,7 +47,6 @@ export interface ActiveTabProjection {
 }
 
 export const EMPTY_ACTIVE_TAB_PROJECTION: ActiveTabProjection = {
-  eligibleCardIds: new Set(),
   uniqueEvalByCardId: new Map(),
   ownedUmaEntries: [],
   unifiedVeterans: [],
@@ -68,7 +70,8 @@ function loadSort(minmaxEnabled = false): VeteranPickerSort {
       return v;
     }
   } catch {}
-  return minmaxEnabled ? "minmax" : "affinity";
+  // No saved choice: lead with unique value (evolved uniques first); Minmax stays one pick away.
+  return minmaxEnabled ? "skill_effect" : "affinity";
 }
 
 function loadTab(): VeteranPickerTab {
@@ -132,9 +135,9 @@ function cacheProjection<T>(cache: Map<string, T>, key: string, value: T): void 
   }
 }
 
-function resolveWhiteUnique(cardId: number, characterMap: Map<number, CharacterIndexEntry>): WhiteUniqueInfo | null {
+function resolveWhiteUnique(cardId: number, characterMap: Map<number, CharacterIndexEntry>, directParent: boolean): WhiteUniqueInfo | null {
   const character = characterMap.get(cardId);
-  const skill = getParentInheritedUnique(character?.uniqueSkillId);
+  const skill = character ? getParentUnique(character.id, { directParent }) : undefined;
   if (!skill) return null;
   return {
     skillId: skill.id,
@@ -154,11 +157,15 @@ export interface UseVeteranPickerViewModelOptions {
   characters: CharacterIndexEntry[];
   minmaxEnabled?: boolean;
   initialTab?: VeteranPickerTab;
+  /** Picking Parent 1 or 2: evolvable outfits are evaluated with their evolved succession unique. */
+  directParent?: boolean;
 }
 
 export interface VeteranPickerViewModelState {
   readonly activeTab: VeteranPickerTab;
+  /** The sort actually applied on this tab (the saved choice, or a fallback when it has no metric here). */
   readonly sortBy: VeteranPickerSort;
+  readonly sortAvailable: Readonly<Record<VeteranPickerSort, boolean>>;
   readonly search: string;
   readonly normalizedSearch: string;
   readonly activeTabProjection: ActiveTabProjection;
@@ -191,6 +198,7 @@ export function useVeteranPickerViewModel({
   characters,
   minmaxEnabled = false,
   initialTab,
+  directParent = false,
 }: UseVeteranPickerViewModelOptions): VeteranPickerViewModel {
   const initialPickerInput = useMemo<VeteranPickerInput>(() => ({
     initialTab: initialTab ?? (minmaxEnabled ? "recommended" : loadTab()),
@@ -199,7 +207,7 @@ export function useVeteranPickerViewModel({
   }), [initialTab, minmaxEnabled]);
 
   const { state: pickerState, dispatch } = usePickerController(veteranPickerAdapter, initialPickerInput);
-  const { activeTab, sortBy, search } = pickerState;
+  const { activeTab, sortBy: savedSortBy, search } = pickerState;
   const normalizedSearch = useMemo(() => search.trim().toLowerCase(), [search]);
 
   useEffect(() => {
@@ -220,6 +228,15 @@ export function useVeteranPickerViewModel({
   }, [pickerState.sortBy]);
 
   const { course, runningStyle } = useDeckTrack();
+  const sortContext = useMemo(
+    () => ({ minmaxEnabled, hasTarget: Boolean(targetCharaId), hasCourse: Boolean(course) }),
+    [minmaxEnabled, targetCharaId, course],
+  );
+  const sortBy = effectiveSort(savedSortBy, activeTab, sortContext);
+  const sortAvailable = useMemo(
+    () => Object.fromEntries(SORT_OPTIONS.map((sort) => [sort, isSortAvailable(sort, activeTab, sortContext)])) as Record<VeteranPickerSort, boolean>,
+    [activeTab, sortContext],
+  );
   const { ownedUmas } = useOwnedUmas();
   const [expandedCharId, setExpandedCharId] = useState<number | null>(null);
 
@@ -235,15 +252,15 @@ export function useVeteranPickerViewModel({
     countSharedG1Wins,
     calculateBlueStars: (veteran: KyumaruVeteranItem) => calculateLineageBlueStars(veteran).total,
     getCharacterImageUrl,
-    resolveWhiteUnique: (cardId: number) => resolveWhiteUnique(cardId, charaMap),
-  }), [charaMap]);
+    resolveWhiteUnique: (cardId: number) => resolveWhiteUnique(cardId, charaMap, directParent),
+  }), [charaMap, directParent]);
 
-  const evaluationCacheRef = useRef(new Map<string, Pick<ActiveTabProjection, "eligibleCardIds" | "uniqueEvalByCardId">>());
+  const evaluationCacheRef = useRef(new Map<string, Pick<ActiveTabProjection, "uniqueEvalByCardId">>());
   const projectionCacheRef = useRef(new Map<string, ActiveTabProjection>());
 
   const evaluationKey = useMemo(() => {
     if (!isOpen || activeTab === "recommended") return null;
-    return activeTabEvaluationKey({
+    return `${activeTabEvaluationKey({
       activeTab,
       targetCharaId,
       excludedCharId,
@@ -253,8 +270,8 @@ export function useVeteranPickerViewModel({
       veterans,
       characters,
       ownedUmas,
-    });
-  }, [isOpen, activeTab, targetCharaId, excludedCharId, contextParent, course?.id, runningStyle, veterans, characters, ownedUmas]);
+    })}|dp=${directParent ? 1 : 0}`;
+  }, [isOpen, activeTab, targetCharaId, excludedCharId, contextParent, course?.id, runningStyle, veterans, characters, ownedUmas, directParent]);
 
   const projectionKey = evaluationKey === null ? null : `${evaluationKey}|${sortBy}|${normalizedSearch}`;
   const activeCardIds = useMemo(() => activeTab === "veterans" ? veterans.map((vet) => vet.card_id)
@@ -285,11 +302,11 @@ export function useVeteranPickerViewModel({
         cardIds: activeCardIds,
         course: course ?? null,
         runningStyle,
+        directParent,
       },
       {
-        onResult: ({ eligibleCardIds, uniqueEvals }) => {
+        onResult: ({ uniqueEvals }) => {
           cacheProjection(evaluationCacheRef.current, evaluationKey, {
-            eligibleCardIds: new Set(eligibleCardIds),
             uniqueEvalByCardId: new Map(uniqueEvals),
           });
           setReadyEvaluationKey(evaluationKey);
@@ -330,7 +347,6 @@ export function useVeteranPickerViewModel({
         search: normalizedSearch,
         sortBy,
         uniqueEvalByCardId: base.uniqueEvalByCardId,
-        eligibleCardIds: base.eligibleCardIds,
         dependencies: projectionDependencies,
       });
     } else if (activeTab === "veterans") {
@@ -342,7 +358,6 @@ export function useVeteranPickerViewModel({
         search: normalizedSearch,
         sortBy,
         uniqueEvalByCardId: base.uniqueEvalByCardId,
-        eligibleCardIds: base.eligibleCardIds,
         dependencies: projectionDependencies,
       });
     } else if (activeTab === "templates") {
@@ -353,7 +368,6 @@ export function useVeteranPickerViewModel({
         search: normalizedSearch,
         sortBy,
         uniqueEvalByCardId: base.uniqueEvalByCardId,
-        eligibleCardIds: base.eligibleCardIds,
         calculateAffinity: (cardId, targetId) => calculateAffinity({ card_id: cardId }, targetId).total,
       });
     }
@@ -393,6 +407,7 @@ export function useVeteranPickerViewModel({
     state: {
       activeTab,
       sortBy,
+      sortAvailable,
       search,
       normalizedSearch,
       activeTabProjection,

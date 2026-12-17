@@ -68,6 +68,8 @@ export interface ParentingViewModelState {
   readonly runningStyle: ReturnType<typeof useDeck>["runningStyle"];
   readonly pickerContextParent: KyumaruVeteranItem | null;
   readonly activeSlotLabel: string;
+  /** The open picker fills Parent 1 or 2 (only direct parents pass an evolved succession unique). */
+  readonly isDirectParentSlot: boolean;
   readonly excludedCharId: number | null;
 }
 
@@ -307,6 +309,7 @@ export function useParentingViewModel({
       targetCharaId: setup.targetCharaId,
       minmax: { ancestors: minmaxPedigree.ancestors, config: minmaxPedigree.config, target: targetChara, slot: activePickerSlot },
       branchParent,
+      directParent: activePickerSlot === "p1" || activePickerSlot === "p2",
       excludedCharIds,
       course: course ?? null,
       runningStyle: runningStyle ?? null,
@@ -544,6 +547,7 @@ export function useParentingViewModel({
       runningStyle,
       pickerContextParent,
       activeSlotLabel,
+      isDirectParentSlot: activePickerSlot === "p1" || activePickerSlot === "p2",
       excludedCharId,
     },
     commands: {

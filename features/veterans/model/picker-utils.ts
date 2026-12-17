@@ -1,7 +1,38 @@
 import { compareMinmax } from "@/lib/parenting/minmax";
 import type { LegacyCandidate, LegacyUniqueEval } from "@/lib/parenting/types";
+import type { VeteranPickerTab } from "./picker-state";
 
 export type VeteranPickerSort = "minmax" | "affinity" | "rank_score" | "blue_stars" | "skill_effect" | "unique_tier";
+
+export interface SortAvailabilityContext {
+  minmaxEnabled: boolean;
+  hasTarget: boolean;
+  hasCourse: boolean;
+}
+
+/** Fallback order when the saved sort has no metric on the current tab. */
+const SORT_FALLBACK_ORDER: readonly VeteranPickerSort[] = ["affinity", "skill_effect", "unique_tier"];
+
+/**
+ * Whether a sort has a real metric on this tab. Evaluation Score and Blue Stars come from
+ * trained runs, so Owned Umas and All Character Templates have nothing to sort them by.
+ */
+export function isSortAvailable(sort: VeteranPickerSort, tab: VeteranPickerTab, context: SortAvailabilityContext): boolean {
+  switch (sort) {
+    case "minmax": return context.minmaxEnabled && tab === "recommended";
+    case "affinity": return context.hasTarget;
+    case "rank_score":
+    case "blue_stars": return tab === "recommended" || tab === "veterans";
+    case "skill_effect":
+    case "unique_tier": return context.hasCourse;
+  }
+}
+
+/** The sort actually applied: the saved one when available, otherwise the first available fallback. */
+export function effectiveSort(sort: VeteranPickerSort, tab: VeteranPickerTab, context: SortAvailabilityContext): VeteranPickerSort {
+  if (isSortAvailable(sort, tab, context)) return sort;
+  return SORT_FALLBACK_ORDER.find((candidate) => isSortAvailable(candidate, tab, context)) ?? "affinity";
+}
 
 export interface WhiteUniqueInfo {
   skillId: number;
@@ -27,39 +58,34 @@ export function uniqueFireState(uniqueEval?: LegacyUniqueEval): number {
   return uniqueEval.tier === "F" ? 0 : 2;
 }
 
+/** Recommended tab search: English name, Japanese name or title. An empty query returns the list unchanged. */
+export function searchRecommended(candidates: LegacyCandidate[], search: string): LegacyCandidate[] {
+  const query = search.trim().toLowerCase();
+  if (!query) return candidates;
+  return candidates.filter((candidate) =>
+    `${candidate.nameEn} ${candidate.nameJp} ${candidate.titleEn ?? ""}`.toLowerCase().includes(query));
+}
+
 /** Stable candidate ordering shared by the recommendation and owned tabs. */
 export function sortRecommended(
   candidates: LegacyCandidate[],
   mode: VeteranPickerSort,
 ): LegacyCandidate[] {
   if (mode === "minmax") return [...candidates].sort((a, b) => compareMinmax(a.minmax, b.minmax) || b.totalScore - a.totalScore || a.nameEn.localeCompare(b.nameEn));
-  const fire = (candidate: LegacyCandidate) => -uniqueFireState(candidate.uniqueEval);
-  if (mode === "affinity") {
-    return [...candidates].sort((a, b) => fire(a) - fire(b) || b.totalScore - a.totalScore);
-  }
-
-  const sorted = [...candidates];
-  if (mode === "rank_score") {
-    sorted.sort((a, b) => (b.veteran?.rank_score ?? 0) - (a.veteran?.rank_score ?? 0) || b.totalScore - a.totalScore);
-  } else if (mode === "blue_stars") {
-    sorted.sort((a, b) => (b.blueStarsTotal ?? 0) - (a.blueStarsTotal ?? 0) || b.totalScore - a.totalScore);
-  } else if (mode === "skill_effect") {
-    sorted.sort(
-      (a, b) =>
-        fire(a) - fire(b) ||
-        (b.uniqueEval?.score ?? -1) - (a.uniqueEval?.score ?? -1) ||
-        b.totalScore - a.totalScore,
-    );
-  } else if (mode === "unique_tier") {
-    sorted.sort(
-      (a, b) =>
-        fire(a) - fire(b) ||
-        (TIER_ORDER[a.uniqueEval?.tier ?? "F"] ?? 9) -
-          (TIER_ORDER[b.uniqueEval?.tier ?? "F"] ?? 9) ||
-        b.totalScore - a.totalScore,
-    );
-  }
-  return sorted;
+  // Uniques that activate first, then evolved succession uniques (the most a direct parent can pass).
+  const lead = (a: LegacyCandidate, b: LegacyCandidate) =>
+    uniqueFireState(b.uniqueEval) - uniqueFireState(a.uniqueEval) ||
+    Number(Boolean(b.evolvedUnique)) - Number(Boolean(a.evolvedUnique));
+  const metric = (a: LegacyCandidate, b: LegacyCandidate): number => {
+    switch (mode) {
+      case "rank_score": return (b.veteran?.rank_score ?? 0) - (a.veteran?.rank_score ?? 0);
+      case "blue_stars": return (b.blueStarsTotal ?? 0) - (a.blueStarsTotal ?? 0);
+      case "skill_effect": return (b.uniqueEval?.score ?? -1) - (a.uniqueEval?.score ?? -1);
+      case "unique_tier": return (TIER_ORDER[a.uniqueEval?.tier ?? "F"] ?? 9) - (TIER_ORDER[b.uniqueEval?.tier ?? "F"] ?? 9);
+      default: return 0;
+    }
+  };
+  return [...candidates].sort((a, b) => lead(a, b) || metric(a, b) || b.totalScore - a.totalScore);
 }
 
 export function compareUniqueTier(a?: LegacyUniqueEval, b?: LegacyUniqueEval): number {

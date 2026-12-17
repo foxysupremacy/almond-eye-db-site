@@ -49,6 +49,7 @@ export default function ParentingView({ onNavigateToParentDeck }: ParentingViewP
     runningStyle,
     pickerContextParent,
     activeSlotLabel,
+    isDirectParentSlot,
     excludedCharId,
   } = state;
 
@@ -176,6 +177,7 @@ export default function ParentingView({ onNavigateToParentDeck }: ParentingViewP
             minmaxEnabled
             onClose={commands.closePicker}
             slotLabel={activeSlotLabel}
+            directParent={isDirectParentSlot}
             recommendations={pickerRecommendations ?? undefined}
             recommendationsLoading={pickerRecommendationsLoading}
             recommendationsError={pickerRecommendationsError}

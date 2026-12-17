@@ -143,60 +143,13 @@ export function hasMinimumParentSkillEffect(
 
 function mapEvalResult(
   evalResult: SkillEvaluationResult,
-  rawSkill: SkillDetail,
-  course: Course,
+  _rawSkill: SkillDetail,
+  _course: Course,
   skillName: string,
 ): LegacyUniqueEval {
-  let tier =
-    evalResult.tier === "S" &&
-    (evalResult.category === "fastest_accel" || evalResult.category === "carry_over")
-      ? "S+"
-      : (evalResult.tier as LegacyUniqueEval["tier"]);
-
-  switch (evalResult.category) {
-    case "fastest_accel":
-    case "carry_over":
-      tier = "S+";
-      break;
-    case "current_speed":
-      tier = "S";
-      break;
-    case "mid_speed":
-    case "late_speed":
-      tier = "A";
-      break;
-    case "position_accel":
-      tier = "B";
-      break;
-    case "recovery":
-      tier = course && course.length < 2400 ? "D" : "A";
-      break;
-    case "delayed_accel":
-      tier = "C";
-      break;
-    case "dead_accel":
-    case "invalid":
-      tier = "F";
-      break;
-    default:
-      break;
-  }
-
-  const isHybrid =
-    rawSkill?.conditionGroups &&
-    rawSkill.conditionGroups.length >= 2 &&
-    rawSkill.conditionGroups.some(
-      (group) =>
-        ((group.condition ?? "").includes("distance_rate") ||
-          (group.condition ?? "").includes("phase==1") ||
-          (group.condition ?? "").includes("phase_random==1")) &&
-        (group.effects || []).some(
-          (effect) => effect.type === 27 || effect.type === 21 || effect.type === 22,
-        ),
-    ) &&
-    evalResult.category === "fastest_accel";
-
-  if (isHybrid) tier = "S+";
+  // The grade is the evaluator's own (the one the skill hover card and detail panel show),
+  // so a unique never gets one grade in the parent picker and another elsewhere.
+  const tier: LegacyUniqueEval["tier"] = evalResult.tier;
 
   return {
     category: evalResult.category,
@@ -254,7 +207,7 @@ export function evaluateUniqueSkillFromSkill(
     if (runnerEval.category === "fastest_accel") {
       return {
         category: "fastest_accel",
-        tier: "S",
+        tier: runnerEval.tier,
         badge: "1st-Place Insurance",
         badgeClass:
           "bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-400/50 font-semibold",

@@ -70,6 +70,8 @@ export interface LegacyCandidate {
 
   /** Track/style suitability of the inheritable unique (absent when no course selected). */
   uniqueEval?: LegacyUniqueEval;
+  /** A direct parent of this outfit passes the evolved succession unique (Stay Gold, Epiphaneia, Rhein Kraft Eternal Fairytale). */
+  evolvedUnique?: boolean;
 
   minmax?: import("./minmax").MinmaxScore;
   geneticWarnings?: string[];

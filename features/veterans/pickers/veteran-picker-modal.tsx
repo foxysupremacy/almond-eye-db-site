@@ -20,6 +20,7 @@ import { PickerSearchBar } from "@/app/common/ui/controls/picker-search-bar";
 import { TIER_CHIP_CLASSES } from "@/app/common/ui/skills/skill-badges";
 import { Badge } from "@/app/common/ui/primitives/badge";
 import {
+  searchRecommended,
   sortRecommended,
   type VeteranPickerSort,
   type WhiteUniqueInfo,
@@ -29,7 +30,7 @@ import { createCharacterVeteranTemplate } from "@/features/veterans/model/charac
 import { type VeteranPickerTab } from "@/features/veterans/model/picker-state";
 import { useVeteranPickerViewModel } from "../view-models/use-veteran-picker-view-model";
 import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
-import { getParentInheritedUnique } from "@/lib/parenting/unique-effect-filter";
+import { getParentUnique } from "@/lib/parenting/unique-effect-filter";
 import { charactersByCharId } from "@/lib/api";
 import {
   AlertTriangleIcon,
@@ -70,17 +71,19 @@ interface VeteranPickerModalProps {
   contextParent?: KyumaruVeteranItem | null;
   minmaxEnabled?: boolean;
   initialTab?: "recommended" | "owned" | "veterans" | "templates";
+  /** Picking Parent 1 or 2: evolvable outfits pass their evolved succession unique. */
+  directParent?: boolean;
 }
 
 type PickerTab = VeteranPickerTab;
 type SortBy = VeteranPickerSort;
 
-/** White (inherit) version of a character's unique skill, from the generated inherit map. */
-function resolveWhiteUnique(cardId: number): WhiteUniqueInfo | null {
+/** The unique this outfit passes on as a parent: the evolved succession skill for a direct parent, else the white inherit. */
+function resolveWhiteUnique(cardId: number, directParent: boolean): WhiteUniqueInfo | null {
   const chara =
     charactersById.get(cardId) ?? charactersByCharId.get(getCharaIdFromCardId(cardId));
   if (!chara?.uniqueSkillId) return null;
-  const raw = getParentInheritedUnique(chara.uniqueSkillId);
+  const raw = getParentUnique(chara.id, { directParent });
   if (!raw) return null;
   return {
     skillId: raw.id,
@@ -137,7 +140,7 @@ function RecommendedRow({
               nameJp: whiteUnique.nameJp,
               rarity: whiteUnique.rarity,
               iconId: whiteUnique.iconId,
-              cardName: `${candidate.nameEn} · white inherit`,
+              cardName: `${candidate.nameEn} · ${candidate.evolvedUnique ? "evolved inherit" : "white inherit"}`,
             }}
             size="xs"
             isParentMode
@@ -167,6 +170,11 @@ function RecommendedRow({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        {candidate.evolvedUnique && (
+          <Badge size="compact" emphasis="solid" tone="sakura" className="font-bold" title="As a direct parent this outfit passes its evolved inherited unique (assumes you own the outfit)">
+            Evolved
+          </Badge>
+        )}
         {candidate.uniqueEval && (
           <TierChip tier={candidate.uniqueEval.tier ?? "Unrated"} title={candidate.uniqueEval.explanation} />
         )}
@@ -204,20 +212,24 @@ function RecommendedRow({
 function RecommendedTabContent({
   recommendations,
   sortBy,
+  search,
+  directParent,
   onSelect,
 }: {
   recommendations: PickerRecommendations;
   sortBy: SortBy;
+  directParent: boolean;
+  search: string;
   onSelect: (candidate: LegacyCandidate) => void;
 }) {
   const { borrowUsed, runLabel, contextNote } = recommendations;
   const owned = useMemo(
-    () => sortRecommended(recommendations.owned, sortBy),
-    [recommendations.owned, sortBy]
+    () => sortRecommended(searchRecommended(recommendations.owned, search), sortBy),
+    [recommendations.owned, search, sortBy]
   );
   const borrow = useMemo(
-    () => sortRecommended(recommendations.borrow, sortBy),
-    [recommendations.borrow, sortBy]
+    () => sortRecommended(searchRecommended(recommendations.borrow, search), sortBy),
+    [recommendations.borrow, search, sortBy]
   );
 
   const borrowBadgeLabel = borrowUsed
@@ -227,7 +239,7 @@ function RecommendedTabContent({
   if (owned.length === 0 && borrow.length === 0) {
     return (
       <div className="py-16 text-center text-xs text-[var(--ink-3)]">
-        No recommended candidates. All characters may be filtered out by the track/style rule.
+        {search.trim() ? "No recommended candidates match the search." : "No recommended candidates. All characters may be filtered out by the track/style rule."}
       </div>
     );
   }
@@ -255,7 +267,7 @@ function RecommendedTabContent({
                 key={c.charId}
                 rank={i + 1}
                 candidate={c}
-                whiteUnique={resolveWhiteUnique(c.cardId)}
+                whiteUnique={resolveWhiteUnique(c.cardId, directParent)}
                 isBorrow={false}
                 borrowUsed={false}
                 onSelect={() => onSelect(c)}
@@ -285,7 +297,7 @@ function RecommendedTabContent({
                 key={c.charId}
                 rank={i + 1}
                 candidate={c}
-                whiteUnique={resolveWhiteUnique(c.cardId)}
+                whiteUnique={resolveWhiteUnique(c.cardId, directParent)}
                 isBorrow
                 borrowUsed={borrowUsed}
                 onSelect={() => onSelect(c)}
@@ -464,6 +476,7 @@ export default function VeteranPickerModal({
   contextParent,
   initialTab,
   minmaxEnabled = false,
+  directParent = false,
 }: VeteranPickerModalProps) {
   const { state: vmState, commands: vmCommands } = useVeteranPickerViewModel({
     isOpen,
@@ -474,11 +487,13 @@ export default function VeteranPickerModal({
     characters,
     minmaxEnabled,
     initialTab,
+    directParent,
   });
 
   const {
     activeTab,
-    sortBy: savedSortBy,
+    sortBy,
+    sortAvailable,
     search,
     normalizedSearch,
     activeTabProjection,
@@ -498,7 +513,6 @@ export default function VeteranPickerModal({
   } = vmCommands;
 
   const hasRecommendations = Boolean(recommendations || recommendationsLoading || recommendationsError);
-  const sortBy = savedSortBy === "minmax" && activeTab !== "recommended" ? "affinity" : savedSortBy;
   const [visibleLimit, setVisibleLimit] = useState(36);
 
   useEffect(() => {
@@ -637,7 +651,7 @@ export default function VeteranPickerModal({
               className="w-full"
               label="Sort candidates"
               triggerLabel="Sort"
-              options={[...(minmaxEnabled ? [{ value: "minmax", label: "Minmax Genetics", disabled: activeTab !== "recommended" }] : []), { value: "affinity", label: "Compatibility Affinity", disabled: !targetCharaId }, { value: "rank_score", label: "Evaluation Score" }, { value: "blue_stars", label: "Lineage Blue Stars" }, { value: "skill_effect", label: "Unique Skill Effect", disabled: !course }, { value: "unique_tier", label: "Unique Rating (S/A/B/C)", disabled: !course }]}
+              options={[...(minmaxEnabled ? [{ value: "minmax", label: "Minmax Genetics", disabled: !sortAvailable.minmax }] : []), { value: "affinity", label: "Compatibility Affinity", disabled: !sortAvailable.affinity }, { value: "rank_score", label: "Evaluation Score", disabled: !sortAvailable.rank_score }, { value: "blue_stars", label: "Lineage Blue Stars", disabled: !sortAvailable.blue_stars }, { value: "skill_effect", label: "Unique Skill Effect", disabled: !sortAvailable.skill_effect }, { value: "unique_tier", label: "Unique Rating (S/A/B/C)", disabled: !sortAvailable.unique_tier }]}
             />
           </div>
         </div>
@@ -648,6 +662,8 @@ export default function VeteranPickerModal({
             <RecommendedTabContent
               recommendations={recommendations}
               sortBy={sortBy}
+              search={search}
+              directParent={directParent}
               onSelect={(candidate) => {
                 if (onSelectCandidate) {
                   onSelectCandidate(candidate);
@@ -961,7 +977,7 @@ export default function VeteranPickerModal({
                   const affResult = targetCharaId
                     ? calculateAffinity({ card_id: chara.id }, targetCharaId)
                     : null;
-                  const whiteUnique = resolveWhiteUnique(chara.id);
+                  const whiteUnique = resolveWhiteUnique(chara.id, directParent);
                   const uniqueEval = uniqueEvalByCardId.get(chara.id);
 
                   return (
