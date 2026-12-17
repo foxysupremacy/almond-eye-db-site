@@ -47,7 +47,7 @@ export function PickerSearchBar({
       <Input
         ref={setInputRef}
         placeholder={placeholder}
-        className={inputClassName ?? DEFAULT_INPUT_CLASS}
+        className={`picker-search-input ${inputClassName ?? DEFAULT_INPUT_CLASS}`}
       />
       {value && (
         <Button

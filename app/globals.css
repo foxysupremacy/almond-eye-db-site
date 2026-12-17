@@ -329,6 +329,14 @@
     color: inherit;
   }
 
+  /* PickerSearchBar renders <input type="search"> with its own clear button; hide the browser's
+     clear ✕ there only (plain search inputs elsewhere still rely on it). */
+  .picker-search-input::-webkit-search-cancel-button,
+  .picker-search-input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   :focus-visible {
     outline: 2px solid var(--turf-fill);
     outline-offset: 2px;
