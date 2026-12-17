@@ -200,5 +200,5 @@ describe("pipeline deduplication, Zod validation & sharding", () => {
     const res = await runOptimizeAndPublishR2(ctx);
     expect(res.status).toBe("dry-run");
     expect((res.details?.pngCount as number) ?? 0).toBeGreaterThan(0);
-  });
+  }, 20_000); // walks ~950 image files; slow file access (e.g. a OneDrive folder) under a full run
 });

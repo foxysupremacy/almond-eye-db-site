@@ -139,7 +139,9 @@ export function AppSelect({
     <Select
       id={id}
       aria-label={label}
-      value={selected ? selectWireValue(value) : undefined}
+      // null, not undefined: React Aria treats undefined as uncontrolled and warns when it later
+      // becomes a value (e.g. the track bar renders before its options load).
+      value={selected ? selectWireValue(value) : null}
       onChange={(wire) => {
         if (typeof wire === "string") onValueChange(selectAppValue(wire));
       }}
