@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Course } from "../skill-engine/types";
 import { runStaminaSim } from "./simulate";
-import { defaults, kyoto2200 } from "./test-fixtures";
+import { cpuMs, defaults, kyoto2200 } from "./test-fixtures";
 
 const turf1000: Course = { ...kyoto2200, id: 99_010, length: 1000, distance: 1 };
 const dirt3600: Course = { ...kyoto2200, id: 99_011, length: 3600, distance: 4, terrain: 2 };
@@ -42,7 +42,7 @@ test("R14: goalReachPct >= maxSpurtPct on a borderline build (default seed)", ()
 
 test("1000 runs on 2200 m finish under 1000 ms in bun", () => {
   const input = { ...defaults, recovery: [1, 1, 1, 0, 0, 0, 0], hpLoss: [1, 0, 0, 0, 0, 0], toggles: allOn };
-  const t0 = performance.now();
-  runStaminaSim(input, kyoto2200, { runs: 1000 });
-  expect(performance.now() - t0).toBeLessThan(1000);
+  expect(cpuMs(() => {
+    runStaminaSim(input, kyoto2200, { runs: 1000 });
+  })).toBeLessThan(1000);
 });

@@ -11,7 +11,7 @@ import { createRng } from "./rng";
 import { simulateRun, type RunFrame } from "./run";
 import { lastSpurtSpeedMax } from "./spurt";
 import { raceContext } from "./stats";
-import { defaults, kyoto2200 } from "./test-fixtures";
+import { cpuMs, defaults, kyoto2200 } from "./test-fixtures";
 import type { Rng, StaminaInput } from "./types";
 
 const DT = 1 / 15;
@@ -504,9 +504,9 @@ test("mechanics are allocation-light: 1000 runs with mechanics stay within the b
   const input = { ...defaults, toggles: { ...defaults.toggles, kakari: true } };
   const ctx = raceContext(input, { ...kyoto2200, length: 3200 });
   const rng = createRng(3);
-  const t0 = performance.now();
-  for (let i = 0; i < 1000; i++) simulateRun(ctx, rng, { heals: [] }, initMechanics(input, ctx, rng));
-  expect(performance.now() - t0).toBeLessThan(1000);
+  expect(cpuMs(() => {
+    for (let i = 0; i < 1000; i++) simulateRun(ctx, rng, { heals: [] }, initMechanics(input, ctx, rng));
+  })).toBeLessThan(1000);
 });
 
 describe("toggled mechanics", () => {

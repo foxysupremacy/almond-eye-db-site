@@ -4,7 +4,7 @@ import { createRng } from "./rng";
 import { sectionAt, simulateRun, type RunEvents } from "./run";
 import { lastSpurtSpeedMax } from "./spurt";
 import { raceContext } from "./stats";
-import { defaults, kyoto2200 } from "./test-fixtures";
+import { cpuMs, defaults, kyoto2200 } from "./test-fixtures";
 
 const NO_EVENTS: RunEvents = { heals: [] };
 const long3200: Course = { ...kyoto2200, id: 99_001, length: 3200, distance: 4 };
@@ -102,9 +102,9 @@ test("section index is 1..24 by equal distance (doc §Section)", () => {
 test("1000 runs stay within the per-calculation budget", () => {
   const ctx = raceContext(defaults, long3200);
   const rng = createRng(3);
-  const t0 = performance.now();
-  for (let i = 0; i < 1000; i++) simulateRun(ctx, rng, NO_EVENTS);
-  expect(performance.now() - t0).toBeLessThan(1000);
+  expect(cpuMs(() => {
+    for (let i = 0; i < 1000; i++) simulateRun(ctx, rng, NO_EVENTS);
+  })).toBeLessThan(1000);
 });
 
 test("3x 9.5% mid-race heals flip maxSpurt false -> true on a borderline uma at the same seed", () => {

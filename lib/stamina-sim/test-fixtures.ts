@@ -18,3 +18,14 @@ export const defaults: StaminaInput = {
   toggles: { dueling: false, spotStruggle: false, kakari: false },
   groundCondition: 2,
 };
+
+/**
+ * Processor time `work` uses, in ms. Speed budgets use this instead of elapsed time, which also counts the time spent
+ * waiting for other programs: on a busy machine 0.4 s of simulation took 3 s and failed a 1 s budget.
+ */
+export function cpuMs(work: () => void): number {
+  const start = process.cpuUsage();
+  work();
+  const used = process.cpuUsage(start);
+  return (used.user + used.system) / 1000;
+}
