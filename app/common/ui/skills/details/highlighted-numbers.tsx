@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import type { SkillEvaluationResult } from "@/lib/evaluator";
 import { EFFECT_LABELS } from "@/lib/skill-engine/describe";
 import type { SkillEffectScalingResolution } from "@/lib/skill-scaling";
+import type { TriggerBoostWindow } from "@/lib/race-impact/types";
 import { TimerIcon, FlagIcon, ChevronDownIcon, ChevronUpIcon } from "@/app/common/ui/primitives/icons";
 
 /**
@@ -23,8 +24,9 @@ export function HighlightText({
   // - Quantities with units: +0.40 m/s², -0.35 m/s, 1,466.7m, 1467m, +0m, +333m, 3.96s, ~79.2m, 100%, 5.5%, 2.2×
   // - Ranks: 1st, 2nd, 4th–7th, 1st–2nd
   // - Mathematical expressions: 2200m × 2/3 = 1466.7m
+  // A unit must end there: "2/3 spurt" is not "3 s".
   const pattern =
-    /([+−-]?\d+(?:,\d+)*(?:\.\d+)?\s*(?:m\/s²|m\/s|s|m|%|pts|km\/h)|\b[+−-]\d+(?:,\d+)*(?:\.\d+)?m\b|\b\d+(?:,\d+)*(?:\.\d+)?\s*(?:m\/s²|m\/s|s|m|%|pts)\b|\b\d+(?:st|nd|rd|th)(?:–\d+(?:st|nd|rd|th))?\b|\b\d+(?:\.\d+)?×)/gi;
+    /([+−-]?\d+(?:,\d+)*(?:\.\d+)?\s*(?:m\/s²|m\/s|s|m|%|pts|km\/h)(?![a-z])|\b[+−-]\d+(?:,\d+)*(?:\.\d+)?m\b|\b\d+(?:,\d+)*(?:\.\d+)?\s*(?:m\/s²|m\/s|s|m|%|pts)\b|\b\d+(?:st|nd|rd|th)(?:–\d+(?:st|nd|rd|th))?\b|\b\d+(?:\.\d+)?×)/gi;
 
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -107,17 +109,20 @@ export function FormattedEffectBadges({
   baseTime,
   courseLength,
   effectScalings = [],
+  boost = null,
   className = "",
 }: {
   effects: Array<{ type: number; value: number; target?: number; target_details?: number }>;
   effectScalings?: SkillEffectScalingResolution[];
   baseTime: number | null | undefined;
   courseLength: number;
+  /** This trigger's boost in the simulated race (the Race Lab chart's strip); without it, a flat 20 m/s estimate. */
+  boost?: TriggerBoostWindow | null;
   className?: string;
 }) {
   const hasDuration = baseTime != null && baseTime > 0 && Number.isFinite(baseTime);
-  const durationS = hasDuration ? (baseTime! * courseLength) / 10_000_000 : 0;
-  const distanceM = durationS > 0 ? durationS * 20.0 : 0;
+  const durationS = boost ? boost.durationSeconds : hasDuration ? (baseTime! * courseLength) / 10_000_000 : 0;
+  const distanceM = boost ? boost.endMeter - boost.startMeter : durationS * 20.0;
 
   const visible = effects.map((effect, effectIndex) => ({ effect, effectIndex })).filter(({ effect }) => {
     const meta = EFFECT_LABELS[effect.type];
@@ -305,6 +310,8 @@ export function CalculationBreakdownPanel({
 }) {
   const [showMathSteps, setShowMathSteps] = useState(false);
   const { calculationBreakdown, timingAnalysis } = evaluation;
+  // Same distance as the first trigger badge and the Race Lab chart when the race was simulated.
+  const firstBoost = evaluation.raceImpact?.trace?.boostWindows?.[0] ?? null;
 
   const delayTextClass =
     calculationBreakdown.delayStatus === "optimal"
@@ -389,7 +396,9 @@ export function CalculationBreakdownPanel({
               : "Instant"}
           </div>
           <div className={`mt-1 ${compact ? "text-[10px]" : "text-[11px]"} font-medium text-[var(--ink-2)]`}>
-            {calculationBreakdown.estimatedDistanceMeters > 0
+            {firstBoost
+              ? `~${Math.round(firstBoost.endMeter - firstBoost.startMeter)}m covered`
+              : calculationBreakdown.estimatedDistanceMeters > 0
               ? `~${calculationBreakdown.estimatedDistanceMeters}m covered`
               : "Instant Velocity Jump"}
           </div>

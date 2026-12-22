@@ -54,6 +54,11 @@ interface CharacterCardProps {
 }
 
 const fmt = (n: number) => n.toFixed(2);
+
+/** HP a build restores, or spends when negative (some skills cost HP). */
+export function hpChange(percent: number): { label: string; costs: boolean } {
+  return { label: `${percent < 0 ? "−" : "+"}${Math.abs(percent).toFixed(1)}% HP`, costs: percent < 0 };
+}
 const PRIMARY_TOTAL = "font-mono text-sm font-semibold tabular-nums text-[var(--ink-1)]";
 const MUTED_TOTAL = "font-mono text-[11px] tabular-nums text-[var(--ink-3)]";
 
@@ -188,7 +193,7 @@ export function CharacterCard({
             <span className={model.metric === "best" ? PRIMARY_TOTAL : MUTED_TOTAL}>{fmt(model.totalMax)} max</span>
           </span>
           {model.recoveryHpPercent != null ? (
-            <span className="mt-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--turf-ink)]">+{model.recoveryHpPercent.toFixed(1)}% HP</span>
+            <span className={`mt-0.5 font-mono text-[11px] font-semibold tabular-nums ${hpChange(model.recoveryHpPercent).costs ? "text-[var(--gold-dark)]" : "text-[var(--turf-ink)]"}`}>{hpChange(model.recoveryHpPercent).label}</span>
           ) : null}
         </span>
       </button>

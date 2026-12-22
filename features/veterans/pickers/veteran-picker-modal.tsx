@@ -20,6 +20,8 @@ import { PickerSearchBar } from "@/app/common/ui/controls/picker-search-bar";
 import { TIER_CHIP_CLASSES } from "@/app/common/ui/skills/skill-badges";
 import { Badge } from "@/app/common/ui/primitives/badge";
 import {
+  SORT_LABELS,
+  recommendedCountLabel,
   searchRecommended,
   sortRecommended,
   type VeteranPickerSort,
@@ -566,7 +568,9 @@ export default function VeteranPickerModal({
                 Select {slotLabel}
               </h3>
               <Badge size="compact" tone="gold" emphasis="solid" className="font-mono font-semibold tabular-nums">
-                {tabContentLoading ? "Loading…" : activeTab === "veterans"
+                {activeTab === "recommended"
+                  ? recommendations ? recommendedCountLabel(recommendations, search) : recommendationsError ? "Unavailable" : "Loading…"
+                  : tabContentLoading ? "Loading…" : activeTab === "veterans"
                   ? `${unifiedVeterans.length} Umas (${veterans.length} Runs)`
                   : activeTab === "owned"
                     ? `${ownedUmaEntries.length} Owned`
@@ -575,7 +579,7 @@ export default function VeteranPickerModal({
             </div>
             <p className="text-xs text-white/80">
               {targetCharaId
-                ? "Sorted by compatibility affinity with the selected Trainee."
+                ? `Sorted by ${SORT_LABELS[sortBy]}.`
                 : "Select a horse from your Hall of Fame or character roster."}
             </p>
           </div>
@@ -651,7 +655,7 @@ export default function VeteranPickerModal({
               className="w-full"
               label="Sort candidates"
               triggerLabel="Sort"
-              options={[...(minmaxEnabled ? [{ value: "minmax", label: "Minmax Genetics", disabled: !sortAvailable.minmax }] : []), { value: "affinity", label: "Compatibility Affinity", disabled: !sortAvailable.affinity }, { value: "rank_score", label: "Evaluation Score", disabled: !sortAvailable.rank_score }, { value: "blue_stars", label: "Lineage Blue Stars", disabled: !sortAvailable.blue_stars }, { value: "skill_effect", label: "Unique Skill Effect", disabled: !sortAvailable.skill_effect }, { value: "unique_tier", label: "Unique Rating (S/A/B/C)", disabled: !sortAvailable.unique_tier }]}
+              options={[...(minmaxEnabled ? [{ value: "minmax", label: SORT_LABELS.minmax, disabled: !sortAvailable.minmax }] : []), { value: "affinity", label: SORT_LABELS.affinity, disabled: !sortAvailable.affinity }, { value: "rank_score", label: SORT_LABELS.rank_score, disabled: !sortAvailable.rank_score }, { value: "blue_stars", label: SORT_LABELS.blue_stars, disabled: !sortAvailable.blue_stars }, { value: "skill_effect", label: SORT_LABELS.skill_effect, disabled: !sortAvailable.skill_effect }, { value: "unique_tier", label: SORT_LABELS.unique_tier, disabled: !sortAvailable.unique_tier }]}
             />
           </div>
         </div>

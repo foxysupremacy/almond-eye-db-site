@@ -267,6 +267,7 @@ export function SkillDetailPanel({
                           effects={(g.effects as Array<{ type: number; value: number }>) ?? []}
                           effectScalings={effectScalings}
                           baseTime={g.base_time}
+                          boost={evaluation?.raceImpact?.trace?.boostWindows?.find((window) => window.triggerIndex === gi)}
                           courseLength={course?.length ?? 0}
                         />
                         {!g.effects?.length && effectLine && (

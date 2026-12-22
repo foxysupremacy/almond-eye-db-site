@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { LegacyCandidate, LegacyUniqueEval } from "@/lib/parenting/types";
-import { compareUniqueTier, effectiveSort, isSortAvailable, searchRecommended, sortRecommended, uniqueFireState, type VeteranPickerSort } from "./picker-utils";
+import { SORT_LABELS, compareUniqueTier, effectiveSort, isSortAvailable, recommendedCountLabel, searchRecommended, sortRecommended, uniqueFireState, type VeteranPickerSort } from "./picker-utils";
 
 function candidate(cardId: number, totalScore: number, tier?: string, score = 0): LegacyCandidate {
   return {
@@ -98,6 +98,12 @@ describe("Recommended tab search", () => {
     const list = [kitasan, almond];
     expect(searchRecommended(list, "")).toBe(list);
   });
+
+  test("the picker's count covers both lists and follows the search", () => {
+    const lists = { owned: [kitasan, almond], borrow: [almond] };
+    expect(recommendedCountLabel(lists, "")).toBe("2 Yours · 1 Borrow");
+    expect(recommendedCountLabel(lists, "kitasan")).toBe("1 Yours · 0 Borrow");
+  });
 });
 
 describe("Recommended display order puts evolved uniques first", () => {
@@ -122,4 +128,9 @@ describe("unrated uniques in the Unique Rating order", () => {
     expect(compareUniqueTier(ev(null), ev("D"))).toBeGreaterThan(0);
     expect(compareUniqueTier(ev(null), ev("F"))).toBeLessThan(0);
   });
+});
+
+test("every sort has a label, used by both the menu and the picker's subtitle", () => {
+  const sorts: VeteranPickerSort[] = ["minmax", "affinity", "rank_score", "blue_stars", "skill_effect", "unique_tier"];
+  expect(sorts.map((sort) => SORT_LABELS[sort]).every((label) => label.length > 0)).toBe(true);
 });

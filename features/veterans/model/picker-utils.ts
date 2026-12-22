@@ -4,6 +4,15 @@ import type { VeteranPickerTab } from "./picker-state";
 
 export type VeteranPickerSort = "minmax" | "affinity" | "rank_score" | "blue_stars" | "skill_effect" | "unique_tier";
 
+export const SORT_LABELS: Record<VeteranPickerSort, string> = {
+  minmax: "Minmax Genetics",
+  affinity: "Compatibility Affinity",
+  rank_score: "Evaluation Score",
+  blue_stars: "Lineage Blue Stars",
+  skill_effect: "Unique Skill Effect",
+  unique_tier: "Unique Rating (S/A/B/C)",
+};
+
 export interface SortAvailabilityContext {
   minmaxEnabled: boolean;
   hasTarget: boolean;
@@ -70,6 +79,11 @@ export function searchRecommended(candidates: LegacyCandidate[], search: string)
   if (!query) return candidates;
   return candidates.filter((candidate) =>
     `${candidate.nameEn} ${candidate.nameJp} ${candidate.titleEn ?? ""}`.toLowerCase().includes(query));
+}
+
+/** Header count for the Recommended tab: one number per list, since a character can be in both. */
+export function recommendedCountLabel(lists: { owned: LegacyCandidate[]; borrow: LegacyCandidate[] }, search: string): string {
+  return `${searchRecommended(lists.owned, search).length} Yours · ${searchRecommended(lists.borrow, search).length} Borrow`;
 }
 
 /** Stable candidate ordering shared by the recommendation and owned tabs. */
