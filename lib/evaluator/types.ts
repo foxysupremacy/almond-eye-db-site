@@ -55,7 +55,11 @@ export interface CalculationBreakdown {
 }
 
 export interface SkillEvaluationResult {
-  /** Canonical rating behind score/tier/stars; absent when the caller skipped it or no course is set. */
+  /** Rankings Bashin behind score/tier/stars, for speed, acceleration and running-stat skills. */
+  raceGrade?: import("../race-impact/grade").RaceGrade;
+  /** The skill's analysed conditions (which ones are assumed), for the detail panel; only with full detail. */
+  conditionAnalysis?: import("../skill-rating/types").SkillAnalysis;
+  /** Rating behind score/tier/stars for skills the Rankings engine cannot value (healing, stamina, debuffs). */
   canonicalRating?: import("../skill-rating/types").SkillRating;
   score: number;
   /** null: the rating is partial (part of the skill is not modelled), so no grade is given. */

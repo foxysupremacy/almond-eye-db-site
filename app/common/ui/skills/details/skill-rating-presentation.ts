@@ -26,7 +26,7 @@ export function skillRatingZones(analysis: SkillAnalysis): SkillZoneResult[] {
  * Assumed clauses for one trigger, from every analysed scenario rather than only the selected one (K1):
  * a branch the rating did not select still shows which of its conditions are assumed, not checked.
  */
-export function assumptionsForTrigger(rating: SkillRating, triggerIndex: number): AssumedClause[] {
+export function assumptionsForTrigger(rating: Pick<SkillRating, "scenarios">, triggerIndex: number): AssumedClause[] {
   const seen = new Set<string>();
   return rating.scenarios
     .flatMap((scenario) => scenario.paths)

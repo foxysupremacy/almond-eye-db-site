@@ -1,4 +1,4 @@
-import type { Course } from "../skill-engine/types";
+import type { Course, RaceParameters } from "../skill-engine/types";
 import { CourseHelpers } from "../skill-engine/course";
 import type { RunningStyle } from "../deck/types";
 import { getInheritableSkillForGold } from "../skills/rarity";
@@ -30,6 +30,7 @@ import {
 } from "../race-impact";
 import { getCachedRatingSession, getDefaultRatingEnvironment } from "../skill-rating/environment";
 import type { RatingEnvironment } from "../skill-rating/types";
+import { cachedRaceGrade } from "../race-impact/grade";
 
 export interface EvaluationOptions {
   skipTriggerEvaluations?: boolean;
@@ -39,8 +40,8 @@ export interface EvaluationOptions {
   /** Unique-skill level for race impact; default Lv1 (same as Rankings/modal). */
   uniqueLevel?: number;
   /**
-   * Skip the canonical rating (the slow part, ~7-13 ms a skill on first use). For callers that only read
-   * activation or the descriptive category, never the grade: they get the tactical heuristic's grade.
+   * Skip the site grade (the slow part). For callers that only read activation or the descriptive category,
+   * never the grade: they get the tactical heuristic's grade.
    */
   skipCanonicalRating?: boolean;
   /**
@@ -49,15 +50,17 @@ export interface EvaluationOptions {
    */
   ratingEnvironment?: RatingEnvironment;
   /**
-   * "full" (default) adds the rating's timeline trace and distribution, which only the detail panel shows.
+   * "full" (default) adds what only the detail panel shows: the condition analysis, and for skills graded by the
+   * rating engine its timeline trace and distribution.
    * Callers that rate many skills (parent picker, Recommended) ask for "summary": same score and grade.
    */
   ratingDetail?: "summary" | "full";
 }
 
 /**
- * Primary skill evaluation function. The grade (score, tier, stars) comes from the canonical rating
- * engine (`lib/skill-rating`), the same everywhere on the site; the tactical pass below supplies the
+ * Primary skill evaluation function. The grade (score, tier, stars) is the same everywhere on the site: speed,
+ * acceleration and running-stat skills are graded by their Rankings Bashin (`lib/race-impact/grade.ts`), everything
+ * else (healing, stamina, debuffs) by the rating engine (`lib/skill-rating`). The tactical pass below supplies the
  * descriptive parts (category, badge, timing, special effects, race impact, breakdown).
  */
 export function evaluateSkillForTrack(
@@ -75,32 +78,43 @@ export function evaluateSkillForTrack(
   if (options?.skipCanonicalRating || !course || !environment) return result;
   const ground = raceParams?.groundCondition;
   const groundCondition = typeof ground === "string" ? (Number.isFinite(Number(ground)) ? Number(ground) : undefined) : ground ?? undefined;
+  const profile = options?.raceImpactProfile ?? defaultRaceImpactProfile();
   const session = getCachedRatingSession({
     course,
     style: runningStyle ?? null,
     racerCount,
     raceParameters: groundCondition == null ? undefined : { groundCondition },
-    profile: options?.raceImpactProfile ?? defaultRaceImpactProfile(),
+    profile,
   }, environment);
   // Parent mode rates what is inherited: a gold skill's white version, a unique's inherited version.
   const rarity = skill.rarity ?? 0;
   const variant = !isParentMode ? "original" : rarity === 2 ? "parent-factor" : rarity >= 3 && rarity <= 5 ? "inherited-unique" : "original";
-  const rating = session.evaluate({ skill, variant }, { detail: options?.ratingDetail ?? "full" });
-  const factorTier = rating.tier === "S" || rating.tier === "A" || rating.tier === "B" ? rating.tier : rating.tier ? "C" : result.parentMeta?.factorTier;
+  const detail = options?.ratingDetail ?? "full";
+  const graded = variant === "original" ? skill : environment.resolveVariant?.(skill, variant) ?? null;
+  const raceGrade = graded && cachedRaceGrade({
+    skill: graded, course, style: runningStyle, racerCount, profile, uniqueLevel: options?.uniqueLevel,
+    raceParams: { ...(raceParams as Partial<RaceParameters> | undefined), groundCondition },
+    // The caller's zones belong to the skill it passed, not to the inherited version graded in parent mode.
+    zones: graded === skill ? zones : undefined,
+  });
+  const rating = raceGrade ? null : session.evaluate({ skill, variant }, { detail });
+  const grade = raceGrade || rating!;
+  const factorTier = grade.tier === "S" || grade.tier === "A" || grade.tier === "B" ? grade.tier : grade.tier ? "C" : result.parentMeta?.factorTier;
   // The breakdown's last step states the verdict; it must name the grade shown above it.
   const steps = result.calculationBreakdown.steps.map((step) => step.title.startsWith("5. ")
     ? {
         ...step,
-        formula: `Verdict: ${rating.tier ?? "Unrated"} Tier${rating.stars ? ` (${rating.stars}★)` : ""} · ${rating.score.toFixed(1)} rating pts`,
-        badgeType: (rating.stars ?? 0) >= 4 ? "optimal" as const : rating.stars === 3 ? "warning" as const : rating.stars ? "error" as const : "neutral" as const,
+        formula: `Verdict: ${grade.tier ?? "Unrated"} Tier${grade.stars ? ` (${grade.stars}★)` : ""} · ${raceGrade ? `${raceGrade.bashin.toFixed(2)} Bashin` : `${grade.score.toFixed(1)} rating pts`}`,
+        badgeType: (grade.stars ?? 0) >= 4 ? "optimal" as const : grade.stars === 3 ? "warning" as const : grade.stars ? "error" as const : "neutral" as const,
       }
     : step);
   return {
     ...result,
-    canonicalRating: rating,
-    score: rating.score,
-    tier: rating.tier,
-    stars: rating.stars,
+    ...(raceGrade ? { raceGrade } : { canonicalRating: rating! }),
+    ...(detail === "full" ? { conditionAnalysis: rating ?? session.analyze({ skill, variant }) } : {}),
+    score: grade.score,
+    tier: grade.tier,
+    stars: grade.stars,
     calculationBreakdown: { ...result.calculationBreakdown, steps },
     parentMeta: result.parentMeta && factorTier ? { ...result.parentMeta, factorTier } : result.parentMeta,
   };

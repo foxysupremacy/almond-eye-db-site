@@ -14,6 +14,7 @@ import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { CardSourceIcon, splitStylePrefix } from "@/app/common/ui/skills/skill-badges";
 import { ConditionChips } from "@/app/common/ui/skills/details/condition-chips";
 import { SkillRatingSummary } from "@/app/common/ui/skills/details/skill-rating-summary";
+import { RaceGradeSummary } from "@/app/common/ui/skills/details/race-grade-summary";
 import { assumptionsForTrigger } from "@/app/common/ui/skills/details/skill-rating-presentation";
 import { hexToRgba } from "@/app/common/ui/primitives/color-utils";
 import {
@@ -256,7 +257,7 @@ export function SkillDetailPanel({
                           precondition={g.precondition}
                           scalingNeeds={effectScalings}
                           selectedUma={selectedUma}
-                          assumptions={evaluation?.canonicalRating ? assumptionsForTrigger(evaluation.canonicalRating, gi) : undefined}
+                          assumptions={evaluation?.conditionAnalysis ? assumptionsForTrigger(evaluation.conditionAnalysis, gi) : undefined}
                         />
                       </div>
 
@@ -296,14 +297,17 @@ export function SkillDetailPanel({
           {evaluation && (
             <div className="p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2.5">
-                {evaluation.canonicalRating ? (
-                  // The grade: canonical rating engine (same as the parent picker and Recommended).
+                {evaluation.raceGrade || evaluation.canonicalRating ? (
+                  // The grade, the same one the parent picker and Recommended use: Rankings Bashin for speed and
+                  // acceleration, the rating engine for healing, stamina and debuffs.
                   <div className="min-w-0 flex-1">
                     <span className="text-xs font-semibold text-[var(--turf-ink)]">
                       Tactical Verdict & Mechanics
                     </span>
                     <div className="mt-1.5">
-                      <SkillRatingSummary rating={evaluation.canonicalRating} compact={compact} />
+                      {evaluation.raceGrade
+                        ? <RaceGradeSummary grade={evaluation.raceGrade} compact={compact} />
+                        : <SkillRatingSummary rating={evaluation.canonicalRating!} compact={compact} />}
                     </div>
                   </div>
                 ) : (
