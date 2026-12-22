@@ -20,7 +20,7 @@ async function course(id: number) {
 const profile = defaultRaceImpactProfile();
 
 function classicScore(skillId: number, style: 1 | 2 | 3 | 4, kyoto: Awaited<ReturnType<typeof course>>) {
-  const baseline = cachedBaselineRun({ ...simulationInputFor(kyoto, profile, style, 1), downhillMode: false });
+  const baseline = cachedBaselineRun({ ...simulationInputFor(kyoto, profile, style, 1), downhillMode: false, zenkai: null });
   return scoreSkill({ skill: skillsById.get(skillId)!, course: kyoto, raceParams: { groundCondition: 1 }, style, racerCount: 9, profile, baseline });
 }
 
@@ -32,7 +32,7 @@ describe("umasim real-skill parity on Kyoto 10808", () => {
 
   test("Scarlet Lily 100971 (style 2): the plain group umasim fires (g1) is within 5% of 1.95; R32 fires g0 for the full skill", async () => {
     const kyoto = await course(10808);
-    const baseline = cachedBaselineRun({ ...simulationInputFor(kyoto, profile, 2, 1), downhillMode: false });
+    const baseline = cachedBaselineRun({ ...simulationInputFor(kyoto, profile, 2, 1), downhillMode: false, zenkai: null });
     const g1 = scoreSkill({ skill: lilyPlainGroup(), course: kyoto, raceParams: { groundCondition: 1 }, style: 2, racerCount: 9, profile, baseline });
     expect(Math.abs(g1.meanBashin / 1.95 - 1)).toBeLessThanOrEqual(0.05);
     expect(classicScore(100971, 2, kyoto).groupIndex).toBe(0);
@@ -73,7 +73,7 @@ describe("umasim real-skill parity, engine step 4 (scaling)", () => {
       e.additional_activation ? { ...e, value: (e.value ?? 0) * (e.additional_activation === 3 ? 1 / 2 : 2 / 3) } : e)) })) };
   }
   function classicSkillScore(skill: ReturnType<typeof atHarnessCount>, style: 1 | 2 | 3 | 4, c: Awaited<ReturnType<typeof course>>) {
-    const baseline = cachedBaselineRun({ ...simulationInputFor(c, profile, style, 1), downhillMode: false });
+    const baseline = cachedBaselineRun({ ...simulationInputFor(c, profile, style, 1), downhillMode: false, zenkai: null });
     return scoreSkill({ skill, course: c, raceParams: { groundCondition: 1 }, style, racerCount: 9, profile, baseline });
   }
 
@@ -110,7 +110,7 @@ describe("umasim classic baselines, engine step 4b (run-up, minimum speed, corne
   ];
   for (const [id, classic, label] of umasimClassic) {
     test(`${label}: within 0.05 s of umasim classic ${classic}`, async () => {
-      const finish = cachedBaselineRun({ ...simulationInputFor(await course(id), profile, 2, 1), downhillMode: false }).finishTime;
+      const finish = cachedBaselineRun({ ...simulationInputFor(await course(id), profile, 2, 1), downhillMode: false, zenkai: null }).finishTime;
       expect(Math.abs(finish - classic)).toBeLessThanOrEqual(0.05);
     });
   }

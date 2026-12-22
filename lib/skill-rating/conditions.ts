@@ -1,3 +1,4 @@
+import { witLimitBreakEligible } from "../mechanics/wit-limit-break";
 import { getParser } from '../skill-engine/parser';
 import { Conditions } from '../skill-engine/conditions';
 import { Region, RegionList } from '../skill-engine/region';
@@ -213,10 +214,7 @@ function branchesDisjoint(left: Clause[], right: Clause[]): boolean {
 }
 
 /** Analyze static eligibility and conditional activation paths without scoring. */
-/** Doc §Wiz Limit Break Buff: rarity 2–6 skills (gold, uniques, evolved); white and inherited skills are unaffected. */
-export function witLimitBreakEligible(rarity: number | undefined): boolean {
-  return rarity != null && rarity >= 2 && rarity <= 6;
-}
+export { witLimitBreakEligible };
 
 export function analyzeSkill(request: RatingRequest, context: RatingContext, environment: RatingEnvironment): SkillAnalysis {
   const variant = request.variant ?? 'original';

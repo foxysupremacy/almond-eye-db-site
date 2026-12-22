@@ -48,6 +48,12 @@ export function ModelAssumptions({ profile, racerCount }: { profile: RaceImpactP
         HP: assumed sufficient to finish at full spurt speed.
       </p>
       <p className="text-[11px] leading-relaxed text-[var(--ink-2)]">
+        Zenkai Spurt: starts at full spurt speed when raw Speed is 2001 or more, and keeps raising target speed to the goal. From the mechanics doc, not checked against recorded races.
+      </p>
+      <p className="text-[11px] leading-relaxed text-[var(--ink-2)]">
+        Wit Limit Break: above 1200 Wit, gold, unique and evolved speed skills are stronger. Inherited and normal skills are not.
+      </p>
+      <p className="text-[11px] leading-relaxed text-[var(--ink-2)]">
         Situational scaling uses its strongest version: most passes, longest blocked time, far from the lead, maximum lead, team and career bonuses. HP-based durations use the HP left at activation. Green-skill scaling assumes 6 green skills (typical after scrims).
       </p>
       <p className="text-[11px] leading-relaxed text-[var(--ink-2)]">

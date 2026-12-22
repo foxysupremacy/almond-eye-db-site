@@ -1,3 +1,4 @@
+import { witLimitBreakMultiplier, witLimitBreakPhaseCoefficient } from "../mechanics/wit-limit-break";
 import { describeEffect } from '../evaluator/effects';
 import type { RawSkillEffect } from '../data/types';
 import type { RaceEffectTrace } from '../race-impact/types';
@@ -304,20 +305,4 @@ function makeTrace(context: RatingContext, base: Run, skill: Run, result: Simula
     activationMeter:skill.firstFireMeter,effectEndMeter:skill.lastEndMeter??(skill.firstFire==null?null:context.course!.length),activationTimeSeconds:skill.firstFire??0,effectEndTimeSeconds:skill.lastEnd??skill.finish,totalTimeSeconds:base.finish,timeGainSeconds:result.timeGainSeconds,distanceGainMeters:result.benefit,bashinGain:result.benefit/2.5,physicsStatus:result.status==='partial'?'partial':'provisional' };
 }
 
-/**
- * Doc §Wiz Limit Break Buff: the multiplier of the first threshold strictly greater than EffectiveWiz − 1200
- * (+0.02 per 20 to 0.20, +0.06 per 20 to 0.80, +0.01 per 20 to 1.00, then +0.01 per 100 to 1.12).
- */
-export function witLimitBreakMultiplier(wisdom: number): number {
-  const delta=Math.max(0,wisdom-1200);
-  if(delta===0)return 0;
-  if(delta<=200)return Math.ceil(delta/20)*.02;
-  if(delta<=400)return .2+Math.ceil((delta-200)/20)*.06;
-  if(delta<=800)return .8+Math.ceil((delta-400)/20)*.01;
-  return Math.min(1.12,1+Math.ceil((delta-800)/100)*.01);
-}
-/** Doc §Wiz Limit Break Buff PhaseStrategyCoefficient by race phase 0–3 (the doc's Last Spurt column is phase 3). */
-export function witLimitBreakPhaseCoefficient(style:number,phase:number):number {
-  const coefficients:Record<number,number[]>={1:[.26,.23,.19,.16],2:[.21,.21,.21,.21],3:[.19,.18,.23,.24],4:[.15,.17,.25,.27],5:[.26,.23,.19,.16]};
-  return (coefficients[style]??coefficients[2])[Math.max(0,Math.min(3,phase))];
-}
+export { witLimitBreakMultiplier, witLimitBreakPhaseCoefficient };

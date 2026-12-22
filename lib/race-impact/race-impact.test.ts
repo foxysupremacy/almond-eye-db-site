@@ -66,7 +66,7 @@ describe("race-impact evaluation", () => {
     expect(result.trace!.activationMeter).toBe(result.distribution!.optimalMeter);
   });
 
-  test("keeps Zenkai separate from conventional acceleration physics", () => {
+  test("simulates Ability 48 inside Zenkai Spurt and labels it provisional", () => {
     const result = evaluateTriggerRaceImpact({
       id: 2,
       conditionGroups: [{ condition: "phase==3", base_time: 20000, effects: [{ type: 48, value: 4000 }] }],
@@ -74,8 +74,8 @@ describe("race-impact evaluation", () => {
       course, runningStyle: 2, racerCount: 9, profile: defaultRaceImpactProfile(),
     });
     expect(result.physicsStatus).toBe("provisional");
-    expect(result.expectedBashin).toBeNull();
-    expect(result.physicsNote).toContain("Power-scaled");
+    expect(result.expectedBashin!).toBeGreaterThan(0);
+    expect(result.physicsNote).toContain("raw Speed 2001");
   });
 
   test("treats a previous-detail marker as a chain dependency, not two neutral rolls", () => {

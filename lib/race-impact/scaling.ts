@@ -20,6 +20,11 @@ export interface ScalingContext {
   adjustedSpeed: number;
   /** Highest RAW stat (mechanics §MultiplyMaximumRawStatus). */
   maxRawStat: number;
+  /**
+   * Wit for Wit Limit Break (mechanics §Wiz Limit Break Buff): BaseWiz + (RawWiz - HalvedRawWiz), without strategy
+   * proficiency. At the reference normal motivation that is the raw stat.
+   */
+  effectiveWit: number;
   /** Skills the reference horse holds (the scored skill itself). */
   skillCount: number;
   /** Green (passive) skills activated (value type 14); REFERENCE_GREEN_SKILL_COUNT unless overridden. */
@@ -46,7 +51,7 @@ export function scalingContextFor(
   return {
     distanceType: course.distance, courseLength: course.length, trackId: trackIdOf(course), adjustedSpeed,
     maxRawStat: Math.max(rawStats.speed, rawStats.stamina, rawStats.power, rawStats.guts, rawStats.wisdom),
-    skillCount: 1, passiveCount: options.greenSkillCount ?? REFERENCE_GREEN_SKILL_COUNT,
+    effectiveWit: rawStats.wisdom, skillCount: 1, passiveCount: options.greenSkillCount ?? REFERENCE_GREEN_SKILL_COUNT,
     uphillsBeforeFinalCorner: course.slopes.filter((s) => s.slope > 0 && s.end < finalCornerStart).length,
   };
 }

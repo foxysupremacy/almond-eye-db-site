@@ -3,7 +3,7 @@ import {
   additionalActivationFactor, durationScale, hpDurationMultiplier, scaledEffectValue, scalingContextFor, REFERENCE_GREEN_SKILL_COUNT, type ScalingContext,
 } from "./scaling";
 
-const ctx: ScalingContext = { distanceType: 3, courseLength: 2200, trackId: 10008, adjustedSpeed: 2040, maxRawStat: 2200, skillCount: 1, passiveCount: 0, uphillsBeforeFinalCorner: 2 };
+const ctx: ScalingContext = { distanceType: 3, courseLength: 2200, trackId: 10008, adjustedSpeed: 2040, maxRawStat: 2200, effectiveWit: 1200, skillCount: 1, passiveCount: 0, uphillsBeforeFinalCorner: 2 };
 
 describe("value scaling, ability_value_usage (engine step 4.3; mechanics §Value Scaling; R34 strongest situational version)", () => {
   test("direct (1) and absent are unchanged", () => {
@@ -98,7 +98,7 @@ describe("duration scaling, ability_time_usage (engine step 4.2; mechanics §Dur
       corners: [{ start: 400, end: 600 }, { start: 1300, end: 1550 }, { start: 1550, end: 1797 }],
       slopes: [{ start: 1050, end: 1150, slope: 20000 }, { start: 1150, end: 1375, slope: 10000 }, { start: 1375, end: 1525, slope: -20000 }, { start: 1600, end: 1700, slope: 10000 }] };
     const c = scalingContextFor(course, { speed: 2200, stamina: 1800, power: 1700, guts: 1500, wisdom: 1200 }, 2040);
-    expect(c).toEqual({ distanceType: 3, courseLength: 2200, trackId: 10008, adjustedSpeed: 2040, maxRawStat: 2200, skillCount: 1, passiveCount: 6, uphillsBeforeFinalCorner: 2 });
+    expect(c).toEqual({ distanceType: 3, courseLength: 2200, trackId: 10008, adjustedSpeed: 2040, maxRawStat: 2200, effectiveWit: 1200, skillCount: 1, passiveCount: 6, uphillsBeforeFinalCorner: 2 });
     // R26: the green-skill count is a named reference value (6, typical after scrims), overridable.
     expect(REFERENCE_GREEN_SKILL_COUNT).toBe(6);
     expect(scalingContextFor(course, { speed: 2200, stamina: 1800, power: 1700, guts: 1500, wisdom: 1200 }, 2040, { greenSkillCount: 3 }).passiveCount).toBe(3);

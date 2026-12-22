@@ -24,7 +24,7 @@ describe("physics v3: last-spurt target speed (R7.1)", () => {
     expect(Math.abs(getCruisingTargetSpeed(3, 2200, profile.stats, 3) - 25.445)).toBeLessThan(0.1);
   });
   test("the simulated style-3 run reaches the spurt target of its ADJUSTED stats (speed 2040 on Kyoto: ~25.2 m/s)", () => {
-    const sim = simulationInputFor(kyoto, profile, 3);
+    const sim = { ...simulationInputFor(kyoto, profile, 3), zenkai: null }; // the spurt target itself, before Zenkai adds to it
     expect(sim.stats.speed).toBe(2040); // 1200 + (2200 - 1200) / 2 = 1700, x1.2 course speed bonus
     const run = simulateRun(sim, null, 0, NO_EFFECT);
     const top = Math.max(...run.points.map((p) => p.speed));
@@ -447,7 +447,7 @@ describe("sub-frame phase entry (engine step 4c; continuous in position)", () =>
   });
 
   test("the spurt target is still reached and the spurt still starts at the spurt point", () => {
-    const run = simulateRun(input, null, 0, NO_EFFECT);
+    const run = simulateRun({ ...input, zenkai: null }, null, 0, NO_EFFECT);
     const before = run.points.filter((p) => p.meter < 1600 - 2);
     expect(Math.max(...before.map((p) => p.speed))).toBeLessThan(getCruisingTargetSpeed(3, 2400, input.stats, 2) - 0.5);
     expect(Math.abs(Math.max(...run.points.map((p) => p.speed)) - getCruisingTargetSpeed(3, 2400, input.stats, 2))).toBeLessThan(1e-9);
@@ -457,8 +457,8 @@ describe("sub-frame phase entry (engine step 4c; continuous in position)", () =>
 describe("sub-frame entry with two boundaries in one frame (step 4c)", () => {
   test("an uphill starting 0.01 m past the spurt point runs like one starting at it (each part of the step keeps its own state)", () => {
     for (const runUp of [0, 0.4, 0.8]) {
-      const at = simulateRun({ ...input, runUp, slopes: [{ start: 1600, end: 1900, per: 2 }] }, null, 0, NO_EFFECT).finishTime;
-      const past = simulateRun({ ...input, runUp, slopes: [{ start: 1600.01, end: 1900, per: 2 }] }, null, 0, NO_EFFECT).finishTime;
+      const at = simulateRun({ ...input, zenkai: null, runUp, slopes: [{ start: 1600, end: 1900, per: 2 }] }, null, 0, NO_EFFECT).finishTime;
+      const past = simulateRun({ ...input, zenkai: null, runUp, slopes: [{ start: 1600.01, end: 1900, per: 2 }] }, null, 0, NO_EFFECT).finishTime;
       expect(Math.abs(past - at)).toBeLessThan(0.00005);
     }
   });

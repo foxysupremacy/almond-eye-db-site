@@ -4,6 +4,7 @@ await loadCharacterEvolutions();
 import { flattenCourse } from "../api/course-format";
 import { defaultRaceImpactProfile } from "../race-impact/profile";
 import { scoreSkill } from "../race-impact/score";
+import { cachedBaselineRun, simulationInputFor } from "../race-impact/trace";
 import { buildRankingCandidates, skillIdsReferenced } from "./candidates";
 import { allTabRows, rankCharacters, rowsForMetric, rowTotal, styleTabRows } from "./rank";
 import { isAtLeastA } from "./aptitude";
@@ -122,8 +123,12 @@ describe("rankCharacters: R32, prerequisite skills are met for every Uma", () =>
     expect(row.total).toBeGreaterThan(2 * 2.67);
     // U-tools 9.50 rolls a 0.925 wisdom check on the evolutions (not the unique); R32 does not. Apply that roll to our
     // evolution contribution only, so the comparison is like-for-like, and hold the original 10% tolerance.
-    const evolutions = row.total - row.unique.expectedBashin;
-    const utoolsLike = row.unique.expectedBashin + 0.925 * evolutions;
+    // Zenkai off as well: our physics matches U-tools better without it (median rho 0.757 vs 0.749 over 37 courses).
+    const req = await request(10808, [109701]);
+    const baseline = cachedBaselineRun({ ...simulationInputFor(req.course, req.profile, 3), zenkai: null });
+    const withoutZenkai = (skillId: number) => scoreSkill({ skill: req.skills[skillId]!, course: req.course, raceParams: {}, style: 3, racerCount: 9, profile: req.profile, baseline }).expectedBashin;
+    const evolutions = [row.slot1, row.slot2, row.slot3].reduce((t, s) => t + (s.chosen ? withoutZenkai(s.chosen.skillId) : 0), 0);
+    const utoolsLike = withoutZenkai(row.unique.skillId) + 0.925 * evolutions;
     expect(Math.abs(utoolsLike / 9.50 - 1)).toBeLessThanOrEqual(0.10);
   });
 

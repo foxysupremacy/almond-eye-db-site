@@ -21,7 +21,7 @@ const course = (id: number) => {
 const profile = defaultRaceImpactProfile();
 function classic(skillId: number, courseId: number, style: 1 | 2 | 3 | 4) {
   const c = course(courseId);
-  const baseline = cachedBaselineRun({ ...simulationInputFor(c, profile, style, 1), downhillMode: false });
+  const baseline = cachedBaselineRun({ ...simulationInputFor(c, profile, style, 1), downhillMode: false, zenkai: null });
   return scoreSkill({ skill: skillsById.get(skillId)!, course: c, raceParams: { groundCondition: 1 }, style, racerCount: 9, profile, baseline, withSamples: true });
 }
 

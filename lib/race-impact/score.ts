@@ -7,8 +7,9 @@ import type { Course, RaceParameters } from "../skill-engine/types";
 import { alternativeTriggerIndices, placedTriggerIndices, resolveConditionGroup } from "./condition-group";
 import { dynamicPlacement, hasTimedStateTerm } from "./dynamic-placement";
 import { dynamicActivationRate } from "./prior";
+import { scaledEffectValue } from "./scaling";
 import {
-  activationWindows, baselineTimelineOf, bashinGain, cachedBaselineRun, hpScaledDuration, resumeStateFor, scalingFor, simulateFinishTime, simulateRunWithStates, simulationInputFor, triggerValues, withStatBonus,
+  activationWindows, baselineTimelineOf, bashinGain, cachedBaselineRun, hpScaledDuration, resumeStateFor, clipToZenkai, scalingFor, simulateFinishTime, simulateRunWithStates, simulationInputFor, triggerValues, withStatBonus, zenkaiStartMeter,
   type BaselineTimeline, type EffectValues, type RunState, type SimulationInput,
 } from "./trace";
 import {
@@ -162,10 +163,17 @@ export function scoreSkill(input: ScoreSkillInput): SkillScore {
   if (!resolved) return zeroScore(skill.id, { physicsStatus: physicsStatusOf(allEffects) });
 
   const uniqueLevel = input.uniqueLevel ?? 1;
-  const [firstTrigger, ...chainedTriggers] = resolved.triggers;
   // Without an explicit baseline, reuse the memoized no-effect run (identical values; read-only).
   const baseline: BaselineRun = input.baseline ?? cachedBaselineRun(simulationInputFor(course, profile, style, raceParams.groundCondition));
   const states = baseline.states ?? simulateRunWithStates(baseline.input).states;
+  // "Random point at Zenkai Spurt" triggers only fire while Zenkai runs; without Zenkai they never do.
+  const zenkaiStart = zenkaiStartMeter(baseline.input, states);
+  const clip = (t: ScoredTrigger): ScoredTrigger => {
+    const regions = clipToZenkai(t.zones.regions, skill.conditionGroups?.[t.index]?.condition, zenkaiStart);
+    return regions === t.zones.regions ? t : { index: t.index, zones: { regions, isRandom: t.zones.isRandom } };
+  };
+  const [firstTrigger, ...chainedTriggers] = resolved.triggers.map(clip);
+  if (!firstTrigger.zones.regions.length) return zeroScore(skill.id, { physicsStatus: physicsStatusOf(allEffects) });
   // Engine step 4: value / duration scaling and additional activation; HP-scaled durations read the baseline HP.
   const scaling = scalingFor(course, profile, baseline.input);
   const firstValues = triggerValues(skill, firstTrigger.index, course.length, uniqueLevel, scaling);
@@ -176,7 +184,7 @@ export function scoreSkill(input: ScoreSkillInput): SkillScore {
   });
   const effects = [...first.effects, ...chained.flatMap((c) => c.effects)];
   const timeline = baseline.timeline ?? baselineTimelineOf(states, baseline.finishTime, course.length);
-  const isModelable = (v: EffectValues) => v.current !== 0 || v.target !== 0 || v.accel !== 0;
+  const isModelable = (v: EffectValues) => v.current !== 0 || v.target !== 0 || v.accel !== 0 || !!v.zenkaiPower;
   // Task 3: a passive stat bonus (duration -1, types 1-5) re-runs the whole race with the stat added to the final stat;
   // the gain is baseline finish - boosted finish, in Bashin like every other effect.
   const boosted = firstValues.stats ? withStatBonus(baseline.input, firstValues.stats) : null;
@@ -218,7 +226,7 @@ export function scoreSkill(input: ScoreSkillInput): SkillScore {
   // Activation is decided by the first trigger; chained triggers follow it (U-tools convention).
   const activationRate = activationFactors(resolved.group, profile).dynamicRate;
   const usefulShare = samples.filter((s) => s.bashin >= USEFUL_THRESHOLD_BASHIN).reduce((t, s) => t + s.weight, 0) / weightSum;
-  const heal = effects.filter((e) => classifyEffect(e) === "heal").reduce((t, e) => t + (e.value ?? 0), 0);
+  const heal = effects.filter((e) => classifyEffect(e) === "heal").reduce((t, e) => t + (scaling ? scaledEffectValue(e, e.value ?? 0, scaling) : e.value ?? 0), 0);
 
   return {
     skillId: skill.id,
@@ -230,7 +238,7 @@ export function scoreSkill(input: ScoreSkillInput): SkillScore {
     medianBashin: weightedMedian(samples),
     activationRate: r6(activationRate),
     usefulRate: r6(activationRate * usefulShare),
-    recoveryHpPercent: heal ? heal / 100 : null,
+    recoveryHpPercent: heal ? r6(heal / 100) : null,
     physicsStatus: physicsStatusOf(effects, boosted != null),
     banned: false,
     samples: input.withSamples ? samples : [],

@@ -1,3 +1,4 @@
+import { isInheritedSkillIdPattern, witLimitBreakEligible, witLimitBreakMultiplier, witLimitBreakPhaseCoefficient } from "../mechanics/wit-limit-break";
 import type { Course } from "../skill-engine/types";
 import type { RunningStyle } from "../deck/types";
 import { classifyEffect, type RawEffect } from "../evaluator/effects";
@@ -89,6 +90,46 @@ export interface SimulationInput {
   runUp?: number;
   /** Corner geometry for corner lane loss (step 4b, lanes.ts); null / absent: no loss (straight-only course). */
   lanes?: LaneGeometry | null;
+  /**
+   * Zenkai Spurt (mechanics §Zenkai Spurt): the RAW speed decides eligibility. null / absent: the mechanic is off, as in
+   * the umasim "classic" fixture runs, which were produced without the newer JP mechanics.
+   */
+  zenkai?: { rawSpeed: number } | null;
+}
+
+/** Mechanics §Zenkai Spurt: raw Speed needed (ExtraTargetRawSpeedParam). */
+const ZENKAI_MIN_RAW_SPEED = 2001;
+
+/** Growth rate of the Zenkai target speed (m/s per second) at Power 1; multiply by sqrt(Power + Ability 48 power). */
+function zenkaiRateFactor(courseLength: number, lateAccelCoefficient: number): number {
+  return (0.068 * Math.sqrt(500) * lateAccelCoefficient) / (courseLength / 1_000) ** 1.5;
+}
+
+/** Mechanics §Zenkai Spurt: the target before Zenkai's addition is capped at 30 - F, F = min(1 + (RawSpeed - 2001) / 999, 2). */
+function zenkaiTargetCap(rawSpeed: number): number {
+  return 30 - Math.min(1 + (rawSpeed - ZENKAI_MIN_RAW_SPEED) / 999, 2);
+}
+
+/**
+ * Meter where Zenkai starts in the no-effect run; null when the uma never reaches it (raw Speed below 2001), undefined
+ * when the mechanic is off for this input.
+ */
+export function zenkaiStartMeter(input: SimulationInput, states: ReadonlyArray<Readonly<RunState>>): number | null | undefined {
+  if (!input.zenkai) return undefined;
+  if (input.zenkai.rawSpeed < ZENKAI_MIN_RAW_SPEED) return null;
+  return states.find((state) => state.zenkaiAdd != null)?.meter ?? null;
+}
+
+/**
+ * `run_at_full_speed_random` is a random point while Zenkai runs, not anywhere in the last spurt: keep the part of the
+ * zone after Zenkai starts (none when it never does). Other conditions are returned unchanged.
+ */
+export function clipToZenkai<R extends { start: number; end: number }>(
+  regions: ReadonlyArray<R>, condition: string | null | undefined, startMeter: number | null | undefined,
+): ReadonlyArray<R | { start: number; end: number }> {
+  if (startMeter === undefined || !/run_at_full_speed_random\s*==\s*1/.test(condition ?? "")) return regions;
+  if (startMeter === null) return [];
+  return regions.map((r) => ({ start: Math.max(r.start, startMeter), end: r.end })).filter((r) => r.end > r.start);
 }
 
 /** Gradient % at `meter` (bounds inclusive, first matching segment wins); 0 off-slope. */
@@ -162,7 +203,13 @@ export function hpAtMeter(states: ReadonlyArray<Readonly<RunState>>, meter: numb
   return (states[Math.min(states.length - 1, idx + 1)].hp ?? 0);
 }
 
-export interface EffectValues { current: number; carryCurrent: number; target: number; accel: number }
+export interface EffectValues {
+  current: number; carryCurrent: number; target: number; accel: number;
+  /** Ability 48 (AddExPower): Power added inside the Zenkai acceleration while the effect runs. */
+  zenkaiPower?: number;
+  /** Wit Limit Break multiplier (absent / 0: none): raises target speed (27) and type-22 current speed by this x the phase coefficient. */
+  wit?: number;
+}
 export interface RunResult {
   points: { t: number; meter: number; speed: number; targetSpeed: number; phase: number }[];
   finishTime: number;
@@ -193,7 +240,7 @@ export function simulationInputFor(
   const hpGroundCoef = HP_GROUND_COEFFICIENT[course?.terrain === 2 ? 2 : 1][ground];
   return {
     courseLength, spurt: course?.spurtStart?.meters ?? Math.round(courseLength * 2 / 3), stats, style, slopes, hpGroundCoef,
-    runUp: course?.runUp ?? 0, lanes: laneGeometryFor(course),
+    runUp: course?.runUp ?? 0, lanes: laneGeometryFor(course), zenkai: { rawSpeed: profile.stats.speed },
   };
 }
 
@@ -257,7 +304,7 @@ export function effectValues(
     }
     if (category === "target_speed") out.target += value;
     if (category === "acceleration") out.accel += value;
-    // Type 48 (zenkai) stays excluded: provisional.
+    if (category === "zenkai_acceleration") out.zenkaiPower = (out.zenkaiPower ?? 0) + value * 100_000;
     return out;
   }, { ...NO_EFFECT });
 }
@@ -268,6 +315,8 @@ export function effectValues(
  */
 export interface RunState {
   time: number; meter: number; speed: number; startDash: boolean; downhill?: number; hp?: number;
+  /** Target speed gained from Zenkai Spurt so far; absent until it starts. */
+  zenkaiAdd?: number;
   /** Frame number since the race start, run-up included (equals the state index when there is no run-up). */
   frame?: number;
 }
@@ -332,7 +381,7 @@ function baselineKey(input: SimulationInput): string {
   const { courseLength, spurt, style, stats } = input;
   const slopes = (input.slopes ?? []).map((s) => `${s.start}:${s.end}:${s.per}`).join(",");
   const corners = input.lanes ? `${input.lanes.corners.map((c) => `${c.start}:${c.end}`).join(",")}@${input.lanes.extraLaneAt}` : "-";
-  return `${courseLength}|${spurt}|${style ?? "-"}|${stats.speed}|${stats.stamina}|${stats.power}|${stats.guts}|${stats.wisdom}|${slopes}|${input.downhillMode === false ? 0 : 1}|${input.hpGroundCoef ?? 1}|${input.runUp ?? 0}|${corners}`;
+  return `${courseLength}|${spurt}|${style ?? "-"}|${stats.speed}|${stats.stamina}|${stats.power}|${stats.guts}|${stats.wisdom}|${slopes}|${input.downhillMode === false ? 0 : 1}|${input.hpGroundCoef ?? 1}|${input.runUp ?? 0}|${corners}|${input.zenkai?.rawSpeed ?? "-"}`;
 }
 
 function baselineEntry(input: SimulationInput): BaselineCacheEntry {
@@ -622,8 +671,24 @@ function runCore(
   let frame = resume ? (resume.frame ?? resume.index) : 0;
   let downhill = resume?.downhill ?? 0;
   let hp = resume?.hp ?? maxHp(courseLength, stats.stamina, style);
+  // Zenkai Spurt: null until it starts, then the target speed it has added so far.
+  const zenkaiCap = input.zenkai && input.zenkai.rawSpeed >= ZENKAI_MIN_RAW_SPEED ? zenkaiTargetCap(input.zenkai.rawSpeed) : null;
+  const zenkaiFactor = zenkaiRateFactor(courseLength, coeff[2]);
+  let zenkaiAdd: number | null = resume?.zenkaiAdd ?? null;
   const hpGround = input.hpGroundCoef ?? 1;
   const n = windows.length;
+  // Wit Limit Break. Type 22 takes the coefficient of the race phase it activates in; target speed (27) is rescaled
+  // whenever the race phase changes. The race phase (0-3, last section from 5/6) is not this engine's spurt phase.
+  const racePhase = (at: number) => (at >= (courseLength * 5) / 6 ? 3 : at >= (courseLength * 2) / 3 ? 2 : at >= courseLength / 6 ? 1 : 0);
+  const anyWit = windows.some((w) => w.values.wit);
+  if (anyWit) {
+    windows = windows.map((w) => {
+      const extra = w.values.wit ? w.values.carryCurrent * w.values.wit * witLimitBreakPhaseCoefficient(style ?? 1, racePhase(w.meter)) : 0;
+      return extra ? { ...w, values: { ...w.values, current: w.values.current + extra, carryCurrent: w.values.carryCurrent + extra } } : w;
+    });
+  }
+  const windowTarget = windows.map((w) => w.values.target);
+  let witPhase = -1;
   const activated = new Array<boolean>(n).fill(false);
   const carried = new Array<boolean>(n).fill(false);
   const activationTimes = new Array<number>(n).fill(Number.POSITIVE_INFINITY);
@@ -642,7 +707,7 @@ function runCore(
   let nextEventMeter = Math.min(pendingMeter, boundaries.length ? boundaries[0] : Number.POSITIVE_INFINITY);
   for (let step = 0; step < maxSteps && meter < courseLength; step++, frame++) {
     if (frameMeters) frameMeters.push(meter);
-    if (record && meter >= 0) record.push({ time, meter, speed, startDash, downhill, hp, frame });
+    if (record && meter >= 0) record.push(zenkaiAdd == null ? { time, meter, speed, startDash, downhill, hp, frame } : { time, meter, speed, startDash, downhill, hp, frame, zenkaiAdd });
     // Where this frame reads phase, slope and skill triggers (see the sub-frame note below).
     const ref = meter - SUB_FRAME_LAG * speed * DT;
     const phase = getPhaseAtMeter(ref, courseLength, spurt);
@@ -653,6 +718,16 @@ function runCore(
       if (frame % FRAMES_PER_SECOND === FRAMES_PER_SECOND - 1) downhill = nextDownhillProbability(downhill, stats.wisdom);
     } else downhill = 0;
     const slopeTarget = slope >= 1 ? -uphillTargetPenalty(slope, stats.power) : downhill * downhillTargetBonus(slope);
+    if (anyWit) {
+      const now = racePhase(ref);
+      if (now !== witPhase) {
+        witPhase = now;
+        for (let w = 0; w < n; w++) {
+          const v = windows[w].values;
+          windowTarget[w] = v.target * (1 + (v.wit ?? 0) * witLimitBreakPhaseCoefficient(style ?? 1, now));
+        }
+      }
+    }
     let targetBonus = 0, accelBonus = 0, currentBonus = 0;
     let refresh = time >= pendingEnd;
     for (let w = 0; w < n; w++) {
@@ -660,7 +735,7 @@ function runCore(
       if (!activated[w] && ref >= win.meter) { activated[w] = true; activationTimes[w] = time; refresh = true; }
       if (!activated[w]) continue;
       if (time < activationTimes[w] + win.duration) {
-        targetBonus += win.values.target; accelBonus += win.values.accel; currentBonus += win.values.current;
+        targetBonus += windowTarget[w]; accelBonus += win.values.accel; currentBonus += win.values.current;
       } else if (!carried[w]) { carried[w] = true; speed += win.values.carryCurrent; }
     }
     if (refresh) {
@@ -669,6 +744,7 @@ function runCore(
     }
     if (startDash && speed >= 0.85 * base) startDash = false;
     let target = phaseTargets[phase] + targetBonus + slopeTarget;
+    if (zenkaiAdd != null) target = Math.min(target, zenkaiCap!) + zenkaiAdd;
     // Corner lane loss (step 4b, lanes.ts): progress shrinks inside a corner by the expected lane's extra arc
     // (a share of the step, read at the frame-start position).
     let lossShare = 0;
@@ -741,13 +817,14 @@ function runCore(
           let tB = 0, aB = 0, cB = 0;
           for (let w = 0; w < n; w++) {
             if (winFrom[w] <= from && winTo[w] > from) {
-              tB += windows[w].values.target; aB += windows[w].values.accel; cB += windows[w].values.current;
+              tB += windowTarget[w]; aB += windows[w].values.accel; cB += windows[w].values.current;
             }
           }
           let v = next, t = target;
           if (p !== phase || sl !== slope || tB !== targetBonus || aB !== accelBonus) {
             const slTarget = sl >= 1 ? -uphillTargetPenalty(sl, stats.power) : sl <= -1 ? downhill * downhillTargetBonus(sl) : 0;
             t = phaseTargets[p] + tB + slTarget;
+            if (zenkaiAdd != null) t = Math.min(t, zenkaiCap!) + zenkaiAdd;
             v = frameSpeed(speedCtx, speed, t, sl, p, aB, startDash);
           }
           blendedSpeed += v * (to - from);
@@ -763,6 +840,27 @@ function runCore(
         next = blendedSpeed;
         actual = blendedActual;
         target = blendedTarget; // the trace reports the frame's share-weighted target
+      }
+    }
+    if (zenkaiCap != null && phase === 3) {
+      const rate = zenkaiFactor * baseAccelAt(slope); // x sqrt(Power)
+      if (zenkaiAdd == null) {
+        // Starts on the frame after speed reaches the full spurt speed (less the uphill penalty). The part of this frame
+        // left after reaching it already counts, so the start does not jump by whole frames.
+        const full = phaseTargets[3] + Math.min(0, slopeTarget);
+        if (next >= full - 1e-9) {
+          const gain = (baseAccelAt(slope) * powerTerm * coeff[2] + accelBonus) * DT;
+          const reached = speed >= full || gain <= 0 ? 0 : Math.min(1, (full - speed) / gain);
+          zenkaiAdd = rate * Math.sqrt(stats.power) * DT * (1 - reached);
+        }
+      } else {
+        zenkaiAdd += rate * Math.sqrt(stats.power) * DT;
+        for (let w = 0; w < n; w++) {
+          const power = windows[w].values.zenkaiPower;
+          if (!power || !activated[w]) continue;
+          const share = Math.min(time + DT, activationTimes[w] + windows[w].duration) - Math.max(time, activationTimes[w]);
+          if (share > 0) zenkaiAdd += rate * (Math.sqrt(stats.power + power) - Math.sqrt(stats.power)) * share;
+        }
       }
     }
     speed = next;
@@ -802,7 +900,11 @@ export function triggerValues(
   const scaled = scaling && base > 0 ? durationScale(group?.time_scale, base, scaling) : { seconds: base, hp: false };
   const duration = scaled.seconds * (courseLength / 1_000);
   const bonus = passiveStatBonus(group, multiplier, scaling);
-  return { duration, values: effectValues(effects, multiplier, scaling), effects, stats: isPhysicalStatBonus(bonus) ? bonus : null, ...(scaled.hp ? { hpTimeScale: group!.time_scale! } : {}) };
+  const values = effectValues(effects, multiplier, scaling);
+  const wit = scaling && skill && witLimitBreakEligible(skill.rarity) && !isInheritedSkillIdPattern(Number(skill.id)) && (values.target !== 0 || values.carryCurrent !== 0)
+    ? witLimitBreakMultiplier(scaling.effectiveWit + (bonus?.wisdom ?? 0)) : 0;
+  if (wit > 0) values.wit = wit;
+  return { duration, values, effects, stats: isPhysicalStatBonus(bonus) ? bonus : null, ...(scaled.hp ? { hpTimeScale: group!.time_scale! } : {}) };
 }
 
 /** `durationAt` for an HP-scaled trigger: the duration times the HP band at the activation frame of the baseline run. */
@@ -821,15 +923,18 @@ export function scalingFor(course: Course | null | undefined, profile: RaceImpac
 
 function isModelableEffect(effect: RawEffect): boolean {
   const category = classifyEffect(effect);
-  return category === "current_speed" || category === "target_speed" || category === "acceleration";
+  return category === "current_speed" || category === "target_speed" || category === "acceleration" || category === "zenkai_acceleration";
 }
 
 function valuesAt(
   skill: SkillDetailInput | null | undefined, courseLength: number, options: TraceOptions = {},
-  scaling: ScalingContext | null = null, states: ReadonlyArray<Readonly<RunState>> = [],
+  scaling: ScalingContext | null = null, states: ReadonlyArray<Readonly<RunState>> = [], zenkaiStart?: number | null,
 ) {
   const primary = triggerValues(skill, options.groupIndex ?? 0, courseLength, options.uniqueLevel ?? 1, scaling);
-  const chainedFull = (options.chained ?? []).map((zone) => ({ zone, ...triggerValues(skill, zone.groupIndex, courseLength, options.uniqueLevel ?? 1, scaling) }));
+  const chainedFull = (options.chained ?? []).map((zone) => ({
+    zone: { ...zone, regions: clipToZenkai(zone.regions, skill?.conditionGroups?.[zone.groupIndex]?.condition, zenkaiStart) },
+    ...triggerValues(skill, zone.groupIndex, courseLength, options.uniqueLevel ?? 1, scaling),
+  }));
   const chained: ChainedTriggerSpec[] = chainedFull.map((c) => ({ regions: c.zone.regions, isRandom: c.zone.isRandom, duration: c.duration, values: c.values, durationAt: hpScaledDuration(c, states) }));
   const allEffects = [...primary.effects, ...chainedFull.flatMap((c) => c.effects)];
   const chainedTriggers = chainedFull.map((c) => ({ triggerIndex: c.zone.groupIndex, timed: c.effects.some(isModelableEffect) }));
@@ -843,7 +948,7 @@ export function generateRaceTrace(
 ): RaceEffectTrace {
   const courseLength = context.course?.length ?? 2_000;
   const sim = simulationInputFor(context.course, context.profile, context.runningStyle, context.groundCondition);
-  const { durationAt, values, chained, chainedTriggers, allEffects, modelable, windowsModelable, stats, ...primary } = valuesAt(skill, courseLength, options, scalingFor(context.course, context.profile, sim), cachedBaselineRun(sim).states);
+  const { durationAt, values, chained, chainedTriggers, allEffects, modelable, windowsModelable, stats, ...primary } = valuesAt(skill, courseLength, options, scalingFor(context.course, context.profile, sim), cachedBaselineRun(sim).states, zenkaiStartMeter(sim, cachedBaselineRun(sim).states));
   const hasZenkai = allEffects.some((e) => classifyEffect(e) === "zenkai_acceleration");
   const physicsStatus: RaceEffectTrace["physicsStatus"] = hasZenkai ? "provisional" : modelable ? "modeled" : allEffects.length ? "partial" : "not-modeled";
   const regions = (activeZones ?? []).flatMap((z) => z.regions);
@@ -959,7 +1064,7 @@ export function computeGainDistribution(
   const sim = simulationInputFor(context.course, context.profile, context.runningStyle, context.groundCondition);
   const spurt = sim.spurt;
   const base = cachedBaselineRun(sim);
-  const { duration, durationAt, values, chained, modelable, windowsModelable, stats } = valuesAt(skill, courseLength, options, scalingFor(context.course, context.profile, sim), base.states);
+  const { duration, durationAt, values, chained, modelable, windowsModelable, stats } = valuesAt(skill, courseLength, options, scalingFor(context.course, context.profile, sim), base.states, zenkaiStartMeter(sim, base.states));
   // Task 3: a passive stat bonus applies to the whole race, so its gain does not depend on the meter.
   const boosted = stats ? withStatBonus(sim, stats) : null;
   const passiveFinish = boosted && !windowsModelable ? simulateFinishTime(boosted, []) : null;
