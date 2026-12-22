@@ -832,7 +832,8 @@ function valuesAt(
   const chainedFull = (options.chained ?? []).map((zone) => ({ zone, ...triggerValues(skill, zone.groupIndex, courseLength, options.uniqueLevel ?? 1, scaling) }));
   const chained: ChainedTriggerSpec[] = chainedFull.map((c) => ({ regions: c.zone.regions, isRandom: c.zone.isRandom, duration: c.duration, values: c.values, durationAt: hpScaledDuration(c, states) }));
   const allEffects = [...primary.effects, ...chainedFull.flatMap((c) => c.effects)];
-  return { ...primary, durationAt: hpScaledDuration(primary, states), chained, allEffects, windowsModelable: allEffects.some(isModelableEffect), modelable: allEffects.some(isModelableEffect) || primary.stats != null };
+  const chainedTriggers = chainedFull.map((c) => ({ triggerIndex: c.zone.groupIndex, timed: c.effects.some(isModelableEffect) }));
+  return { ...primary, durationAt: hpScaledDuration(primary, states), chained, chainedTriggers, allEffects, windowsModelable: allEffects.some(isModelableEffect), modelable: allEffects.some(isModelableEffect) || primary.stats != null };
 }
 
 /** Generates a transparent, simplified baseline-vs-skill comparison trace. */
@@ -842,7 +843,7 @@ export function generateRaceTrace(
 ): RaceEffectTrace {
   const courseLength = context.course?.length ?? 2_000;
   const sim = simulationInputFor(context.course, context.profile, context.runningStyle, context.groundCondition);
-  const { durationAt, values, chained, allEffects, modelable, windowsModelable, stats, ...primary } = valuesAt(skill, courseLength, options, scalingFor(context.course, context.profile, sim), cachedBaselineRun(sim).states);
+  const { durationAt, values, chained, chainedTriggers, allEffects, modelable, windowsModelable, stats, ...primary } = valuesAt(skill, courseLength, options, scalingFor(context.course, context.profile, sim), cachedBaselineRun(sim).states);
   const hasZenkai = allEffects.some((e) => classifyEffect(e) === "zenkai_acceleration");
   const physicsStatus: RaceEffectTrace["physicsStatus"] = hasZenkai ? "provisional" : modelable ? "modeled" : allEffects.length ? "partial" : "not-modeled";
   const regions = (activeZones ?? []).flatMap((z) => z.regions);
@@ -856,6 +857,22 @@ export function generateRaceTrace(
   // Task 3: a passive stat bonus runs the whole skill race with the boosted stats (the speed curve shows the difference).
   const skillRun = simulateRunWindows(stats && activationMeter != null ? withStatBonus(sim, stats) : sim, windows);
   const effectEndPoint = skillRun.points.find((point) => point.t >= (skillRun.activationTime ?? Number.POSITIVE_INFINITY) + duration);
+  // `windows` is the first trigger followed by the chained triggers that can still fire, in order.
+  const windowTriggers = activationMeter == null ? [] : [
+    { triggerIndex: options.groupIndex ?? 0, timed: primary.effects.some(isModelableEffect) },
+    ...chainedTriggers.filter((_, i) => chainedTriggerMeter(chained[i].regions, chained[i].isRandom, activationMeter) != null),
+  ];
+  const boostWindows = windows.flatMap((window, w) => {
+    const time = skillRun.activationTimes[w];
+    if (time == null || window.duration <= 0 || !windowTriggers[w].timed) return [];
+    const end = skillRun.points.find((point) => point.t >= time + window.duration);
+    return [{
+      triggerIndex: windowTriggers[w].triggerIndex,
+      startMeter: Number(window.meter.toFixed(1)),
+      endMeter: end ? Number(Math.min(courseLength, end.meter).toFixed(1)) : courseLength,
+      durationSeconds: Number(window.duration.toFixed(2)),
+    }];
+  });
   const activationPoint = skillRun.activationTime == null
     ? undefined
     : skillRun.points.find((point) => point.t > skillRun.activationTime!);
@@ -922,7 +939,7 @@ export function generateRaceTrace(
   const timeGain = Math.max(0, baseline.finishTime - skillRun.finishTime);
   const gainMeters = distanceGainMeters(baselineTimelineFromPoints(baseline.points), baseline.finishTime, skillRun.finishTime, courseLength, context.profile);
   return {
-    version: 1, points, spatialPoints, activationMeter: activationMeter == null ? null : Math.round(activationMeter),
+    version: 1, boostWindows, points, spatialPoints, activationMeter: activationMeter == null ? null : Math.round(activationMeter),
     effectEndMeter: effectEndPoint ? Number(effectEndPoint.meter.toFixed(1)) : activationMeter == null ? null : courseLength,
     activationTimeSeconds: Number((skillRun.activationTime ?? 0).toFixed(2)),
     effectEndTimeSeconds: Number((skillRun.activationTime == null ? 0 : skillRun.activationTime + duration).toFixed(2)),

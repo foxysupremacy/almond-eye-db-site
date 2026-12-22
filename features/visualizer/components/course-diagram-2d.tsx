@@ -25,6 +25,8 @@ export interface CourseDiagram2DProps {
   zones?: SkillZoneResult[] | null;
   skill?: CourseDiagramSkillBadge | null;
   trace?: RaceEffectTrace | null;
+  /** Draw how far each trigger's boost carries (needs `trace`), as a lighter strip under its window. */
+  showBoostLength?: boolean;
   /** Compact vertical rhythm for Rankings strip & Landing demo. */
   compact?: boolean;
   /** Label straights/corners as `Straight 1…` / `Corner 1…` in course order. */
@@ -111,6 +113,7 @@ export function CourseDiagram2D({
   zones = null,
   skill = null,
   trace = null,
+  showBoostLength = false,
   compact = false,
   numberedSegments = false,
   showEmptyZoneNotice = false,
@@ -585,6 +588,9 @@ export function CourseDiagram2D({
                 zone.regions.some(
                   (r) => sweetSpotMeter >= r.start - 2 && sweetSpotMeter <= r.end + 2,
                 );
+              const boost = showBoostLength
+                ? trace?.boostWindows?.find((window) => window.triggerIndex === groupIndex) ?? null
+                : null;
               const isGroupHovered =
                 hoverMeter != null &&
                 zone.regions.some((r) => hoverMeter >= r.start && hoverMeter <= r.end);
@@ -615,6 +621,18 @@ export function CourseDiagram2D({
                       {sweetSpotInGroup && sweetSpotMeter != null && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-[var(--turf-soft)] px-1.5 py-0.5 font-mono font-semibold tabular-nums text-[var(--turf-ink)]">
                           <span>Sweet spot {Math.round(sweetSpotMeter).toLocaleString("en-US")}m</span>
+                        </span>
+                      )}
+                      {boost && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5">
+                          <span
+                            style={{ backgroundColor: `color-mix(in srgb, ${color} 45%, transparent)` }}
+                            className="h-1.5 w-4 rounded-full"
+                            aria-hidden="true"
+                          />
+                          <span className="font-mono tabular-nums">
+                            {`Boost ~${Math.round(boost.endMeter - boost.startMeter)}m · ${boost.durationSeconds.toFixed(1)}s`}
+                          </span>
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5">
@@ -700,6 +718,22 @@ export function CourseDiagram2D({
                       />
                     )}
                   </div>
+
+                  {/* Boost length: how far the effect carries once the trigger fires */}
+                  {boost && (
+                    <div className="relative -mt-0.5 h-1.5 w-full">
+                      <span
+                        data-boost-window={String(groupIndex + 1)}
+                        title={`Trigger ${groupIndex + 1} boost: fires at ${Math.round(boost.startMeter)}m, lasts ${boost.durationSeconds.toFixed(1)}s, to about ${Math.round(boost.endMeter)}m`}
+                        style={{
+                          left: `${(boost.startMeter / model.length) * 100}%`,
+                          width: `${((boost.endMeter - boost.startMeter) / model.length) * 100}%`,
+                          backgroundColor: `color-mix(in srgb, ${color} 45%, transparent)`,
+                        }}
+                        className="absolute inset-y-0 rounded-full"
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })}

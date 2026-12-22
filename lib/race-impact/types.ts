@@ -121,8 +121,19 @@ export interface RaceTraceSpatialPoint {
   skillTargetSpeed: number;
 }
 
+/** One trigger's boost in the simulated race: where it fires and where its effect runs out. */
+export interface TriggerBoostWindow {
+  /** Index into the skill's conditionGroups. */
+  triggerIndex: number;
+  startMeter: number;
+  endMeter: number;
+  durationSeconds: number;
+}
+
 export interface RaceEffectTrace {
   version: 1;
+  /** Timed speed/acceleration triggers that fire in this run (first trigger and those chained to it). */
+  boostWindows?: TriggerBoostWindow[];
   points: RaceTracePoint[];
   spatialPoints: RaceTraceSpatialPoint[];
   activationMeter: number | null;

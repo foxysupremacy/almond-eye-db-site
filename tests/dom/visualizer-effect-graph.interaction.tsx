@@ -7,6 +7,7 @@ import { TrackUnifiedTooltip } from "@/features/visualizer/components/track-unif
 import type { VisualizerSkill } from "@/lib/visualizer/skills";
 import type { Course } from "@/lib/skill-engine/types";
 import type { SkillZoneResult } from "@/lib/skill-engine/zones";
+import type { RaceEffectTrace } from "@/lib/race-impact/types";
 
 afterEach(cleanup);
 
@@ -151,4 +152,26 @@ test("CourseDiagram2D applies synchronized hover lift and slope highlight withou
   fireEvent.pointerLeave(interactive);
   expect(container.querySelector("[data-slope-highlight]")).toBeNull();
   expect(container.querySelector("[data-active-slope-pill='true']")).toBeNull();
+});
+
+test("CourseDiagram2D draws each trigger's boost length only when asked", () => {
+  const course = { id: 10606, terrain: 1, turn: 2, distance: 3, inout: 1, length: 2400, corners: [], straights: [{ start: 0, end: 2400, frontType: 1 }], slopes: [] } as unknown as Course;
+  const zones = [
+    { isRandom: false, regions: [{ start: 1000, end: 1600 }] },
+    { isRandom: false, regions: [{ start: 1200, end: 1224 }] },
+  ] as unknown as SkillZoneResult[];
+  const trace = { activationMeter: 1000, boostWindows: [
+    { triggerIndex: 0, startMeter: 1000, endMeter: 1144, durationSeconds: 7.2 },
+    { triggerIndex: 1, startMeter: 1200, endMeter: 1344, durationSeconds: 7.2 },
+  ] } as unknown as RaceEffectTrace;
+
+  const { container, rerender } = render(<CourseDiagram2D course={course} zones={zones} trace={trace} />);
+  expect(container.querySelector("[data-boost-window]")).toBeNull();
+
+  rerender(<CourseDiagram2D course={course} zones={zones} trace={trace} showBoostLength />);
+  const strips = [...container.querySelectorAll<HTMLElement>("[data-boost-window]")];
+  expect(strips.map((s) => s.getAttribute("data-boost-window"))).toEqual(["1", "2"]);
+  expect(strips.map((s) => s.style.width)).toEqual(["6%", "6%"]);
+  expect(strips[1].style.left).toBe("50%");
+  expect(screen.getAllByText("Boost ~144m · 7.2s")).toHaveLength(2);
 });

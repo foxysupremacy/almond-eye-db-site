@@ -57,6 +57,7 @@ export function TrackCanvas({
             zones={zones}
             skill={selectedSkill}
             trace={impact?.trace ?? null}
+            showBoostLength
             showEmptyZoneNotice={selectedSkill != null}
             onHover={handleHover}
           />
