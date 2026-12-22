@@ -6,6 +6,7 @@ const VALUES = {
   is_lastspurt: (s: IntrinsicState) => Number(s.spurt),
   is_fullspeed: (s: IntrinsicState) => Number(s.velocity >= s.target - .02),
   run_at_full_speed_random: (s: IntrinsicState) => Number(s.zenkai),
+  is_run_at_full_speed: (s: IntrinsicState) => Number(s.zenkai),
 };
 const COMPARATORS = new Set(['==', '!=', '<', '<=', '>', '>=']);
 export interface IntrinsicClause { key: string; comparator: string; value: number }

@@ -120,6 +120,12 @@ export function evaluateSkillForTrack(
   };
 }
 
+/**
+ * Acceleration that fires before this meter works while the Uma is still getting up to cruising speed after the gate
+ * (about 100 m), so it is not wasted. Later in the opening leg she already runs at her target speed.
+ */
+const START_ACCEL_METERS = 100;
+
 /** Descriptive tactical pass: category, timing, badges, trap checks and the heuristic grade. */
 function evaluateTacticalProfile(
   skill: SkillDetailInput,
@@ -462,6 +468,29 @@ function evaluateTacticalProfile(
     }
     const accelDelay = accelTriggerStart !== null ? accelTriggerStart - spurtMeters : delayFromSpurt;
 
+    // Acceleration outside every useful window. When the skill also raises speed, that part still works: note the
+    // wasted acceleration and let the speed branches below describe the skill.
+    const deadAccel = (deadScore: number, summary: string, title: string, description: string, meters: string) => {
+      if (hasTargetSpeed || hasCurrentSpeed) {
+        accelEvaluated = false;
+        specialEffects.push({
+          id: "late_accel_part",
+          type: "info",
+          badge: "Speed Only",
+          title: "Acceleration Part Mostly Unused",
+          description: `The acceleration fires at ${Math.round(accelTriggerStart!)}m, when the horse is already at speed. The speed boost still counts.`,
+          meters,
+        });
+        return;
+      }
+      category = "dead_accel";
+      stars = 1;
+      tier = "F";
+      score = deadScore;
+      verdictSummary = summary;
+      specialEffects.push({ id: "dead_accel_dynamic", type: "error", badge: "Dead Accel", title, description, meters });
+    };
+
     if (accelTriggerStart !== null && accelDelay !== null) {
       accelEvaluated = true;
       // Right at or closely after the Spurt Point (-15m to SPURT_ACCEL_TOLERANCE_METERS):
@@ -515,37 +544,41 @@ function evaluateTacticalProfile(
           meters: `−${Math.round(spurtMeters - accelTriggerStart)}m early`,
         });
       }
+      // Out of the gate: reaches cruising speed sooner.
+      else if (accelTriggerStart < START_ACCEL_METERS) {
+        category = "start_accel";
+        stars = 3;
+        tier = "B";
+        score = 72;
+        verdictSummary = `Start Accel: activates at ${Math.round(accelTriggerStart)}m, while the horse is still getting up to speed. Reaches cruising speed sooner and gains an early lead, but does nothing for the final spurt.`;
+        specialEffects.push({
+          id: "start_accel_dynamic",
+          type: "info",
+          badge: "Start Accel",
+          title: "Faster Out of the Gate",
+          description: `Works in the first ${START_ACCEL_METERS}m or so, before cruising speed is reached.`,
+          meters: `${Math.round(accelTriggerStart)}m`,
+        });
+      }
       // Ahead of Spurt Point, before the mid-race (with 15m tolerance for course rounding):
       else if (accelDelay < -15) {
-        category = "dead_accel";
-        stars = 1;
-        tier = "F";
-        score = 10;
-        verdictSummary = `Dead Accel: triggers early at ${Math.round(accelTriggerStart)}m, well before the 2/3 spurt line (${spurtMeters}m). Speed is already capped at mid-race speed, completely wasting the acceleration.`;
-        specialEffects.push({
-          id: "dead_accel_dynamic",
-          type: "error",
-          badge: "Dead Accel",
-          title: "Fires Before Spurt Line",
-          description: `Triggers at ${Math.round(accelTriggerStart)}m before late race begins (${spurtMeters}m). Zero effect on sprint acceleration.`,
-          meters: `−${Math.round(spurtMeters - accelTriggerStart)}m early`,
-        });
+        deadAccel(
+          10,
+          `Dead Accel: triggers early at ${Math.round(accelTriggerStart)}m, well before the 2/3 spurt line (${spurtMeters}m). The horse already runs at its target speed there, so the acceleration has almost nothing to do.`,
+          "Fires Before Spurt Line",
+          `Triggers at ${Math.round(accelTriggerStart)}m before late race begins (${spurtMeters}m). Zero effect on sprint acceleration.`,
+          `−${Math.round(spurtMeters - accelTriggerStart)}m early`,
+        );
       }
       // Dead Accel (>140m):
       else {
-        category = "dead_accel";
-        stars = 1;
-        tier = "F";
-        score = 15;
-        verdictSummary = `Dead Accel: activates at ${Math.round(accelTriggerStart)}m (+${Math.round(accelDelay)}m delay). Acceleration ramp is already complete; top speed is reached, giving this skill near-zero utility.`;
-        specialEffects.push({
-          id: "dead_accel_dynamic",
-          type: "error",
-          badge: "Dead Accel",
-          title: "Fires After Acceleration Phase",
-          description: `Triggers ${Math.round(accelDelay)}m after the 2/3 line. The horse has already at maximum sprint speed.`,
-          meters: `+${Math.round(accelDelay)}m delay`,
-        });
+        deadAccel(
+          15,
+          `Dead Accel: activates at ${Math.round(accelTriggerStart)}m (+${Math.round(accelDelay)}m delay). Acceleration ramp is already complete; top speed is reached, giving this skill near-zero utility.`,
+          "Fires After Acceleration Phase",
+          `Triggers ${Math.round(accelDelay)}m after the 2/3 line. The horse is already at maximum sprint speed.`,
+          `+${Math.round(accelDelay)}m delay`,
+        );
       }
     }
   }

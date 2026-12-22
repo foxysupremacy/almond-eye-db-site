@@ -376,6 +376,7 @@ phrase("is_goodstart", "==", 1, "a good start");
 phrase("is_lastspurt", "==", 1, "during the last spurt");
 lookup("lastspurt", { 0: "can't finish", 1: "above base stamina", 2: "full last spurt" });
 phrase("run_at_full_speed_random", "==", 1, "a random point at Zenkai Spurt");
+phrase("is_run_at_full_speed", "==", 1, "Zenkai Spurt has already started");
 
 // --- skill interaction -----------------------------------------------------
 phrase("is_activate_any_skill", "==", 1, "any skill activated");

@@ -121,13 +121,13 @@ export function zenkaiStartMeter(input: SimulationInput, states: ReadonlyArray<R
 }
 
 /**
- * `run_at_full_speed_random` is a random point while Zenkai runs, not anywhere in the last spurt: keep the part of the
+ * `run_at_full_speed_random` (a random point while Zenkai runs) and `is_run_at_full_speed` (while it runs): keep the part of the
  * zone after Zenkai starts (none when it never does). Other conditions are returned unchanged.
  */
 export function clipToZenkai<R extends { start: number; end: number }>(
   regions: ReadonlyArray<R>, condition: string | null | undefined, startMeter: number | null | undefined,
 ): ReadonlyArray<R | { start: number; end: number }> {
-  if (startMeter === undefined || !/run_at_full_speed_random\s*==\s*1/.test(condition ?? "")) return regions;
+  if (startMeter === undefined || !/(?:run_at_full_speed_random|is_run_at_full_speed)\s*==\s*1/.test(condition ?? "")) return regions;
   if (startMeter === null) return [];
   return regions.map((r) => ({ start: Math.max(r.start, startMeter), end: r.end })).filter((r) => r.end > r.start);
 }

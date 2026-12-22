@@ -4,6 +4,7 @@ export type SkillTacticalCategory =
   | "zenkai_accel" // Zenkai Spurt Acceleration (全開スパート加速)
   | "delayed_accel" // Delayed Accel (遅延加速)
   | "position_accel" // Mid-race Position Accel (ポジション加速)
+  | "start_accel" // Start Accel: out of the gate, up to cruising speed (スタート加速)
   | "dead_accel" // Dead Accel (無効加速)
   | "current_speed" // Instant Current Speed (現在速度)
   | "mid_speed" // Mid-race Position Speed (中盤速度)

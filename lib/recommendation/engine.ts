@@ -127,6 +127,7 @@ export const SPEED_TACTICAL_CATEGORIES: readonly SkillTacticalCategory[] = [
   "carry_over",
   "delayed_accel",
   "position_accel",
+  "start_accel",
   "dead_accel",
   "current_speed",
   "mid_speed",
@@ -313,6 +314,7 @@ export function recommendCardsForParent({
               tacticalBonus = source === "hint" ? 5 : 4;
               break;
             case "position_accel":
+            case "start_accel":
               tacticalBonus = source === "hint" ? 4 : 3;
               break;
             case "recovery":

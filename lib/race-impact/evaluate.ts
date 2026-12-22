@@ -85,7 +85,7 @@ export function evaluateTriggerRaceImpact(
   const group = skill.conditionGroups?.[groupIndex];
   // "Random point at Zenkai Spurt" triggers only fire while Zenkai runs (scoreSkill applies the same rule).
   // The trace and the distribution clip chained triggers themselves.
-  const usesZenkaiZone = /run_at_full_speed_random/.test(group?.condition ?? "");
+  const usesZenkaiZone = /run_at_full_speed/.test(group?.condition ?? "");
   const sim = usesZenkaiZone && course ? simulationInputFor(course, context.profile, context.runningStyle, groundCondition) : null;
   const zenkaiStart = sim ? zenkaiStartMeter(sim, cachedBaselineRun(sim).states) : undefined;
   const traceOptions = { groupIndex, chained, uniqueLevel };

@@ -72,7 +72,7 @@ const GEOMETRY = new Set([
   'is_tight_track', 'is_dirtgrade', 'is_abroad',
 ]);
 const DYNAMIC_GEOMETRY = new Set(['change_order_up_end_after', 'change_order_up_finalcorner_after', 'change_order_up_middle', 'compete_fight_count', 'activate_count_end_after', 'activate_count_later_half', 'activate_count_middle', 'activate_count_start']);
-const INTRINSIC = new Set(['hp_per', 'is_hp_empty_onetime', 'accumulatetime', 'is_lastspurt', 'lastspurt', 'is_fullspeed', 'run_at_full_speed_random']);
+const INTRINSIC = new Set(['hp_per', 'is_hp_empty_onetime', 'accumulatetime', 'is_lastspurt', 'lastspurt', 'is_fullspeed', 'run_at_full_speed_random', 'is_run_at_full_speed']);
 // Parameters are from the local reference ActivationConditions.ts. Its
 // distribution-random policies approximate opponent dynamics, not telemetry.
 const ERLANG: Record<string, { shape: number; rate: number }> = Object.fromEntries([
@@ -146,12 +146,12 @@ function analyzeBranch(clauses: Clause[], source: AssumedClause['source'], trigg
       continue;
     }
     if (source === 'precondition' && INTRINSIC.has(clause.name)) result.partial.push(`Intrinsic prerequisite ${text(clause)} is assumed satisfied at an earlier race state`);
-    if (clause.name === 'run_at_full_speed_random') {
+    if (clause.name === 'run_at_full_speed_random' || clause.name === 'is_run_at_full_speed') {
       if (clause.comparator === '==' && clause.value === 1) {
         if (context.profile.stats.speed <= 2000) result.impossible = true;
         const start = context.course?.spurtStart?.meters ?? context.course!.phases?.find(phase => phase.id === 2)?.start ?? course.length * 2 / 3;
         result.regions = result.regions.rmap(region => region.intersect(new Region(start, course.length)));
-      } else result.partial.push(`Unsupported zenkai random comparison ${text(clause)}`);
+      } else result.partial.push(`Unsupported zenkai comparison ${text(clause)}`);
     }
     if (GEOMETRY.has(clause.name) || DYNAMIC_GEOMETRY.has(clause.name)) {
       const methods = { '==': 'filterEq', '!=': 'filterNeq', '<': 'filterLt', '<=': 'filterLte', '>': 'filterGt', '>=': 'filterGte' } as const;

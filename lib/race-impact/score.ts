@@ -4,7 +4,7 @@ import { classifyEffect, type RawEffect } from "../evaluator/effects";
 import type { SkillDetailInput } from "../evaluator/types";
 import { isSkillBanned } from "../pvp/events";
 import type { Course, RaceParameters } from "../skill-engine/types";
-import { alternativeTriggerIndices, placedTriggerIndices, resolveConditionGroup } from "./condition-group";
+import { alternativeTriggerIndices, isWhileZenkai, placedTriggerIndices, resolveConditionGroup } from "./condition-group";
 import { dynamicPlacement, hasTimedStateTerm } from "./dynamic-placement";
 import { dynamicActivationRate } from "./prior";
 import { scaledEffectValue } from "./scaling";
@@ -52,6 +52,8 @@ interface ResolvedTriggers {
   group: ConditionGroup; triggers: ScoredTrigger[];
   /** Later alternative groups (not chained) with their zones; used only when the placed group is dynamic (step 5a). */
   alternatives: ScoredTrigger[];
+  /** An earlier group that fires instead of the placed one once Zenkai Spurt runs (is_run_at_full_speed). */
+  whileZenkai: number | null;
 }
 
 function resolveTriggers(input: ScoreSkillInput): ResolvedTriggers | null {
@@ -72,7 +74,8 @@ function resolveTriggers(input: ScoreSkillInput): ResolvedTriggers | null {
   const alternatives = hasTimedStateTerm(groups[first].condition)
     ? alternativeTriggerIndices(groups, zones, first, input.skill.id).map((index) => ({ index, zones: zones[index] }))
     : [];
-  return { group: groups[first], triggers: placed.map((index) => ({ index, zones: zones[index] })), alternatives };
+  const whileZenkai = groups.findIndex((g, i) => i < first && isWhileZenkai(g) && zones[i].regions.length > 0);
+  return { whileZenkai: whileZenkai < 0 ? null : whileZenkai, group: groups[first], triggers: placed.map((index) => ({ index, zones: zones[index] })), alternatives };
 }
 
 export interface ActivationFactors { dynamicRate: number }
@@ -194,7 +197,10 @@ export function scoreSkill(input: ScoreSkillInput): SkillScore {
   // fitted to umasim results) first makes it hold (the placed group and its alternatives compete); otherwise R7.5 / uniform random sampling.
   // R31: own-activation count terms pass through the zone engine as random conditions, so such a group is sampled
   // uniformly across its eligible zone (10 m steps), as U-tools does; its rate is the activate_count key (R7.4).
-  const positions = placeTriggers(skill, [firstTrigger, ...resolved.alternatives], course, raceParams, style, timeline, baseline.finishTime);
+  const placed = placeTriggers(skill, [firstTrigger, ...resolved.alternatives], course, raceParams, style, timeline, baseline.finishTime);
+  // Where the normal trigger would come only after Zenkai has started, the "while Zenkai runs" group fires at its start.
+  const positions = resolved.whileZenkai == null || zenkaiStart == null ? placed : placed.map((p) =>
+    p.meter < zenkaiStart ? p : { meter: zenkaiStart, weight: p.weight, groupIndex: resolved.whileZenkai! });
   const alternativeSpecs = new Map<number, typeof first>();
   const specFor = (groupIndex: number | undefined) => {
     if (groupIndex == null || groupIndex === firstTrigger.index) return first;

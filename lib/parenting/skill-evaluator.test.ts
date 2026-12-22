@@ -58,10 +58,10 @@ describe("evaluateUniqueSkill — style/position mismatch filter", () => {
     expect(asChaser.category).toBe("invalid");
   });
 
-  test("a start-of-race accel keeps the dead_accel category (Recommended filters on it) but is graded on its real gain", () => {
+  test("a start-of-race accel is Start Accel, not a filtered Dead Accel, and is graded on its real gain", () => {
     const asRunner = evaluateUniqueSkill(200531, kyoto2200Course, 1);
     expect(asRunner.tier).not.toBe("F"); // leaving the gate faster gains about 1.2 Bashin
-    expect(asRunner.category).toBe("dead_accel");
+    expect(asRunner.category).toBe("start_accel");
   });
 
   test("unknown target style evaluates best-of-4 and does not style-filter", () => {

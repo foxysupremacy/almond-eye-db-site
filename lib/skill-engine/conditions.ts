@@ -743,6 +743,15 @@ export const Conditions: { [cond: string]: Condition } = Object.freeze({
   // A lottery shared by the skill's groups; R32: race-impact scoring counts it as won (no N/100 factor).
   random_lot_shared: noopImmediate,
   remain_distance_viewer_id: noopImmediate,
+  // "Zenkai Spurt is running". Statically: somewhere in the last spurt; race-impact clips it to the real start.
+  is_run_at_full_speed: immediate({
+    filterEq(regions, flag, course) {
+      if (flag === 0) return regions;
+      if (flag !== 1) return new RegionList();
+      const bounds = lastSpurtBounds(course);
+      return bounds.length ? regions.rmap((r) => bounds.map((b) => r.intersect(b))) : new RegionList();
+    },
+  }),
   run_at_full_speed_random: random({
     filterEq(regions, flag, course) {
       if (flag !== 1) return new RegionList();

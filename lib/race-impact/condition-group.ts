@@ -39,6 +39,11 @@ export function isChainedTo(group: { condition?: string | null; precondition?: s
   return [...condition.matchAll(PREREQUISITE_PATTERN)].some((m) => m[1] === String(skillId));
 }
 
+/** True for a group that needs Zenkai Spurt to be running (`is_run_at_full_speed==1`). */
+export function isWhileZenkai(group: { condition?: string | null }): boolean {
+  return /(?:^|[&@])\s*is_run_at_full_speed\s*==\s*1/.test(group.condition ?? "");
+}
+
 /**
  * Indices of the groups placed in one race. A skill's alternative groups are mutually exclusive (one shared
  * cooldown), so only the first group with a non-empty zone fires, plus every LATER group with a non-empty zone that
@@ -51,8 +56,12 @@ export function placedTriggerIndices(
   skillId?: number | string | null,
 ): number[] {
   const firable = (i: number) => Boolean(zones[i]?.regions.length);
-  const first = groups.findIndex((_, i) => firable(i));
-  if (first < 0) return [];
+  const firstFirable = groups.findIndex((_, i) => firable(i));
+  if (firstFirable < 0) return [];
+  // "If Zenkai has already started, do this instead" is listed first but is the exception: the group that fires before
+  // Zenkai is the skill's normal trigger, and scoreSkill swaps in the Zenkai group where it applies.
+  const normal = isWhileZenkai(groups[firstFirable]) ? groups.findIndex((g, i) => i > firstFirable && firable(i) && !isWhileZenkai(g) && !isChainedTo(g, skillId)) : -1;
+  const first = normal >= 0 ? normal : firstFirable;
   const out = [first];
   for (let i = first + 1; i < groups.length; i++) {
     if (!firable(i) || !isChainedTo(groups[i], skillId)) continue;
