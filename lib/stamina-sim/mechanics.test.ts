@@ -498,6 +498,25 @@ describe("spurt buffs", () => {
     const plain = runFrames(2000);
     expect(plain.next.speed).toBeGreaterThan(plain.c.minSpeed + 0.5);
   });
+
+  test("zenkai: grows at two thirds of the flat rate while uphill (BaseAccel 0.0004 vs 0.0006); gentle slopes and downhills keep the flat rate", () => {
+    const course: Course = { ...kyoto2200, id: 99_004, slopes: [
+      { start: 1600, end: 1700, slope: 15_000 }, { start: 1800, end: 1900, slope: 5_000 }, { start: 2000, end: 2100, slope: -15_000 },
+    ] };
+    const { ctx, state } = setup({ stats: { ...defaults.stats, speed: 2001 } }, field({}), constRng(0.999), course);
+    const view = { section: 18, phase: 2, spurtPlan: { speed: lastSpurtSpeedMax(ctx), startMeter: 1500, isMax: true }, speed: 30 };
+    drive(state, constRng(0.5), 100, 0, { ...view, meter: 1550 }); // starts on flat ground
+    const growth = (from: number, meter: number) => {
+      const start = state.zenkaiBonus;
+      const frames = drive(state, constRng(0.5), from, 1, { ...view, meter });
+      return (frames[frames.length - 1].zenkai - start) / (16 * DT);
+    };
+    const flat = growth(100 + DT, 1550);
+    expect(flat).toBeCloseTo(zenkaiAccel(ctx), 9);
+    expect(growth(100 + 17 * DT, 1650)).toBeCloseTo((flat * 2) / 3, 9);
+    expect(growth(100 + 33 * DT, 1850)).toBeCloseTo(flat, 9);
+    expect(growth(100 + 49 * DT, 2050)).toBeCloseTo(flat, 9);
+  });
 });
 
 test("mechanics are allocation-light: 1000 runs with mechanics stay within the budget", () => {

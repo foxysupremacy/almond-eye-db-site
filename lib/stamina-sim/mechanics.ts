@@ -1,5 +1,5 @@
 import { baseStats, type StatBlock } from "../race-impact/adjusted-stats";
-import { hpConsumptionPerSecond } from "../race-impact/trace";
+import { baseAccelAt, hpConsumptionPerSecond, slopeAt } from "../race-impact/trace";
 import type { RunningStyle } from "../deck/types";
 import { GENERIC_FIELD, type GenericField } from "./field";
 import { lastSpurtSpeedMax, type SpurtPlan } from "./spurt";
@@ -67,7 +67,9 @@ export interface MechanicsState {
   zenkaiEnabled: boolean;
   /** Raw (on-screen) speed: the Zenkai gate and its 30 − F target cap. */
   rawSpeed: number;
+  /** Growth of the Zenkai addition (m/s per second) on flat or downhill ground, and uphill. */
   zenkaiAccel: number;
+  zenkaiAccelUphill: number;
   zenkaiActive: boolean;
   zenkaiSpent: boolean;
   zenkaiBonus: number;
@@ -227,13 +229,13 @@ export function slbRandomFactor(u1: number, u2: number, rawPower: number): numbe
 }
 
 /**
- * Doc §Zenkai Spurt: r = 0.068 x a / (L/1000)^1.5 with a = sqrt(500 x Power) x BaseAccel (0.0006) x ground and
+ * Doc §Zenkai Spurt: r = 0.068 x a / (L/1000)^1.5 with a = sqrt(500 x Power) x BaseAccel (0.0006, uphill 0.0004) x ground and
  * distance proficiency (acceleration) x the late-race strategy phase coefficient. The stamina tab has no Ability 48
- * skills; the uphill BaseAccel (0.0004) is not modelled.
+ * skills. `slopePer` is the gradient in % under the uma (0 = flat).
  */
-export function zenkaiAccel(ctx: RaceContext): number {
+export function zenkaiAccel(ctx: RaceContext, slopePer = 0): number {
   const coeff = (ACCEL_PHASE_COEFFICIENT[ctx.style] ?? ACCEL_PHASE_COEFFICIENT[1])[2];
-  const a = Math.sqrt(500 * ctx.stats.power) * 0.0006 * ctx.accelMods.ground * ctx.accelMods.distance * coeff;
+  const a = Math.sqrt(500 * ctx.stats.power) * baseAccelAt(slopePer) * ctx.accelMods.ground * ctx.accelMods.distance * coeff;
   return (0.068 * a) / (ctx.courseLength / 1000) ** 1.5;
 }
 
@@ -359,7 +361,7 @@ export function initMechanics(input: StaminaInput, ctx: RaceContext, rng: Rng, f
     secUntil: 0, secNextCheck: 0, secAdd: 0, secHp: 0,
     keepRatio, keepChance: staminaKeepChance(wiz), keepNextCheck: 0, staminaKeep: false, enteredStaminaKeep: false,
     slbBuff, slbActive: false,
-    zenkaiEnabled: raw.speed >= ZENKAI_MIN_RAW_SPEED, rawSpeed: raw.speed, zenkaiAccel: zenkaiAccel(ctx),
+    zenkaiEnabled: raw.speed >= ZENKAI_MIN_RAW_SPEED, rawSpeed: raw.speed, zenkaiAccel: zenkaiAccel(ctx), zenkaiAccelUphill: zenkaiAccel(ctx, 1),
     zenkaiActive: false, zenkaiSpent: false, zenkaiBonus: 0,
     ssEnabled: input.toggles.spotStruggle && isFront(style), ssPartner, ssActive: false, ssDone: false, ssUntil: 0,
     dueEnabled: input.toggles.dueling, duePartner, dueActive: false, dueEntryT: -1,
@@ -577,7 +579,7 @@ export function stepMechanics(s: MechanicsState, frame: FrameView, rng: Rng): Me
   if (atSpurtSpeed && plan!.isMax && s.zenkaiEnabled && !s.zenkaiActive && !s.zenkaiSpent) { s.zenkaiActive = true; zenkaiStarted = true; }
   if (s.zenkaiActive) {
     if (frame.hp <= 0) { s.zenkaiActive = false; s.zenkaiSpent = true; s.zenkaiBonus = 0; }
-    else if (!zenkaiStarted) s.zenkaiBonus += s.zenkaiAccel * dt; // no limit on the addition
+    else if (!zenkaiStarted) s.zenkaiBonus += (slopeAt(s.ctx.slopes, frame.meter) >= 1 ? s.zenkaiAccelUphill : s.zenkaiAccel) * dt; // no limit on the addition
   }
 
   const out = s.out;
