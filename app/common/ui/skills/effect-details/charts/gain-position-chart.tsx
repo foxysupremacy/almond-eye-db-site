@@ -45,15 +45,15 @@ export function GainPositionChart({ courseLength, samples, bands, bestMeter, hei
         viewBox={`0 0 ${W} ${height}`}
         preserveAspectRatio="none"
         style={{ height }}
-        className="w-full touch-none rounded-md bg-zinc-50 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-zinc-900"
+        className="w-full touch-none rounded-lg border border-[var(--line)] bg-[var(--bg-canvas)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf)]"
       >
         {bands.map((b) => (
           <rect key={`${b.tone}-${b.start}`} x={x(b.start)} y={0} width={Math.max(0, x(b.end) - x(b.start))} height={height} className={BAND_FILL[b.tone]} />
         ))}
-        <path d={area} className="fill-emerald-600/25 dark:fill-emerald-400/25" />
-        <path d={top} fill="none" className="stroke-emerald-600 dark:stroke-emerald-400" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-        {best && <line x1={x(best.meter)} x2={x(best.meter)} y1={0} y2={height} className="stroke-amber-600 dark:stroke-amber-400" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
-        {active && <line x1={x(active.meter)} x2={x(active.meter)} y1={0} y2={height} className="stroke-zinc-500" vectorEffect="non-scaling-stroke" />}
+        <path d={area} fill="var(--turf)" fillOpacity={0.22} />
+        <path d={top} fill="none" stroke="var(--turf)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        {best && <line x1={x(best.meter)} x2={x(best.meter)} y1={0} y2={height} stroke="var(--gold)" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
+        {active && <line x1={x(active.meter)} x2={x(active.meter)} y1={0} y2={height} stroke="var(--ink-3)" vectorEffect="non-scaling-stroke" />}
         <rect
           x={0} y={0} width={W} height={height} fill="transparent"
           {...handlers}

@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-16T14:24:13.543Z",
+  "shards": {
+    "core": {
+      "file": "core.17e43c5bab.json",
+      "hash": "17e43c5bab",
+      "bytes": 2643478,
+      "datasets": [
+        "cards",
+        "characters",
+        "skills",
+        "skillsInherit",
+        "skillMeta",
+        "racetracks",
+        "uniqueInheritMap",
+        "goldToWhiteMap",
+        "skillRatingBenchmarks",
+        "scenarioLinks",
+        "g1Races",
+        "successionEvo"
+      ]
+    },
+    "parenting": {
+      "file": "parenting.3d5a061691.json",
+      "hash": "3d5a061691",
+      "bytes": 473868,
+      "datasets": [
+        "affinityData",
+        "careersByCharId",
+        "g1Calendar",
+        "compactFactors",
+        "successionFactors"
+      ]
+    },
+    "visualizer": {
+      "file": "visualizer.d1d4251b69.json",
+      "hash": "d1d4251b69",
+      "bytes": 559586,
+      "datasets": [
+        "courseShapes"
+      ]
+    },
+    "collection": {
+      "file": "collection.c2defd77ed.json",
+      "hash": "c2defd77ed",
+      "bytes": 1295247,
+      "datasets": [
+        "characterEvolutions",
+        "cardEffects",
+        "pvpRecommendations"
+      ]
+    }
+  }
+}

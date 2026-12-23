@@ -238,11 +238,14 @@ describe("getSlotRecommendations — grandparent slots (with branch parent)", ()
     expect(all.some((c) => c.charId === 1020)).toBe(false); // branch parent excluded
     expect(all.some((c) => c.charId === TARGET_CHARA_ID)).toBe(false);
 
+    // Recommended order: unique effect on the course first, then compatibility.
     for (let i = 1; i < res.borrow.length; i++) {
-      expect(res.borrow[i - 1].totalScore).toBeGreaterThanOrEqual(res.borrow[i].totalScore);
+      const [a, b] = [res.borrow[i - 1], res.borrow[i]];
+      const scoreA = a.uniqueEval?.score ?? -1, scoreB = b.uniqueEval?.score ?? -1;
+      expect(scoreA > scoreB || (scoreA === scoreB && a.totalScore >= b.totalScore)).toBe(true);
     }
 
-    const top = res.borrow[0];
+    const top = [...res.borrow].sort((a, b) => b.totalScore - a.totalScore)[0];
     // Borrow templates score as potential veterans with their must-win career G1s
     const potential = {
       card_id: top.cardId,
@@ -414,5 +417,58 @@ describe("untrained picks — career schedule scoring", () => {
       limit: 500,
     });
     expect(filtered.owned.some((c) => c.charId === 1118)).toBe(false);
+  });
+});
+
+describe("Recommended: evolvable inherited uniques come first", () => {
+  // The evolved uniques keep their normal version's limits: Stay Gold for Pace Chaser/End Closer,
+  // Epiphaneia for Front Runner/Leader, Rhein Kraft only on Hanshin 1600 / Kyoto 2000 / Tokyo 2400.
+  const asChaser = { targetCharaId: TARGET_CHARA_ID, course: kyoto2200Course, runningStyle: 3 as const };
+  const asRunner = { ...asChaser, runningStyle: 1 as const };
+  const kyoto2000Course: Course = { ...kyoto2200Course, id: 10002, trackId: 10008, length: 2000, spurtStart: { meters: 1333 },
+    corners: [{ start: 300, end: 700 }, { start: 1300, end: 1700 }],
+    straights: [{ start: 0, end: 300, frontType: 1 }, { start: 700, end: 1300, frontType: 2 }, { start: 1700, end: 2000, frontType: 3 }] };
+
+  test("a direct-parent slot evaluates the evolved unique and lists it first", () => {
+    const { borrow } = getSlotRecommendations({ ...asChaser, directParent: true, limit: 500 });
+    expect(borrow[0].cardId).toBe(113501); // Stay Gold
+    expect(borrow[0].evolvedUnique).toBe(true);
+    expect(borrow[0].uniqueEval?.skillName).toBe("In Search of Gold");
+    expect(borrow.filter((c) => c.evolvedUnique).map((c) => c.cardId)).toEqual([113501]);
+  });
+
+  test("an evolved unique counts only where it activates (Epiphaneia for Front Runners)", () => {
+    const { borrow } = getSlotRecommendations({ ...asRunner, directParent: true, limit: 500 });
+    expect(borrow[0].cardId).toBe(114101);
+    expect(borrow[0].evolvedUnique).toBe(true);
+    expect(borrow.some((c) => c.cardId === 113501)).toBe(false);
+  });
+
+  test("after the evolved uniques, candidates are ordered by unique effect, then compatibility", () => {
+    const { borrow } = getSlotRecommendations({ ...asChaser, directParent: true, limit: 500 });
+    const rest = borrow.filter((c) => !c.evolvedUnique);
+    for (let i = 1; i < rest.length; i++) {
+      const [a, b] = [rest[i - 1], rest[i]];
+      const scoreA = a.uniqueEval?.score ?? -1, scoreB = b.uniqueEval?.score ?? -1;
+      expect(scoreA > scoreB || (scoreA === scoreB && a.totalScore >= b.totalScore)).toBe(true);
+    }
+  });
+
+  test("each character is offered in its best outfit (Rhein Kraft as Eternal Fairytale, not her first outfit)", () => {
+    const { borrow } = getSlotRecommendations({ ...asChaser, course: kyoto2000Course, directParent: true, limit: 500 });
+    const rhein = borrow.filter((c) => c.charId === 1109);
+    expect(rhein.map((c) => c.cardId)).toEqual([110902]);
+    expect(rhein[0].evolvedUnique).toBe(true);
+  });
+
+  test("the list cap keeps the evolved unique", () => {
+    const { borrow } = getSlotRecommendations({ ...asChaser, directParent: true, limit: 1 });
+    expect(borrow.map((c) => c.cardId)).toEqual([113501]);
+  });
+
+  test("grandparent slots never get the evolved unique", () => {
+    const { borrow } = getSlotRecommendations({ ...asChaser, directParent: false, limit: 500 });
+    expect(borrow.some((c) => c.evolvedUnique)).toBe(false);
+    expect(borrow.find((c) => c.cardId === 113501)?.uniqueEval?.skillName).toBe("In Search of Gold");
   });
 });

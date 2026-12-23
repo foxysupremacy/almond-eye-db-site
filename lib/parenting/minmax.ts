@@ -1,7 +1,7 @@
 import type { CharacterIndexEntry } from "../data/types";
 import type { Course } from "../skill-engine/types";
 import { distanceCategoryForLength } from "../skill-engine/distance-category";
-import { successionFactors } from "../data/registry";
+import { successionFactors } from "../data/store-state";
 import {
   APTITUDE_KEYS, LOOP_UMA_SLOTS, PARENT_WHITE_TARGET_SLOTS, WHITE_FACTOR_APTITUDE,
   branchSourceSlots, evaluateParentingBranch, factorPlan,

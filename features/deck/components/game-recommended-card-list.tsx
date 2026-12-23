@@ -12,6 +12,8 @@ import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-ic
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import SkillHoverCard from "@/app/common/ui/skills/details/skill-hover-card";
 import { RARITY_META } from "@/app/common/ui/skills/skill-rarity";
+import { AppButton } from "@/app/common/ui/controls/app-button";
+import { FilterChip } from "@/app/common/ui/primitives/filter-chip";
 
 const CARD_TYPE_FILTERS = ["speed", "stamina", "power", "guts", "wit", "friend", "group"] as const;
 const INITIAL_CARD_COUNT = 18;
@@ -204,20 +206,20 @@ export function GameRecommendedCardList({
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Search recommended cards…"
-          className="h-8 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-2.5 text-xs text-[var(--ink-1)] outline-none placeholder:text-[var(--ink-3)] focus:border-[var(--turf)] md:min-h-8"
         />
       </label>
 
       <div className="mt-2 flex flex-wrap items-center gap-1" aria-label="Filter recommended cards by type">
-        <span className="mr-0.5 text-[10px] font-medium text-zinc-400 dark:text-zinc-500">Type:</span>
-        <button
-          type="button"
+        <span className="mr-0.5 text-[11px] font-medium text-[var(--ink-3)]">Type:</span>
+        <FilterChip
+          active={typeFilter === null}
+          tone="sakura"
           onClick={() => changeTypeFilter(null)}
-          aria-pressed={typeFilter === null}
-          className={`rounded border px-1.5 py-1 text-[10px] font-medium transition-colors ${typeFilter === null ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-zinc-200 bg-white text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400"}`}
+          className="px-2 text-[11px]"
         >
           All
-        </button>
+        </FilterChip>
         {CARD_TYPE_FILTERS.map((type) => (
           <button
             key={type}
@@ -225,27 +227,31 @@ export function GameRecommendedCardList({
             onClick={() => changeTypeFilter(typeFilter === type ? null : type)}
             title={`${type.charAt(0).toUpperCase() + type.slice(1)} cards`}
             aria-pressed={typeFilter === type}
-            className={`inline-flex min-h-8 min-w-8 items-center justify-center rounded border p-1 transition-colors ${typeFilter === type ? "border-emerald-400 bg-emerald-50 dark:border-emerald-600 dark:bg-emerald-950/50" : "border-zinc-200 bg-white opacity-65 hover:opacity-100 dark:border-zinc-700 dark:bg-zinc-800/60"}`}
+            className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border p-1 transition-colors md:min-h-8 md:min-w-8 ${
+              typeFilter === type
+                ? "border-[var(--sakura-fill)] bg-[var(--sakura-soft)]"
+                : "border-[var(--line)] bg-[var(--bg-panel)] opacity-70 hover:border-[var(--line-strong)] hover:opacity-100"
+            }`}
           >
             <CardTypeIcon type={type} className="h-4 w-4 flex-none object-contain" />
           </button>
         ))}
-        <button
-          type="button"
+        <FilterChip
+          active={hideDuplicates}
+          tone="turf"
           onClick={() => changeHideDuplicates(!hideDuplicates)}
-          aria-pressed={hideDuplicates}
-          className={`ml-1 min-h-8 rounded border px-2 py-1 text-[10px] font-medium transition-colors ${hideDuplicates ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-zinc-200 bg-white text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400"}`}
+          className="ml-1 px-2.5 text-[11px]"
         >
           Hide duplicates
-        </button>
+        </FilterChip>
       </div>
 
       {rankedRows.length === 0 ? (
-        <p className="mt-3 text-xs italic text-zinc-400 dark:text-zinc-500">
+        <p className="mt-3 text-xs italic text-[var(--ink-3)]">
           {isCalculatingTrackSkills ? "Checking support-card skills for this track…" : rows.length === 0 && !course ? "No eligible game-recommended support cards for this race and style." : hideDuplicates && search.trim() === "" && !typeFilter ? "No cards have unique recommended or track-active skills with Hide duplicates enabled." : "No cards match this search and card type."}
         </p>
       ) : (
-        <ul className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800/60">
+        <ul className="mt-2 divide-y divide-[var(--divider)]">
           {visibleRows.map(({ cardId, card, skills }) => {
             const canAdd = Boolean(card) && firstEmptySlotIndex >= 0 && canPlaceCard(parentSlots, firstEmptySlotIndex, card!);
             const blockedByUma = Boolean(card) && firstEmptySlotIndex >= 0 && !canPlaceCard(parentSlots, firstEmptySlotIndex, card!);
@@ -253,27 +259,27 @@ export function GameRecommendedCardList({
             const activeSkillCount = activeSkillResults?.countsByCard.get(cardId) ?? 0;
             return (
               <li key={cardId} className="flex min-w-0 items-start gap-3 py-2.5">
-                <div className="h-12 w-12 flex-none overflow-hidden">
+                <div className="h-12 w-12 flex-none overflow-hidden rounded-lg">
                   {card?.portraitUrl || card?.imgUrl ? (
                     <img src={card.portraitUrl || card.imgUrl} alt={card.nameEn} className="h-full w-full object-contain" loading="lazy" />
                   ) : (
-                    <div className="grid h-full w-full place-items-center text-[10px] text-zinc-400 dark:text-zinc-500">#{cardId}</div>
+                    <div className="grid h-full w-full place-items-center bg-[var(--bg-subtle)] font-mono text-[10px] text-[var(--ink-3)]">#{cardId}</div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5">
                     {card && (
-                      <span className={`flex-none rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${RARITY_META[card.rarity]?.chip ?? "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"}`}>
+                      <span className={`flex-none rounded-md px-1.5 py-0.5 text-[10px] font-bold ${RARITY_META[card.rarity]?.chip ?? "bg-[var(--bg-subtle)] text-[var(--ink-2)]"}`}>
                         {RARITY_META[card.rarity]?.label ?? "R"}
                       </span>
                     )}
                     {card && <CardTypeIcon type={card.type} className="h-4 w-4 flex-none object-contain" />}
                     <div className="min-w-0 flex-1 leading-tight">
-                      <span className="block truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                      <span className="block truncate text-xs font-semibold text-[var(--ink-1)]">
                         {card?.nameEn || `Card #${cardId}`}
                       </span>
                       {card?.nameJp && (
-                        <span className="mt-0.5 block truncate text-[10px] font-normal text-zinc-400 dark:text-zinc-500">{card.nameJp}</span>
+                        <span lang="ja" className="mt-0.5 block truncate text-[11px] font-normal text-[var(--ink-3)]">{card.nameJp}</span>
                       )}
                     </div>
                   </div>
@@ -288,7 +294,7 @@ export function GameRecommendedCardList({
                           fallbackSkill={{ nameEn: name, nameJp: detail?.nameJp ?? "", rarity: detail?.rarity, iconId: detail?.iconId }}
                           cardName={card?.nameEn}
                         >
-                          <span className="inline-flex max-w-full items-center gap-1 rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300">
+                          <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--ink-1)]">
                             <SkillIcon iconId={detail?.iconId} name={name} className="h-3.5 w-3.5 flex-none object-contain" />
                             <span className="max-w-[150px] truncate">{name}</span>
                           </span>
@@ -298,7 +304,7 @@ export function GameRecommendedCardList({
                   </div>
                   {activeCardSkills.length > 0 && (
                     <div className="mt-1.5">
-                      <p className="mb-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">Also activates on this track</p>
+                      <p className="mb-1 text-[10px] font-semibold text-[var(--turf-ink)]">Also activates on this track</p>
                       <div className="flex flex-wrap gap-1">
                         {activeCardSkills.map((skill) => (
                           <SkillHoverCard
@@ -307,7 +313,7 @@ export function GameRecommendedCardList({
                             fallbackSkill={{ nameEn: skill.nameEn, nameJp: skill.nameJp, rarity: skill.rarity, iconId: skill.iconId }}
                             cardName={card?.nameEn}
                           >
-                            <span className="inline-flex max-w-full items-center gap-1 rounded border border-emerald-200 bg-emerald-50/60 px-1.5 py-0.5 text-[10px] text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-200">
+                            <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--turf-line)] bg-[var(--turf-soft)] px-1.5 py-0.5 text-[10px] text-[var(--turf-ink)]">
                               <SkillIcon iconId={skill.iconId} name={skill.nameEn} className="h-3.5 w-3.5 flex-none object-contain" />
                               <span className="max-w-[150px] truncate">{skill.nameEn}</span>
                             </span>
@@ -317,23 +323,23 @@ export function GameRecommendedCardList({
                     </div>
                   )}
                 </div>
-                <div className="flex flex-none flex-col items-end self-center gap-1">
-                  <span className="whitespace-nowrap text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                <div className="flex flex-none flex-col items-end gap-1 self-center">
+                  <span className="whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums text-[var(--turf-ink)]">
                     <span title={course ? "Distinct skills from this card that activate on the selected track and style" : "Game-recommended skills; select a track to count activatable skills"}>
                       +{course ? (isCalculatingTrackSkills || !activeSkillResults ? "…" : activeSkillCount) : skills.length} skills
                     </span>
                   </span>
-                  {blockedByUma && <span className="text-[10px] text-amber-700 dark:text-amber-300">Uma in Parent</span>}
+                  {blockedByUma && <span className="text-[10px] font-medium text-[var(--gold-dark)]">Uma in Parent</span>}
                   {card && (
-                    <button
+                    <AppButton
                       type="button"
-                      disabled={!canAdd}
-                      onClick={() => canAdd && onAddCard(card, firstEmptySlotIndex)}
+                      variant="primary"
+                      isDisabled={!canAdd}
+                      onPress={() => canAdd && onAddCard(card, firstEmptySlotIndex)}
                       title={blockedByUma ? "Another card for this Uma is already in the Parent Deck" : undefined}
-                      className="min-h-8 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
                     >
                       {firstEmptySlotIndex < 0 ? "Full" : blockedByUma ? "Unavailable" : `+ Slot ${firstEmptySlotIndex + 1}`}
-                    </button>
+                    </AppButton>
                   )}
                 </div>
               </li>
@@ -342,13 +348,14 @@ export function GameRecommendedCardList({
         </ul>
       )}
       {rankedRows.length > visibleCardCount && (
-        <button
+        <AppButton
           type="button"
-          onClick={() => setVisibleCardCount((count) => count + CARD_COUNT_INCREMENT)}
-          className="mt-2 min-h-8 rounded-lg px-2.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+          variant="quiet"
+          onPress={() => setVisibleCardCount((count) => count + CARD_COUNT_INCREMENT)}
+          className="mt-2 text-[var(--turf-ink)]"
         >
           Show more cards ({rankedRows.length - visibleCardCount} remaining)
-        </button>
+        </AppButton>
       )}
     </div>
   );

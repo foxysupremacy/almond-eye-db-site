@@ -51,6 +51,8 @@ test("template picker paints its dialog before preparing expensive candidates", 
     } as MessageEvent<{ eligibleCardIds: number[]; uniqueEvals: [] }>));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(screen.getByText(/Characters$/)).toBeTruthy();
+    // No course is set here, so the unique sorts do not apply and affinity is the one in use.
+    expect(screen.getByText("Sorted by Compatibility Affinity.")).toBeTruthy();
   } finally {
     window.Worker = originalWorker;
   }

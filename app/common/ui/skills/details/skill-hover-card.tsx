@@ -16,9 +16,13 @@ import type { RunningStyle } from "@/lib/deck/types";
 import type { VisualizerSkillOrigin } from "@/lib/visualizer/skills";
 import { XIcon } from "@/app/common/ui/primitives/icons";
 import { SkillDetailPanel } from "@/app/common/ui/skills/details/skill-detail-panel";
+import { SpatialSkillInspector } from "@/app/common/ui/skills/details/spatial-skill-inspector";
 import { useSkillInspectorPosition } from "@/app/common/ui/skills/details/skill-inspector-position";
+import { SkillEffectDetailsModal } from "@/app/common/ui/skills/effect-details";
 import type { Course } from "@/lib/skill-engine/types";
 import type { PvpEvent } from "@/lib/pvp/events";
+import type { SkillEvaluationResult } from "@/lib/evaluator/types";
+import type { DuplicateSkillCard } from "@/lib/skills/duplicates";
 
 type InspectorMode = "preview" | "pinned";
 
@@ -31,18 +35,39 @@ export interface SkillInspectorTarget {
   cardName?: string;
   cardId?: number | null;
   origins?: VisualizerSkillOrigin[];
+  duplicateCards?: DuplicateSkillCard[];
   isParentMode?: boolean;
   runningStyle?: RunningStyle;
   raceParams?: Partial<RaceParameters>;
 }
 
+export interface SpatialInspectorState {
+  pinnedTarget: SkillInspectorTarget | null;
+  detail: SkillDetail | null;
+  loading: boolean;
+  zones: SkillZoneResult[] | null;
+  evaluation: SkillEvaluationResult | null;
+  course: Course | null;
+  racerCount: number;
+  runningStyle: RunningStyle | null;
+  activePvpEvent: PvpEvent | null;
+  raceParams: Partial<RaceParameters>;
+  raceImpactProfile: ReturnType<typeof useRaceImpactProfile>[0];
+  venueLabel: string;
+  pinSkill: (target: Omit<SkillInspectorTarget, "mode">) => void;
+  clearPinned: () => void;
+  openEffectDetails: (skillId: number) => void;
+}
+
 interface SkillInspectorContextValue {
   activeKey: string | null;
+  pinnedSkillId: number | null;
   preview: (target: Omit<SkillInspectorTarget, "mode">) => void;
   togglePinned: (target: Omit<SkillInspectorTarget, "mode">) => void;
   closePreview: (key: string) => void;
   cancelPreviewClose: () => void;
   close: (key?: string) => void;
+  spatial: SpatialInspectorState;
 }
 
 const SkillInspectorContext = createContext<SkillInspectorContextValue | null>(null);
@@ -50,6 +75,10 @@ const skillDetailCache = new Map<number, SkillDetail>();
 
 function useSkillInspector() {
   return useContext(SkillInspectorContext);
+}
+
+export function useSpatialSkillInspector(): SpatialInspectorState | null {
+  return useContext(SkillInspectorContext)?.spatial ?? null;
 }
 
 function DesktopSkillInspectorPopover({
@@ -101,18 +130,26 @@ export interface SkillInspectorContext {
   runningStyle: RunningStyle | null;
   activePvpEvent: PvpEvent | null;
   raceParams: Partial<RaceParameters>;
+  /** When true, desktop xl+ viewports route pinned skills to a docked right SpatialSkillInspector instead of a floating popover. */
+  docked?: boolean;
+  venueLabel?: string;
 }
 
-export function SkillInspectorProvider({ children, course, racerCount, runningStyle: deckRunningStyle, activePvpEvent, raceParams }: React.PropsWithChildren<SkillInspectorContext>) {
+export function SkillInspectorProvider({ children, course, racerCount, runningStyle: deckRunningStyle, activePvpEvent, raceParams, docked = false, venueLabel }: React.PropsWithChildren<SkillInspectorContext>) {
   const [active, setActive] = useState<SkillInspectorTarget | null>(null);
+  const [dockedPinned, setDockedPinned] = useState<SkillInspectorTarget | null>(null);
   const [detail, setDetail] = useState<SkillDetail | null>(null);
   const [loading, setLoading] = useState(false);
+  const [dockedDetail, setDockedDetail] = useState<SkillDetail | null>(null);
+  const [dockedLoading, setDockedLoading] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [isDockedDesktop, setIsDockedDesktop] = useState(false);
+  const [effectModalSkillId, setEffectModalSkillId] = useState<number | null>(null);
   const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deckRaceParams = raceParams;
   const [raceImpactProfile] = useRaceImpactProfile();
-  const effectiveRunningStyle = active?.runningStyle ?? deckRunningStyle;
-  const effectiveRaceParams = active?.raceParams ?? deckRaceParams;
+  const effectiveRunningStyle = (active?.runningStyle ?? dockedPinned?.runningStyle) ?? deckRunningStyle;
+  const effectiveRaceParams = (active?.raceParams ?? dockedPinned?.raceParams) ?? deckRaceParams;
 
   const cancelPreviewClose = useCallback(() => {
     if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current);
@@ -120,11 +157,14 @@ export function SkillInspectorProvider({ children, course, racerCount, runningSt
   }, []);
 
   useEffect(() => {
-    const update = () => setIsMobile(window.innerWidth < 768);
+    const update = () => {
+      setIsMobile(window.innerWidth < 768);
+      setIsDockedDesktop(docked && window.innerWidth >= 1280);
+    };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, []);
+  }, [docked]);
 
   const close = useCallback((key?: string) => {
     cancelPreviewClose();
@@ -145,8 +185,26 @@ export function SkillInspectorProvider({ children, course, racerCount, runningSt
   }, [cancelPreviewClose]);
   const togglePinned = useCallback((target: Omit<SkillInspectorTarget, "mode">) => {
     cancelPreviewClose();
+    if (docked && window.innerWidth >= 1280) {
+      setActive((current) => (current?.mode === "preview" ? null : current));
+      setDockedPinned({ ...target, mode: "pinned" });
+      return;
+    }
+    if (docked) {
+      setDockedPinned({ ...target, mode: "pinned" });
+    }
     setActive((current) => current?.key === target.key && current.mode === "pinned" ? null : { ...target, mode: "pinned" });
-  }, [cancelPreviewClose]);
+  }, [cancelPreviewClose, docked]);
+  const pinSkill = useCallback((target: Omit<SkillInspectorTarget, "mode">) => {
+    cancelPreviewClose();
+    setDockedPinned({ ...target, mode: "pinned" });
+    if (!(docked && window.innerWidth >= 1280)) {
+      setActive({ ...target, mode: "pinned" });
+    }
+  }, [cancelPreviewClose, docked]);
+  const clearPinned = useCallback(() => {
+    setDockedPinned(null);
+  }, []);
   const closePreview = useCallback((key: string) => {
     cancelPreviewClose();
     previewCloseTimer.current = setTimeout(() => {
@@ -181,6 +239,31 @@ export function SkillInspectorProvider({ children, course, racerCount, runningSt
     return () => { alive = false; };
   }, [active?.skillId]);
 
+  useEffect(() => {
+    if (!dockedPinned) {
+      setDockedDetail(null);
+      setDockedLoading(false);
+      return;
+    }
+    const cached = skillDetailCache.get(dockedPinned.skillId);
+    if (cached) {
+      setDockedDetail(cached);
+      setDockedLoading(false);
+      return;
+    }
+    let alive = true;
+    setDockedDetail(null);
+    setDockedLoading(true);
+    api.skill(dockedPinned.skillId)
+      .then((next) => {
+        skillDetailCache.set(dockedPinned.skillId, next);
+        if (alive) setDockedDetail(next);
+      })
+      .catch(() => alive && setDockedDetail(null))
+      .finally(() => alive && setDockedLoading(false));
+    return () => { alive = false; };
+  }, [dockedPinned?.skillId]);
+
   const styleHorse = useMemo(() => effectiveRunningStyle ? horseForStrategy(effectiveRunningStyle) : undefined, [effectiveRunningStyle]);
   const zones: SkillZoneResult[] | null = useMemo(() => {
     if (!detail) return null;
@@ -194,7 +277,51 @@ export function SkillInspectorProvider({ children, course, racerCount, runningSt
     return evaluateSkillForTrack(detail, course, effectiveRunningStyle, racerCount, Boolean(active?.isParentMode), zones ?? [], effectiveRaceParams, { raceImpactProfile });
   }, [detail, course, effectiveRunningStyle, racerCount, active?.isParentMode, zones, effectiveRaceParams, raceImpactProfile]);
 
-  const value = useMemo<SkillInspectorContextValue>(() => ({ activeKey: active?.key ?? null, preview, togglePinned, closePreview, cancelPreviewClose, close }), [active?.key, preview, togglePinned, closePreview, cancelPreviewClose, close]);
+  const dockedZones: SkillZoneResult[] | null = useMemo(() => {
+    if (!dockedDetail) return null;
+    const groups = (dockedDetail.conditionGroups ?? []).map((group) => ({ condition: group.condition ?? "", precondition: group.precondition ?? null }));
+    return course
+      ? computePvpSkillZones(course, groups, styleHorse, { ...deckRaceParams, skillId: String(dockedPinned?.skillId) })
+      : [];
+  }, [dockedDetail, course, styleHorse, deckRaceParams, dockedPinned?.skillId]);
+  const dockedEvaluation = useMemo(() => {
+    if (!dockedDetail) return null;
+    return evaluateSkillForTrack(dockedDetail, course, deckRunningStyle, racerCount, Boolean(dockedPinned?.isParentMode), dockedZones ?? [], deckRaceParams, { raceImpactProfile });
+  }, [dockedDetail, course, deckRunningStyle, racerCount, dockedPinned?.isParentMode, dockedZones, deckRaceParams, raceImpactProfile]);
+
+  const resolvedVenueLabel = venueLabel ?? (course ? `Course ${course.id} (${course.length}m)` : "Track");
+  const openEffectDetails = useCallback((skillId: number) => {
+    setEffectModalSkillId(skillId);
+  }, []);
+
+  const spatial = useMemo<SpatialInspectorState>(() => ({
+    pinnedTarget: dockedPinned,
+    detail: dockedDetail,
+    loading: dockedLoading,
+    zones: dockedZones,
+    evaluation: dockedEvaluation,
+    course,
+    racerCount,
+    runningStyle: deckRunningStyle,
+    activePvpEvent,
+    raceParams: deckRaceParams,
+    raceImpactProfile,
+    venueLabel: resolvedVenueLabel,
+    pinSkill,
+    clearPinned,
+    openEffectDetails,
+  }), [dockedPinned, dockedDetail, dockedLoading, dockedZones, dockedEvaluation, course, racerCount, deckRunningStyle, activePvpEvent, deckRaceParams, raceImpactProfile, resolvedVenueLabel, pinSkill, clearPinned, openEffectDetails]);
+
+  const value = useMemo<SkillInspectorContextValue>(() => ({
+    activeKey: active?.key ?? null,
+    pinnedSkillId: isDockedDesktop ? (dockedPinned?.skillId ?? null) : null,
+    preview,
+    togglePinned,
+    closePreview,
+    cancelPreviewClose,
+    close,
+    spatial,
+  }), [active?.key, isDockedDesktop, dockedPinned?.skillId, preview, togglePinned, closePreview, cancelPreviewClose, close, spatial]);
   const inspector = (cardName?: string, cardId?: number | null) => (
     <SkillDetailPanel
       skillDetail={detail}
@@ -217,8 +344,9 @@ export function SkillInspectorProvider({ children, course, racerCount, runningSt
     />
   );
   const dismiss = (open: boolean) => { if (!open) close(); };
+  const useSheetInspector = isMobile || (docked && !isDockedDesktop && active?.mode === "pinned");
   const panel = active && (
-    isMobile ? (
+    useSheetInspector ? (
       <AppDialog
         isOpen
         onOpenChange={dismiss}
@@ -228,7 +356,9 @@ export function SkillInspectorProvider({ children, course, racerCount, runningSt
         className="max-h-[85dvh] md:max-w-none"
         headerAction={<AppButton variant="quiet" iconOnly onPress={() => close()} aria-label="Close skill details"><XIcon className="h-4 w-4" /></AppButton>}
       >
-        <div className="p-3 pb-[max(2.5rem,env(safe-area-inset-bottom))]">{inspector(active.cardName, active.cardId)}</div>
+        <div className="pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+          {docked ? <SpatialSkillInspector embedded /> : <div className="p-3">{inspector(active.cardName, active.cardId)}</div>}
+        </div>
       </AppDialog>
     ) : (
       <DesktopSkillInspectorPopover active={active} onOpenChange={dismiss}>
@@ -237,7 +367,24 @@ export function SkillInspectorProvider({ children, course, racerCount, runningSt
     )
   );
 
-  return <SkillInspectorContext.Provider value={value}>{children}{panel}</SkillInspectorContext.Provider>;
+  return (
+    <SkillInspectorContext.Provider value={value}>
+      {children}
+      {panel}
+      {effectModalSkillId != null && course && (
+        <SkillEffectDetailsModal
+          open
+          onClose={() => setEffectModalSkillId(null)}
+          course={course}
+          raceParams={deckRaceParams}
+          racerCount={racerCount}
+          style={deckRunningStyle ?? 2}
+          venueLabel={resolvedVenueLabel}
+          focusSkillId={effectModalSkillId}
+        />
+      )}
+    </SkillInspectorContext.Provider>
+  );
 }
 
 export interface SkillHoverCardProps {
@@ -246,6 +393,7 @@ export interface SkillHoverCardProps {
   cardName?: string;
   cardId?: number | null;
   origins?: VisualizerSkillOrigin[];
+  duplicateCards?: DuplicateSkillCard[];
   isParentMode?: boolean;
   runningStyle?: RunningStyle;
   raceParams?: Partial<RaceParameters>;
@@ -256,7 +404,7 @@ export interface SkillHoverCardProps {
 }
 
 /** API-compatible trigger backed by the one application-level inspector. */
-export function SkillHoverCard({ skillId, fallbackSkill, cardName, cardId, origins, isParentMode = false, runningStyle, raceParams, interactiveChild = false, children, className = "" }: SkillHoverCardProps) {
+export function SkillHoverCard({ skillId, fallbackSkill, cardName, cardId, origins, duplicateCards, isParentMode = false, runningStyle, raceParams, interactiveChild = false, children, className = "" }: SkillHoverCardProps) {
   const inspector = useSkillInspector();
   const triggerRef = useRef<HTMLSpanElement>(null);
   const triggerKey = useId();
@@ -266,7 +414,7 @@ export function SkillHoverCard({ skillId, fallbackSkill, cardName, cardId, origi
     hoverTimer.current = null;
   }, []);
   useEffect(() => clearTimers, [clearTimers]);
-  const target = useCallback(() => triggerRef.current ? ({ key: triggerKey, skillId, anchor: triggerRef.current, fallbackSkill, cardName, cardId, origins, isParentMode, runningStyle, raceParams }) : null, [triggerKey, skillId, fallbackSkill, cardName, cardId, origins, isParentMode, runningStyle, raceParams]);
+  const target = useCallback(() => triggerRef.current ? ({ key: triggerKey, skillId, anchor: triggerRef.current, fallbackSkill, cardName, cardId, origins, duplicateCards, isParentMode, runningStyle, raceParams }) : null, [triggerKey, skillId, fallbackSkill, cardName, cardId, origins, duplicateCards, isParentMode, runningStyle, raceParams]);
   const preview = () => { const next = target(); if (next) inspector?.preview(next); };
   const togglePinned = () => { const next = target(); if (next) inspector?.togglePinned(next); };
 
@@ -291,7 +439,7 @@ export function SkillHoverCard({ skillId, fallbackSkill, cardName, cardId, origi
         if (hoverTimer.current) clearTimeout(hoverTimer.current);
         inspector.closePreview(triggerKey);
       }}
-      className={`inline-block cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600 ${className}`}
+      className={`inline-block cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--turf)] ${className}`}
     >{children}</span>
   );
 }

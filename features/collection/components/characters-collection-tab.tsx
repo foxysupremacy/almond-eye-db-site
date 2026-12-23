@@ -1,36 +1,63 @@
 "use client";
 
-import { AppSelect } from "@/app/common/ui/controls/app-select";
-
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ToggleButton, ToggleButtonGroup } from "react-aria-components/ToggleButtonGroup";
+import { AppSelect } from "@/app/common/ui/controls/app-select";
+import { SegmentedTabs } from "@/app/common/ui/primitives/segmented-tabs";
+import { SurfaceCard } from "@/app/common/ui/primitives/surface-card";
 import type { CharacterIndexEntry } from "@/lib/api";
-import { CharacterItem } from "./character-item";
 import { orderOwnedFirst } from "@/features/collection/model/filters";
+import type {
+  CharacterAptitudeFilter,
+  CharacterSortMode,
+  OwnershipFilter,
+} from "@/features/collection/model/types";
+import { CharacterItem } from "./character-item";
+import { WindowedGrid } from "./windowed-grid";
 
 interface CharactersCollectionTabProps {
   filteredCharacters: CharacterIndexEntry[];
   totalCharactersCount: number;
   charaRarity: number | "all";
   onCharaRarityChange: (r: number | "all") => void;
+  ownershipFilter: OwnershipFilter;
+  onOwnershipFilterChange: (ownership: OwnershipFilter) => void;
+  aptitudeFilter: CharacterAptitudeFilter;
+  onAptitudeFilterChange: (aptitude: CharacterAptitudeFilter) => void;
   getUmaDetails: (charaId: number) => [number, number] | undefined;
-  onSetUmaDetails: (charaId: number, stars: number, talent: number) => void;
-  onRemoveUma: (charaId: number) => void;
   ownedFirst: boolean;
 }
-
-type CharacterSortMode = "release" | "distance" | "style";
 
 const APTITUDE_SORT_GROUPS = {
   distance: [2, 3, 4, 5],
   style: [6, 7, 8, 9],
 } as const;
 
+const OWNERSHIP_OPTIONS: readonly { id: OwnershipFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "owned", label: "Owned" },
+  { id: "unowned", label: "Unowned" },
+  { id: "maxed", label: "5★" },
+];
+
+const APTITUDE_FILTER_OPTIONS: readonly { value: CharacterAptitudeFilter; label: string }[] = [
+  { value: "all", label: "All Aptitudes" },
+  { value: "turf", label: "Surface: Turf (A/S)" },
+  { value: "dirt", label: "Surface: Dirt (A/S)" },
+  { value: "short", label: "Distance: Short (A/S)" },
+  { value: "mile", label: "Distance: Mile (A/S)" },
+  { value: "medium", label: "Distance: Medium (A/S)" },
+  { value: "long", label: "Distance: Long (A/S)" },
+  { value: "runner", label: "Style: Runner (A/S)" },
+  { value: "leader", label: "Style: Leader (A/S)" },
+  { value: "betweener", label: "Style: Betweener (A/S)" },
+  { value: "chaser", label: "Style: Chaser (A/S)" },
+];
+
 function compareByAptitudeGroup(a: CharacterIndexEntry, b: CharacterIndexEntry, indices: readonly number[]) {
   const key = (character: CharacterIndexEntry) => {
     const grades = indices.map((index) => (character.aptitude?.[index] || "-").toUpperCase());
-    const aIndex = grades.findIndex((grade) => grade === "A");
+    const aIndex = grades.findIndex((grade) => grade === "A" || grade === "S");
     const bestIndex = aIndex >= 0 ? aIndex : grades.findIndex((grade) => grade !== "-");
     const gradeRank = { S: 0, A: 1, B: 2, C: 3, D: 4 } as Record<string, number>;
     const bestGrade = bestIndex >= 0 ? gradeRank[grades[bestIndex]] ?? 9 : 9;
@@ -47,9 +74,11 @@ export function CharactersCollectionTab({
   totalCharactersCount,
   charaRarity,
   onCharaRarityChange,
+  ownershipFilter,
+  onOwnershipFilterChange,
+  aptitudeFilter,
+  onAptitudeFilterChange,
   getUmaDetails,
-  onSetUmaDetails,
-  onRemoveUma,
   ownedFirst,
 }: CharactersCollectionTabProps) {
   const [sortMode, setSortMode] = useState<CharacterSortMode>("release");
@@ -62,11 +91,7 @@ export function CharactersCollectionTab({
         return releaseOrder || a.nameEn.localeCompare(b.nameEn) || a.id - b.id;
       }
 
-      const aptitudeOrder = compareByAptitudeGroup(
-        a,
-        b,
-        APTITUDE_SORT_GROUPS[sortMode],
-      );
+      const aptitudeOrder = compareByAptitudeGroup(a, b, APTITUDE_SORT_GROUPS[sortMode]);
       return aptitudeOrder || (b.release || "").localeCompare(a.release || "") || a.nameEn.localeCompare(b.nameEn);
     });
   }, [filteredCharacters, sortMode]);
@@ -76,64 +101,108 @@ export function CharactersCollectionTab({
     [getUmaDetails, ownedFirst, sortedCharacters],
   );
 
+  const resetKey = `${charaRarity}|${ownershipFilter}|${aptitudeFilter}|${sortMode}|${ownedFirst}|${filteredCharacters.length}`;
+
+  const starOptions = useMemo(
+    () => [
+      { value: "all", label: "All" },
+      { value: "3", label: "3★" },
+      { value: "2", label: "2★" },
+      { value: "1", label: "1★" },
+    ] as const,
+    [],
+  );
+
+  const ownershipOptions = useMemo(
+    () => OWNERSHIP_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label })),
+    [],
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Secondary Filters: Initial Stars */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
-        <ToggleButtonGroup aria-label="Character initial stars" selectionMode="single" disallowEmptySelection selectedKeys={new Set([String(charaRarity)])} onSelectionChange={(keys) => { const key = [...keys][0]; if (key !== undefined) onCharaRarityChange(key === "all" ? "all" : Number(key)); }} className="inline-flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
-          <span className="text-xs text-zinc-400 px-1">Stars:</span>
-          {([
-            { r: "all", label: "All" },
-            { r: 3, label: "3★" },
-            { r: 2, label: "2★" },
-            { r: 1, label: "1★" },
-          ] as const).map((rItem) => (
-            <ToggleButton
-              id={String(rItem.r)}
-              key={String(rItem.r)}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer min-h-8 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 transition-colors ${
-                charaRarity === rItem.r
-                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-900 dark:text-zinc-100 font-bold"
-                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              {rItem.label}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+      {/* Secondary Filters: Stars, Ownership, Aptitude, Sort */}
+      <SurfaceCard variant="subtle" padding="sm" className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-[var(--ink-2)]">Stars:</span>
+            <SegmentedTabs
+              ariaLabel="Character initial stars"
+              options={starOptions}
+              value={String(charaRarity)}
+              onChange={(val) => onCharaRarityChange(val === "all" ? "all" : Number(val))}
+              size="sm"
+            />
+          </div>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="character-sort" className="text-xs text-zinc-400">Sort:</label>
-          <AppSelect
-            id="character-sort"
-            value={sortMode}
-            onValueChange={(value) => setSortMode(value as CharacterSortMode)}
-            className=""
-           label="Sort characters" options={[{ value: "release", label: "Release: Newest" }, { value: "distance", label: "Distance: Aptitude A" }, { value: "style", label: "Style: Aptitude A" }]} />
-          <span className="text-xs text-zinc-400">
-            {sortedCharacters.length} / {totalCharactersCount}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-[var(--ink-2)]">Ownership:</span>
+            <SegmentedTabs
+              ariaLabel="Character ownership filter"
+              options={ownershipOptions}
+              value={ownershipFilter}
+              onChange={onOwnershipFilterChange}
+              size="sm"
+            />
+          </div>
         </div>
-      </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--divider)] pt-2.5">
+          <div className="flex items-center gap-2">
+            <label htmlFor="character-aptitude-filter" className="text-xs font-medium text-[var(--ink-2)]">
+              Aptitude:
+            </label>
+            <AppSelect
+              id="character-aptitude-filter"
+              value={aptitudeFilter}
+              onValueChange={(value) => onAptitudeFilterChange(value as CharacterAptitudeFilter)}
+              label="Filter by aptitude"
+              options={APTITUDE_FILTER_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="character-sort" className="text-xs font-medium text-[var(--ink-2)]">
+              Sort:
+            </label>
+            <AppSelect
+              id="character-sort"
+              value={sortMode}
+              onValueChange={(value) => setSortMode(value as CharacterSortMode)}
+              label="Sort characters"
+              options={[
+                { value: "release", label: "Release: Newest" },
+                { value: "distance", label: "Distance: Aptitude A" },
+                { value: "style", label: "Style: Aptitude A" },
+              ]}
+            />
+            <span className="font-mono text-xs tabular-nums text-[var(--ink-3)]">
+              {displayedCharacters.length} / {totalCharactersCount}
+            </span>
+          </div>
+        </div>
+      </SurfaceCard>
 
       {/* Characters Grid */}
-      {filteredCharacters.length === 0 ? (
-        <div className="py-12 text-center text-sm text-zinc-400 dark:text-zinc-500">
+      {displayedCharacters.length === 0 ? (
+        <SurfaceCard padding="lg" className="py-12 text-center text-sm text-[var(--ink-3)]">
           No characters matched your filter criteria.
-        </div>
+        </SurfaceCard>
       ) : (
-          <div id="characters-results" className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3.5 md:grid-cols-5 lg:grid-cols-6">
-            {displayedCharacters.map((character) => (
-              <CharacterItem
-                key={character.id}
-                character={character}
-                details={getUmaDetails(character.id)}
-                onSelect={(selected) => router.push(`/characters/${selected.id}`)}
-              />
-            ))}
-          </div>
+        <WindowedGrid
+          id="characters-results"
+          items={displayedCharacters}
+          getKey={(character) => character.id}
+          resetKey={resetKey}
+          itemLabel="characters"
+          renderItem={(character) => (
+            <CharacterItem
+              character={character}
+              details={getUmaDetails(character.id)}
+              onSelect={(selected) => router.push(`/characters/${selected.id}`)}
+            />
+          )}
+        />
       )}
-
     </div>
   );
 }

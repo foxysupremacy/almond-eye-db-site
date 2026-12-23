@@ -1,10 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useDeckTrack } from "@/features/deck/state";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRaceImpactProfile } from "@/app/common/hooks/use-race-impact-profile";
+import { useDeckSlots, useDeckTrack } from "@/features/deck/state";
 import { terrainLabel } from "@/lib/api";
-import type { Course } from "@/lib/skill-engine/types";
+import { charactersById, skillsById } from "@/lib/data/registry";
+import { getAllVeterans } from "@/lib/IndexDB/veterans-db";
+import type { Course, RaceParameters } from "@/lib/skill-engine/types";
 import type { StaminaInput, StaminaResult } from "@/lib/stamina-sim";
+import type { KyumaruVeteranItem } from "@/lib/veterans/types";
+import { autofillStaminaFromDeck, autofillStaminaFromVeteran } from "../model/stamina-autofill";
 import { defaultStaminaInput, GROUNDS, loadStaminaPrefs, saveStaminaPrefs } from "../model/stamina-prefs";
 import { useStaminaSim, type StaminaRunner, type StaminaStatus } from "./use-stamina-sim";
 
@@ -20,6 +25,16 @@ export interface StaminaTrack {
   caption?: string;
 }
 
+export interface StaminaAutofillControls {
+  readonly veteranOptions: readonly { value: string; label: string }[];
+  readonly selectedVeteranKey: string;
+  readonly onSelectVeteranKey: (key: string) => void;
+  readonly onFillFromDeck: () => void;
+  readonly onFillFromVeteran: () => void;
+  readonly statusMessage: string | null;
+  readonly mainSkillCount: number;
+}
+
 export interface StaminaViewModel {
   readonly state: {
     readonly course: Course | null;
@@ -31,6 +46,7 @@ export interface StaminaViewModel {
     readonly error: string | null;
     /** The shown result was computed from different inputs or another course. */
     readonly stale: boolean;
+    readonly autofill?: StaminaAutofillControls;
   };
   readonly commands: {
     /** Merge a partial change into the inputs and persist them. */
@@ -90,11 +106,106 @@ export function useStaminaCalculator(track: StaminaTrack, runner?: StaminaRunner
   };
 }
 
-/** Stamina page: course and ground come from the global race bar. */
+function veteranKey(vet: KyumaruVeteranItem, idx: number): string {
+  return String(vet.trained_chara_id ?? `${vet.card_id}-${idx}`);
+}
+
+function veteranLabel(vet: KyumaruVeteranItem): string {
+  const chara = charactersById.get(vet.card_id);
+  const name = chara?.nameEn || vet.name || `Uma #${vet.card_id}`;
+  return `${name} (${vet.rank_score.toLocaleString("en-US")})`;
+}
+
+/** Stamina page: course and ground come from the global race bar, plus Deck / Veteran autofill. */
 export function useStaminaViewModel(runner?: StaminaRunner): StaminaViewModel {
-  const { course, trackDetail, activeRaceParameters, loading } = useDeckTrack();
+  const { course, trackDetail, activeRaceParameters, runningStyle, loading } = useDeckTrack();
+  const { mainSkills } = useDeckSlots();
+  const [raceImpactProfile] = useRaceImpactProfile();
+
   const caption = course
     ? [`${trackDetail?.nameEn ?? ""} ${course.length.toLocaleString("en-US")}m`.trim(), terrainLabel(course.terrain)].join(" · ")
     : undefined;
-  return useStaminaCalculator({ course, loading, raceGround: activeRaceParameters.groundCondition ?? null, caption }, runner);
+
+  const vm = useStaminaCalculator(
+    { course, loading, raceGround: activeRaceParameters.groundCondition ?? null, caption },
+    runner,
+  );
+
+  const [veterans, setVeterans] = useState<KyumaruVeteranItem[]>([]);
+  const [selectedVeteranKey, setSelectedVeteranKey] = useState<string>("");
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      getAllVeterans()
+        .then((items) => {
+          if (!active) return;
+          const sorted = [...items].sort((a, b) => (b.rank_score ?? 0) - (a.rank_score ?? 0));
+          setVeterans(sorted);
+          if (sorted.length > 0) {
+            setSelectedVeteranKey((prev) => prev || veteranKey(sorted[0], 0));
+          }
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("almondeye_veterans_updated", load);
+    return () => {
+      active = false;
+      window.removeEventListener("almondeye_veterans_updated", load);
+    };
+  }, []);
+
+  const veteranOptions = useMemo(
+    () => veterans.map((vet, idx) => ({ value: veteranKey(vet, idx), label: veteranLabel(vet) })),
+    [veterans],
+  );
+
+  const onFillFromDeck = useCallback(() => {
+    const res = autofillStaminaFromDeck({
+      mainSkillIds: mainSkills.map((s) => s.id),
+      skillsById,
+      course,
+      raceParams: activeRaceParameters as Partial<RaceParameters>,
+      runningStyle,
+      raceImpactProfile,
+      currentInput: vm.state.input,
+    });
+    vm.commands.update(res.input);
+    setStatusMessage(res.summary);
+  }, [mainSkills, course, activeRaceParameters, runningStyle, raceImpactProfile, vm.state.input, vm.commands]);
+
+  const onFillFromVeteran = useCallback(() => {
+    const idx = veterans.findIndex((v, i) => veteranKey(v, i) === selectedVeteranKey);
+    const vet = idx >= 0 ? veterans[idx] : veterans[0];
+    if (!vet) return;
+    const chara = charactersById.get(vet.card_id);
+    const res = autofillStaminaFromVeteran({
+      veteran: vet,
+      skillsById,
+      course,
+      raceParams: activeRaceParameters as Partial<RaceParameters>,
+      currentInput: vm.state.input,
+      fallbackName: chara?.nameEn,
+    });
+    vm.commands.update(res.input);
+    setStatusMessage(res.summary);
+  }, [veterans, selectedVeteranKey, course, activeRaceParameters, vm.state.input, vm.commands]);
+
+  return {
+    state: {
+      ...vm.state,
+      autofill: {
+        veteranOptions,
+        selectedVeteranKey,
+        onSelectVeteranKey: setSelectedVeteranKey,
+        onFillFromDeck,
+        onFillFromVeteran,
+        statusMessage,
+        mainSkillCount: mainSkills.length,
+      },
+    },
+    commands: vm.commands,
+  };
 }

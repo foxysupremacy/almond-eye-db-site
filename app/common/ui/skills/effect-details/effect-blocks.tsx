@@ -7,7 +7,7 @@ import type { RunningStyle } from "@/lib/deck/types";
 import { SpecialValueDetails } from "../details/special-value-details";
 import { OrDivider } from "./condition-blocks";
 
-const CHIP = "rounded-full bg-zinc-100 px-2 text-[11px] dark:bg-zinc-800";
+const CHIP = "rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)]";
 
 interface EffectMeta {
   name: string;
@@ -22,7 +22,7 @@ const EFFECTS: Record<number, EffectMeta> = {
   22: { name: "Current speed", unit: "m/s", scale: 10000, decimals: 3 },
   31: { name: "Acceleration", unit: "m/s²", scale: 10000, decimals: 3 },
   9: { name: "Recovery", unit: "% HP", scale: 100, decimals: 2 },
-  48: { name: "Spurt acceleration", unit: "m/s²", scale: 10000, decimals: 3, provisional: true },
+  48: { name: "Zenkai Spurt Power", unit: "Power", scale: 0.1, decimals: 0, provisional: true },
 };
 
 const trim = (n: number) => String(Number(n.toFixed(1)));
@@ -63,7 +63,7 @@ export function EffectBlocks({
             <section
               role="group"
               aria-label={`Effect group ${index + 1}`}
-              className={`border-l-2 pl-3 ${active ? "border-emerald-500" : "border-zinc-200 opacity-70 dark:border-zinc-800"}`}
+              className={`border-l-2 pl-3 ${active ? "border-[var(--turf)]" : "border-[var(--line)] opacity-70"}`}
             >
               <dl className="flex flex-col gap-1.5 text-xs">
                 {scaling.effects.map((eff, i) => {
@@ -83,10 +83,10 @@ export function EffectBlocks({
                   return (
                     <div key={i} className="flex flex-wrap items-baseline gap-2">
                       <dt className={CHIP}>{meta ? meta.name : `Effect type ${type}`}</dt>
-                      <dd className="min-w-0 tabular-nums text-zinc-800 dark:text-zinc-200">
+                      <dd className="min-w-0 font-mono tabular-nums text-[var(--ink-1)]">
                         {value}
                         {meta?.provisional ? (
-                          <span className="ml-2 rounded-full bg-amber-100 px-2 text-[11px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                          <span className="ml-2 rounded-md bg-[var(--gold-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--gold-dark)] dark:text-amber-200">
                             Provisional
                           </span>
                         ) : null}
@@ -97,16 +97,16 @@ export function EffectBlocks({
                 {baseSeconds > 0 ? (
                   <div className="flex flex-wrap items-baseline gap-2">
                     <dt className={CHIP}>Duration</dt>
-                    <dd className="tabular-nums text-zinc-800 dark:text-zinc-200">
+                    <dd className="font-mono tabular-nums text-[var(--ink-1)]">
                       {`${trim(baseSeconds)} s × ${trim(courseLength / 1000)}`}
-                      <span className="ml-2 text-zinc-500 dark:text-zinc-400">{`= ${trim(baseSeconds * (courseLength / 1000))} s`}</span>
+                      <span className="ml-2 text-[var(--ink-2)]">{`= ${trim(baseSeconds * (courseLength / 1000))} s`}</span>
                     </dd>
                   </div>
                 ) : null}
                 {cooldown && cooldown > 0 ? (
                   <div className="flex flex-wrap items-baseline gap-2">
                     <dt className={CHIP}>Cooldown</dt>
-                    <dd className="tabular-nums text-zinc-800 dark:text-zinc-200">{`${trim(cooldown / 10000)} s`}</dd>
+                    <dd className="font-mono tabular-nums text-[var(--ink-1)]">{`${trim(cooldown / 10000)} s`}</dd>
                   </div>
                 ) : null}
               </dl>

@@ -2,7 +2,7 @@
 // Ported from Umamusume master data and hakuraku production affinity math.
 // Zero-server, 100% client-side.
 
-import { affinityData } from "../data/registry";
+import { affinityData, getHydrationGeneration } from "../data/store-state";
 import type { AffinityDataPayload } from "../data/types";
 
 export type { AffinityDataPayload };
@@ -11,13 +11,21 @@ import type { KyumaruVeteranItem } from "../veterans/types";
 
 export const G1_RACE_AFFINITY_VALUE = 3;
 
-// Cache Set of G1 saddle IDs for fast O(1) lookups
-const g1SaddleSet = new Set<number>(affinityData.g1Saddles);
+let cachedGeneration = -1;
+let g1SaddleSet = new Set<number>();
+let charaRelationSetCache = new Map<number, Set<number>>();
 
-// Cache Chara Relation Sets for fast O(1) lookups
-const charaRelationSetCache = new Map<number, Set<number>>();
-for (const [charaIdStr, types] of Object.entries(affinityData.charaRelationTypes)) {
-  charaRelationSetCache.set(Number(charaIdStr), new Set(types));
+function ensureAffinityCaches(): void {
+  const gen = getHydrationGeneration();
+  if (cachedGeneration === gen && (g1SaddleSet.size > 0 || affinityData.g1Saddles.length === 0)) {
+    return;
+  }
+  g1SaddleSet = new Set<number>(affinityData.g1Saddles);
+  charaRelationSetCache = new Map<number, Set<number>>();
+  for (const [charaIdStr, types] of Object.entries(affinityData.charaRelationTypes)) {
+    charaRelationSetCache.set(Number(charaIdStr), new Set(types));
+  }
+  cachedGeneration = gen;
 }
 
 /** Extract base character ID from card_id (e.g. 100101 -> 1001) */
@@ -27,6 +35,7 @@ export function getCharaIdFromCardId(cardId: number): number {
 
 /** Get Set of relation type IDs for a base character ID */
 export function getRelationTypesForChara(charaId: number): Set<number> {
+  ensureAffinityCaches();
   return charaRelationSetCache.get(charaId) || new Set<number>();
 }
 
@@ -50,6 +59,7 @@ export function countSharedG1Wins(
   winsA?: number[],
   winsB?: number[]
 ): number {
+  ensureAffinityCaches();
   if (!winsA || !winsB || winsA.length === 0 || winsB.length === 0) return 0;
   const setB = new Set(winsB);
   let shared = 0;
@@ -100,6 +110,7 @@ export function calculateRaceBonus(
   const gp1Wins = new Set(customGrandparents?.gp1?.win_saddle_id_array ?? gp1FromVet?.win_saddle_id_array ?? []);
   const gp2Wins = new Set(customGrandparents?.gp2?.win_saddle_id_array ?? gp2FromVet?.win_saddle_id_array ?? []);
 
+  ensureAffinityCaches();
   const entries: RaceBonusEntry[] = (veteran.win_saddle_id_array ?? []).map((saddleId) => {
     const isG1 = g1SaddleSet.has(saddleId);
     const bonus = isG1

@@ -1,6 +1,6 @@
 import { aceGeneticTarget, type ParentingMinmaxContext, type SlotGeneticAssessment } from "@/lib/parenting/minmax";
 
-export const GENETIC_TONE_CLASS = { warning: "text-amber-800 dark:text-amber-300", good: "text-emerald-700 dark:text-emerald-400", muted: "text-zinc-500 dark:text-zinc-400" } as const;
+export const GENETIC_TONE_CLASS = { warning: "text-[var(--gold-dark)]", good: "text-[var(--turf-ink)]", muted: "text-[var(--ink-3)]" } as const;
 
 export function geneticStatus(assessment: SlotGeneticAssessment, context: ParentingMinmaxContext) {
   const guaranteed = assessment.forecasts.filter((entry) => entry.risk === "guaranteed").length;

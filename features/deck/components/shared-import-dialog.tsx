@@ -2,6 +2,7 @@
 
 import { AppDialog } from "@/app/common/ui/controls/app-dialog";
 import { AppButton } from "@/app/common/ui/controls/app-button";
+import { Badge } from "@/app/common/ui/primitives/badge";
 
 // Shared Import Dialog: Triggered when a user opens a link containing #share=... or ?share=...
 // Displays the build contents and asks:
@@ -105,78 +106,77 @@ export default function SharedImportDialog() {
       title={"Shared Build Received"} ariaLabel={"Shared Build Received"} size="md" overlayLayer="inspection"
       header={<></>} bodyClassName="contents" className="max-w-lg text-left">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 px-5 py-4 bg-emerald-50/50 dark:bg-emerald-950/20">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] bg-[var(--turf-soft)]/70 px-5 py-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+              <h3 className="text-base font-bold text-[var(--ink-1)]">
                 Shared Build Received
               </h3>
+              <Badge size="compact" tone="turf">Import</Badge>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Someone shared a deck build with you! How would you like to load it?
+            <p className="mt-0.5 text-xs text-[var(--ink-2)]">
+              Someone shared a deck build with you. Choose how you would like to load it.
             </p>
           </div>
-          <AppButton variant="quiet"
+          <AppButton
+            variant="quiet"
             type="button"
             onPress={handleDismiss}
             aria-label="Close shared build dialog"
             iconOnly
-
           >
             <XIcon className="h-4 w-4" />
           </AppButton>
         </div>
 
         {/* Content */}
-        <div className="p-5 space-y-4 overflow-y-auto overscroll-contain max-h-[70vh]">
+        <div className="max-h-[70vh] space-y-4 overflow-y-auto overscroll-contain p-5">
           {/* Preset Name Input */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Preset Name:
+            <label htmlFor="shared-preset-name" className="mb-1 block text-xs font-semibold text-[var(--ink-2)]">
+              Preset name
             </label>
             <input
+              id="shared-preset-name"
               type="text"
               aria-label="Preset name"
               value={presetName}
               onChange={(e) => setPresetName(e.target.value)}
-              className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus:border-emerald-500"
+              className="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3 py-2 text-xs font-semibold text-[var(--ink-1)] outline-none focus:border-[var(--turf)] md:min-h-8"
             />
           </div>
 
           {/* Track and Style Info */}
-          <div className="flex items-center justify-between rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/60 p-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2.5 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-zinc-800 dark:text-zinc-200">{trackName}</span>
-              <span className="rounded bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-600 dark:text-zinc-300">
-                {styleLabel}
-              </span>
+              <span className="font-semibold text-[var(--ink-1)]">{trackName}</span>
+              <Badge size="compact" tone="neutral">{styleLabel}</Badge>
             </div>
-            <span className="text-[11px] text-zinc-400">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">
               {sharedData.trackInfo.racerCount} racers
             </span>
           </div>
 
           {/* Main Deck Cards */}
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            <span className="text-xs font-semibold text-[var(--turf-ink)]">
               Main Deck ({mainCount}/6)
             </span>
-            <div className="mt-1.5 grid grid-cols-6 gap-1.5 bg-zinc-100/60 dark:bg-zinc-900/40 p-2 rounded-xl border border-zinc-200/60 dark:border-zinc-800/60">
+            <div className="mt-1.5 grid grid-cols-6 gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2">
               {mainCards.map((card, idx) => (
                 <div
                   key={idx}
-                  className="aspect-square border border-zinc-200/80 dark:border-zinc-700 overflow-hidden bg-white dark:bg-zinc-800 flex items-center justify-center shadow-2xs"
+                  className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)]"
                   title={card ? (card.nameEn || card.nameJp) : `Slot ${idx + 1}: Empty`}
                 >
                   {card ? (
                     <img
                       src={card.portraitUrl || card.imgUrl}
                       alt=""
-                      className="w-full h-full object-contain"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="text-[10px] text-zinc-300 dark:text-zinc-600 font-bold">
+                    <span className="font-mono text-[10px] font-bold text-[var(--ink-3)]">
                       {idx + 1}
                     </span>
                   )}
@@ -187,24 +187,24 @@ export default function SharedImportDialog() {
 
           {/* Parent Deck Cards */}
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            <span className="text-xs font-semibold text-[var(--gold-dark)]">
               Parent Deck ({parentCount}/6)
             </span>
-            <div className="mt-1.5 grid grid-cols-6 gap-1.5 bg-zinc-100/60 dark:bg-zinc-900/40 p-2 rounded-xl border border-zinc-200/60 dark:border-zinc-800/60">
+            <div className="mt-1.5 grid grid-cols-6 gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2">
               {parentCards.map((card, idx) => (
                 <div
                   key={idx}
-                  className="aspect-square border border-zinc-200/80 dark:border-zinc-700 overflow-hidden bg-white dark:bg-zinc-800 flex items-center justify-center shadow-2xs"
+                  className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)]"
                   title={card ? (card.nameEn || card.nameJp) : `Slot ${idx + 1}: Empty`}
                 >
                   {card ? (
                     <img
                       src={card.portraitUrl || card.imgUrl}
                       alt=""
-                      className="w-full h-full object-contain"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="text-[10px] text-zinc-300 dark:text-zinc-600 font-bold">
+                    <span className="font-mono text-[10px] font-bold text-[var(--ink-3)]">
                       {idx + 1}
                     </span>
                   )}
@@ -215,28 +215,28 @@ export default function SharedImportDialog() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 px-5 py-3.5">
-          <AppButton variant="secondary"
+        <div className="flex flex-col items-stretch justify-end gap-2 border-t border-[var(--divider)] bg-[var(--bg-panel)] px-5 py-3.5 sm:flex-row sm:items-center">
+          <AppButton
+            variant="secondary"
             type="button"
             onPress={handleDismiss}
-
           >
             Cancel
           </AppButton>
 
-          <AppButton variant="secondary"
+          <AppButton
+            variant="secondary"
             type="button"
             onPress={handleLoadIntoCurrent}
-
             title={`Replace active preset "${activePreset.name}" with this build`}
           >
             Load into Current ({activePreset.name})
           </AppButton>
 
-          <AppButton variant="primary"
+          <AppButton
+            variant="primary"
             type="button"
             onPress={handleSaveAsNew}
-
           >
             + Save as New Preset
           </AppButton>

@@ -44,7 +44,7 @@ const PINK_APTITUDE_NAMES: Record<number, string> = {
   33: "Med",
 };
 
-import { compactFactors, successionFactors } from "../data/registry";
+import { compactFactors, successionFactors } from "../data/store-state";
 import type { CompactFactorEntry } from "../data/types";
 
 export type { CompactFactorEntry };

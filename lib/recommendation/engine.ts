@@ -3,7 +3,7 @@
 // that the Main Deck does NOT have, with priority boost for skills that
 // activate on the selected course geometry.
 
-import { cardMetaMap, skillMetaMap, skillIconById, skillsById, uniqueInheritMap } from "../data/registry";
+import { cardMetaMap, getHydrationGeneration, skillMetaMap, skillIconById, skillsById, uniqueInheritMap } from "../data/store-state";
 import type { Course, RaceParameters } from "../skill-engine/types";
 import type { RunningStyle } from "../deck/types";
 import { horseForStrategy } from "../skill-engine/zones";
@@ -19,7 +19,7 @@ import { matchSkillFilter } from "./skill-filter";
 
 // Dataset types (SkillMeta/CardMeta) and lookup maps live in lib/data —
 // re-exported here for existing consumers/tests (they mutate these maps as fixtures).
-export { cardMetaMap, skillMetaMap } from "../data/registry";
+export { cardMetaMap, skillMetaMap } from "../data/store-state";
 import type { SkillMeta, CardMeta, EventSkillMetadata } from "../data/types";
 export type { SkillMeta, CardMeta };
 
@@ -62,9 +62,11 @@ export interface CardRecommendation {
 }
 
 // Reverse map: inherit unique skill id -> base unique skill id
+let cachedInheritGeneration = -1;
 let inheritToUniqueMap: Map<number, number> | null = null;
 function getParentUniqueId(inheritId: number): number | undefined {
-  if (!inheritToUniqueMap) {
+  const gen = getHydrationGeneration();
+  if (!inheritToUniqueMap || cachedInheritGeneration !== gen) {
     inheritToUniqueMap = new Map();
     for (const [uStr, iId] of Object.entries(uniqueInheritMap)) {
       inheritToUniqueMap.set(iId as number, Number(uStr));
@@ -72,6 +74,7 @@ function getParentUniqueId(inheritId: number): number | undefined {
     for (const [evolStr, uId] of Object.entries(EVOL_TO_UNIQUE_MAP)) {
       inheritToUniqueMap.set(Number(evolStr), Number(uId));
     }
+    cachedInheritGeneration = gen;
   }
   return inheritToUniqueMap.get(inheritId);
 }
@@ -124,6 +127,7 @@ export const SPEED_TACTICAL_CATEGORIES: readonly SkillTacticalCategory[] = [
   "carry_over",
   "delayed_accel",
   "position_accel",
+  "start_accel",
   "dead_accel",
   "current_speed",
   "mid_speed",
@@ -269,7 +273,9 @@ export function recommendCardsForParent({
           true, // isParentMode = true
           zones,
           undefined,
-          { skipRaceImpact: true }
+          // Card ranking uses the tactical category and heuristic score; it rates hundreds of skills,
+          // so it skips the slower canonical grade (not shown in the card picker).
+          { skipRaceImpact: true, skipCanonicalRating: true }
         );
 
         const hasZones = zones.some((z) => z.regions.length > 0);
@@ -277,8 +283,8 @@ export function recommendCardsForParent({
         const isRankMismatch = evalResult.specialEffects.some((e) => e.id === "rank_mismatch");
         firesOnCourse = hasZones && evalResult.category !== "invalid" && !isBanned && !isStyleMismatch && !isRankMismatch;
         tacticalCategory = evalResult.category;
-        evalTier = evalResult.tier;
-        evalStars = evalResult.stars;
+        evalTier = evalResult.tier ?? undefined;
+        evalStars = evalResult.stars ?? undefined;
         tacticalLabel = evalResult.primaryBadge.label;
         tacticalBadgeClass = evalResult.primaryBadge.badgeClass;
         evalScore = evalResult.score;
@@ -308,6 +314,7 @@ export function recommendCardsForParent({
               tacticalBonus = source === "hint" ? 5 : 4;
               break;
             case "position_accel":
+            case "start_accel":
               tacticalBonus = source === "hint" ? 4 : 3;
               break;
             case "recovery":

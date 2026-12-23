@@ -3,5 +3,14 @@
 import { ToggleButton } from "react-aria-components/ToggleButton";
 
 export function OwnedFirstToggle({ isSelected, onChange, controls }: { isSelected: boolean; onChange: (selected: boolean) => void; controls: string }) {
-  return <ToggleButton isSelected={isSelected} onChange={onChange} aria-controls={controls} className="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-3 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 data-[selected]:border-emerald-500/40 data-[selected]:bg-emerald-500/15 data-[selected]:text-emerald-800 data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500/70 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:data-[selected]:text-emerald-300">Owned first</ToggleButton>;
+  return (
+    <ToggleButton
+      isSelected={isSelected}
+      onChange={onChange}
+      aria-controls={controls}
+      className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--line)] bg-[var(--bg-panel)] px-3 text-xs font-semibold text-[var(--ink-2)] outline-none transition-colors duration-150 hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--ink-1)] data-[selected]:border-black/15 data-[selected]:bg-[var(--turf-fill)] data-[selected]:text-white data-[selected]:shadow-[var(--btn-sheen)] data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf-fill)]/75 md:min-h-8"
+    >
+      Owned first
+    </ToggleButton>
+  );
 }

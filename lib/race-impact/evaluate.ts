@@ -11,7 +11,7 @@ import {
   type TacticalScoreBreakdown,
 } from "./types";
 import { dynamicConditionKeys } from "./prior";
-import { generateRaceTrace, computeGainDistribution, scaledDuration, type ChainedTriggerZone } from "./trace";
+import { cachedBaselineRun, clipToZenkai, computeGainDistribution, generateRaceTrace, scaledDuration, simulationInputFor, zenkaiStartMeter, type ChainedTriggerZone } from "./trace";
 import { placedTriggerIndices, resolveConditionGroup } from "./condition-group";
 import { activationFactors, scoreSkill } from "./score";
 
@@ -37,11 +37,11 @@ function effectMagnitude(effects: RawEffect[]): number {
 
 function isModelableEffect(effect: RawEffect): boolean {
   const category = classifyEffect(effect);
-  return category === "current_speed" || category === "target_speed" || category === "acceleration";
+  return category === "current_speed" || category === "target_speed" || category === "acceleration" || category === "zenkai_acceleration";
 }
 
 function dependsOnPreviousTrigger(condition: string | null | undefined, precondition: string | null | undefined): boolean {
-  return `${condition ?? ""}&${precondition ?? ""}`.includes("is_activate_other_skill_detail==1");
+  return /is_activate_other_skill_detail\s*==\s*[1-9]\d*/.test(`${condition ?? ""}&${precondition ?? ""}`);
 }
 
 export interface RaceImpactContext {
@@ -82,10 +82,16 @@ export function evaluateTriggerRaceImpact(
   const chained: ChainedTriggerZone[] = aligned
     ? alignedPlaced.slice(1).map((i) => ({ groupIndex: i, regions: zones[i].regions, isRandom: zones[i].isRandom }))
     : (resolved?.triggers ?? []).slice(1).map((t) => ({ groupIndex: t.index, regions: [...t.zones.regions], isRandom: t.zones.isRandom }));
-  const traceOptions = { groupIndex, chained, uniqueLevel };
   const group = skill.conditionGroups?.[groupIndex];
+  // "Random point at Zenkai Spurt" triggers only fire while Zenkai runs (scoreSkill applies the same rule).
+  // The trace and the distribution clip chained triggers themselves.
+  const usesZenkaiZone = /run_at_full_speed/.test(group?.condition ?? "");
+  const sim = usesZenkaiZone && course ? simulationInputFor(course, context.profile, context.runningStyle, groundCondition) : null;
+  const zenkaiStart = sim ? zenkaiStartMeter(sim, cachedBaselineRun(sim).states) : undefined;
+  const traceOptions = { groupIndex, chained, uniqueLevel };
   // Only the resolved group's zone may value meters; none firing means geometry 0.
-  const activeZones: EvaluatorZoneInput[] = aligned ? (alignedIndex >= 0 ? [zones[alignedIndex]] : []) : zones;
+  const activeZones: EvaluatorZoneInput[] = (aligned ? (alignedIndex >= 0 ? [zones[alignedIndex]] : []) : zones)
+    .map((zone) => ({ ...zone, regions: [...clipToZenkai(zone.regions, group?.condition, zenkaiStart)] }));
   const effects = (group?.effects ?? []) as RawEffect[];
   const placedEffects = [...effects, ...chained.flatMap((c) => (skill.conditionGroups?.[c.groupIndex]?.effects ?? []) as RawEffect[])];
   const regions = activeZones.flatMap((zone) => zone.regions);
@@ -177,7 +183,7 @@ export function evaluateTriggerRaceImpact(
     samples,
     physicsStatus,
     physicsNote: hasZenkai
-      ? "Zenkai Spurt Acceleration is shown as a provisional raw effect; its Power-scaled mechanics are not simulated."
+      ? "Zenkai Spurt follows the mechanics doc (raw Speed 2001 or more, full spurt speed reached). It has not been checked against recorded races."
       : samples.length ? undefined : "This effect has tactical value but is outside the direct velocity/acceleration physics model.",
     trace,
     distribution,

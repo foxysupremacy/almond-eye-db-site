@@ -1,16 +1,14 @@
 "use client";
 
 // Shared search bar for every entity picker (skill/veteran/character modals,
-// card popover, ...). Owns the canonical structure: input with emerald focus
-// ring + inline clear button. Layout wrappers and adjacent filter controls
-// stay at the call site.
+// card popover, ...). Unified `8px` (`rounded-lg`) Turf Craft input + inline clear button.
 
 import { useEffect, useRef } from "react";
 import { Button, Input, SearchField } from "react-aria-components/SearchField";
 import { XIcon } from "@/app/common/ui/primitives/icons";
 
 const DEFAULT_INPUT_CLASS =
-  "w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-emerald-500 transition-colors";
+  "min-h-11 md:min-h-8 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none focus:border-[var(--sakura)] transition-colors duration-150";
 
 export function PickerSearchBar({
   value,
@@ -49,12 +47,12 @@ export function PickerSearchBar({
       <Input
         ref={setInputRef}
         placeholder={placeholder}
-        className={inputClassName ?? DEFAULT_INPUT_CLASS}
+        className={`picker-search-input ${inputClassName ?? DEFAULT_INPUT_CLASS}`}
       />
       {value && (
         <Button
           aria-label="Clear search"
-          className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-zinc-400 outline-none hover:text-zinc-600 focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:text-zinc-200"
+          className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-[var(--ink-3)] outline-none transition-colors hover:text-[var(--ink-1)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:h-7 md:w-7"
         >
           <XIcon className="h-3.5 w-3.5" />
         </Button>

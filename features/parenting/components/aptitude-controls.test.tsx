@@ -54,13 +54,13 @@ test("pink factor trigger stacks the full aptitude label above its star count", 
   const markup = renderToStaticMarkup(<PinkSparkPicker label="P1 GP1 GGP1 GGGP1" value="Medium" stars={3} onChange={() => {}} />);
   expect(markup).toContain("flex-col");
   expect(markup).toContain(">Medium</span>");
-  expect(markup.match(/text-pink-600 dark:text-pink-400/g)?.length).toBe(3);
+  expect(markup.match(/text-\[var\(--sakura\)\]/g)?.length).toBe(3);
   expect(markup).toContain('aria-label="P1 GP1 GGP1 GGGP1 Red factor: Medium, 3 stars"');
 });
 test("unset pink factor shows Set with three muted stars", () => {
   const markup = renderToStaticMarkup(<PinkSparkPicker label="P1 GP1 GGP1 GGGP1" onChange={() => {}} />);
   expect(markup).toContain(">Set</span>");
-  expect(markup.match(/text-zinc-400\/60 dark:text-zinc-600/g)?.length).toBe(3);
+  expect(markup.match(/text-\[var\(--ink-3\)\]\/40/g)?.length).toBe(3);
   expect(markup).toContain('aria-label="P1 GP1 GGP1 GGGP1 Red factor: Not set"');
 });
 test("white genetic selections list each target on the trigger; compact shrinks the row", () => {
@@ -69,7 +69,7 @@ test("white genetic selections list each target on the trigger; compact shrinks 
   expect(markup).toContain("Target: Med");
   expect(markup).not.toContain("Medium · 6★ · 6★");
   expect(markup).toContain("h-10 min-h-10");
-  expect(markup).toContain("dark:bg-violet-950/30");
+  expect(markup).toContain("dark:bg-[#6C44A8]/25");
   expect(markup).toContain('aria-label="P1 Target genetic"');
   const compact = renderToStaticMarkup(<WhiteGeneticPicker label="P1" assessment={assessment} targets={["Medium"]} onChange={() => {}} compact />);
   expect(compact).toContain("h-8 min-h-8");
@@ -80,7 +80,7 @@ test("white genetic selections list each target on the trigger; compact shrinks 
   expect(chip).toContain(">○</span>");
   const footer = renderToStaticMarkup(<WhiteGeneticPicker label="P1" assessment={assessment} targets={["Medium"]} onChange={() => {}} footerMode />);
   expect(footer).toContain("group/footer");
-  expect(footer).toContain("text-violet-700");
+  expect(footer).toContain("text-[#5B3B8C]");
   expect(footer).toContain("Med");
 });
 

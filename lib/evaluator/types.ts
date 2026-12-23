@@ -4,6 +4,7 @@ export type SkillTacticalCategory =
   | "zenkai_accel" // Zenkai Spurt Acceleration (全開スパート加速)
   | "delayed_accel" // Delayed Accel (遅延加速)
   | "position_accel" // Mid-race Position Accel (ポジション加速)
+  | "start_accel" // Start Accel: out of the gate, up to cruising speed (スタート加速)
   | "dead_accel" // Dead Accel (無効加速)
   | "current_speed" // Instant Current Speed (現在速度)
   | "mid_speed" // Mid-race Position Speed (中盤速度)
@@ -55,9 +56,16 @@ export interface CalculationBreakdown {
 }
 
 export interface SkillEvaluationResult {
+  /** Rankings Bashin behind score/tier/stars, for speed, acceleration and running-stat skills. */
+  raceGrade?: import("../race-impact/grade").RaceGrade;
+  /** The skill's analysed conditions (which ones are assumed), for the detail panel; only with full detail. */
+  conditionAnalysis?: import("../skill-rating/types").SkillAnalysis;
+  /** Rating behind score/tier/stars for skills the Rankings engine cannot value (healing, stamina, debuffs). */
+  canonicalRating?: import("../skill-rating/types").SkillRating;
   score: number;
-  stars: 1 | 2 | 3 | 4 | 5;
-  tier: "S" | "A" | "B" | "C" | "D" | "F";
+  /** null: the rating is partial (part of the skill is not modelled), so no grade is given. */
+  stars: 1 | 2 | 3 | 4 | 5 | null;
+  tier: "S" | "A" | "B" | "C" | "D" | "F" | null;
   category: SkillTacticalCategory;
   primaryBadge: {
     label: string;

@@ -1,14 +1,21 @@
 import type { Course } from "@/lib/skill-engine/types";
+import type { SkillDetail } from "@/lib/data/types";
+import { charactersByCharId, charactersById } from "@/lib/data/registry";
+import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
+import { isFirstPlaceInsuranceUnique } from "@/lib/parenting/skill-evaluator";
 import type { LegacyUniqueEval } from "@/lib/parenting/types";
+import { getParentUnique } from "@/lib/parenting/unique-effect-filter";
+import { workerRatingData } from "@/lib/skill-rating/application";
 
 export interface VeteranEvaluationParams {
   cardIds: number[];
   course: Course | null;
   runningStyle: number | string | null;
+  /** Direct-parent slot: an evolvable outfit passes its evolved succession unique. */
+  directParent: boolean;
 }
 
 export interface VeteranEvaluationResult {
-  eligibleCardIds: number[];
   uniqueEvals: Array<[number, LegacyUniqueEval]>;
 }
 
@@ -25,6 +32,31 @@ let pendingCallback: {
   onError: (error: string) => void;
 } | null = null;
 
+function buildVeteranEvaluationSlice(cardIds: number[], directParent: boolean) {
+  const uniqueSkillsById: Record<number, SkillDetail> = {};
+  const cardUniqueSkillIds: Record<number, number> = {};
+  const firstPlaceInsuranceSkillIds: number[] = [];
+  const seenInsurance = new Set<number>();
+
+  for (const cardId of cardIds) {
+    const character =
+      charactersById.get(cardId) ?? charactersByCharId.get(getCharaIdFromCardId(cardId));
+    const skill = character ? getParentUnique(character.id, { directParent }) : undefined;
+    if (!skill) continue;
+
+    cardUniqueSkillIds[cardId] = skill.id;
+    if (!uniqueSkillsById[skill.id]) {
+      uniqueSkillsById[skill.id] = skill;
+      if (!seenInsurance.has(skill.id) && isFirstPlaceInsuranceUnique(skill.id)) {
+        seenInsurance.add(skill.id);
+        firstPlaceInsuranceSkillIds.push(skill.id);
+      }
+    }
+  }
+
+  return { uniqueSkillsById, cardUniqueSkillIds, firstPlaceInsuranceSkillIds };
+}
+
 function getOrCreateWorker(): Worker | null {
   if (typeof window === "undefined" || typeof Worker === "undefined") return null;
   if (!workerInstance) {
@@ -34,18 +66,17 @@ function getOrCreateWorker(): Worker | null {
     );
     workerInstance.onmessage = (event: MessageEvent<{
       requestId?: number;
-      eligibleCardIds: number[];
       uniqueEvals: Array<[number, LegacyUniqueEval]>;
       error?: string;
     }>) => {
-      const { requestId, eligibleCardIds, uniqueEvals, error } = event.data;
+      const { requestId, uniqueEvals, error } = event.data;
       if (pendingCallback && (requestId === undefined || requestId === pendingCallback.requestId)) {
         const cb = pendingCallback;
         pendingCallback = null;
         if (error) {
           cb.onError(error);
         } else {
-          cb.onResult({ eligibleCardIds, uniqueEvals });
+          cb.onResult({ uniqueEvals });
         }
       }
     };
@@ -76,7 +107,8 @@ export function queryVeteranEvaluation(
     onResult: options.onResult,
     onError: options.onError,
   };
-  worker.postMessage({ requestId, ...params });
+  const slice = buildVeteranEvaluationSlice(params.cardIds, params.directParent);
+  worker.postMessage({ requestId, ...params, ...slice, rating: workerRatingData() });
   return () => {
     if (pendingCallback?.requestId === requestId) {
       pendingCallback = null;

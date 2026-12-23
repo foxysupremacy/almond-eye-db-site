@@ -138,7 +138,7 @@ export function usePartnerCardViewModel(code: string | null): PartnerCardViewMod
   // presets in its own (parent) effect, which runs after this one, so defer.
   useEffect(() => {
     if (!pendingBorrow || !partner || !setup.p2IsBorrow || setup.parent2?.card_id !== partner.veteran.card_id) return;
-    const timer = window.setTimeout(() => window.location.assign("/#parenting"), 0);
+    const timer = window.setTimeout(() => window.location.assign("/parenting"), 0);
     return () => window.clearTimeout(timer);
   }, [pendingBorrow, partner, setup.parent2, setup.p2IsBorrow]);
 

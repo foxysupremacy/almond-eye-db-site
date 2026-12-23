@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StaminaView } from "@/features/stamina/stamina-view";
+import { StaminaFeature, StaminaView } from "@/features/stamina/stamina-view";
+import { DeckProvider } from "@/features/deck/state";
 import { useStaminaSim, type StaminaRunner } from "@/features/stamina/view-models/use-stamina-sim";
 import { STAMINA_PREFS_KEY } from "@/features/stamina/model/stamina-prefs";
 import type { StaminaInput, StaminaResult } from "@/lib/stamina-sim";
@@ -175,6 +176,18 @@ describe("StaminaView", () => {
     localStorage.setItem(STAMINA_PREFS_KEY, JSON.stringify({ stats: { speed: 1800, stamina: 777, power: 1000, guts: 500, wisdom: 900 } }));
     render(<StaminaView course={kyoto2200} loading={false} raceGround={null} runner={syncRunner} />);
     await waitFor(() => expect((screen.getByRole("spinbutton", { name: "Stamina" }) as HTMLInputElement).value).toBe("777"));
+  });
+
+  test("StaminaFeature provides 1-click Fill from Active Deck button", async () => {
+    const user = userEvent.setup();
+    render(
+      <DeckProvider>
+        <StaminaFeature runner={syncRunner} />
+      </DeckProvider>,
+    );
+    const fillBtn = await screen.findByRole("button", { name: /Fill from Active Deck/ });
+    await user.click(fillBtn);
+    await waitFor(() => expect(screen.getByText(/Filled from Active Deck/)).toBeTruthy());
   });
 });
 

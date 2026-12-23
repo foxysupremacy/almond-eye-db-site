@@ -1,7 +1,7 @@
 
 export const RACE_IMPACT_PROFILE_KEY = "visualizer.impact-profile.v1";
-/** Bump when race-impact numbers change (rankings cache key). 4: adjusted stats + prerequisite groups. 5: innate skills held (Option A) + slopes. 6: section random mean + step 4 (HP-based duration, value/duration scaling, additional activation). 7: step 4b (minimum speed, corner lane loss, start run-up, 3 green skills for value type 14). 8: step 4c (sub-frame phase, slope and skill switching; 6 green skills, R26). 9: step 5a (position conditions met, R28; dynamic triggers timed by a race-state model; passive stat skills; precondition chains). 10: step 5b (phase boundary frame, Mejiro Dober). 11: step 5c (own-activation count conditions assumed met, the activate_count key, and sampled across the zone; R31 reverses R29). 12: step 5d (R32: a score is the value if the skill activates; prerequisite skills and popularity met for every Uma, no wisdom or lottery roll). 13: R33 (own lane and race-state models, parameters fitted to umasim / U-tools results) + R34 (strongest situational scaling). */
-export const PHYSICS_VERSION = 13;
+/** Bump when race-impact numbers change (rankings cache key). 4: adjusted stats + prerequisite groups. 5: innate skills held (Option A) + slopes. 6: section random mean + step 4 (HP-based duration, value/duration scaling, additional activation). 7: step 4b (minimum speed, corner lane loss, start run-up, 3 green skills for value type 14). 8: step 4c (sub-frame phase, slope and skill switching; 6 green skills, R26). 9: step 5a (position conditions met, R28; dynamic triggers timed by a race-state model; passive stat skills; precondition chains). 10: step 5b (phase boundary frame, Mejiro Dober). 11: step 5c (own-activation count conditions assumed met, the activate_count key, and sampled across the zone; R31 reverses R29). 12: step 5d (R32: a score is the value if the skill activates; prerequisite skills and popularity met for every Uma, no wisdom or lottery roll). 13: R33 (own lane and race-state models, parameters fitted to umasim / U-tools results) + R34 (strongest situational scaling). 14: Zenkai Spurt (incl. Ability 48) and Wit Limit Break. */
+export const PHYSICS_VERSION = 14;
 export const USEFUL_THRESHOLD_BASHIN = 0.1;
 export const ACTIVATION_SAMPLE_STEP_METERS = 10;
 export const BASHIN_METERS = 2.5;
@@ -121,8 +121,19 @@ export interface RaceTraceSpatialPoint {
   skillTargetSpeed: number;
 }
 
+/** One trigger's boost in the simulated race: where it fires and where its effect runs out. */
+export interface TriggerBoostWindow {
+  /** Index into the skill's conditionGroups. */
+  triggerIndex: number;
+  startMeter: number;
+  endMeter: number;
+  durationSeconds: number;
+}
+
 export interface RaceEffectTrace {
   version: 1;
+  /** Timed speed/acceleration triggers that fire in this run (first trigger and those chained to it). */
+  boostWindows?: TriggerBoostWindow[];
   points: RaceTracePoint[];
   spatialPoints: RaceTraceSpatialPoint[];
   activationMeter: number | null;

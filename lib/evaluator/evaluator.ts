@@ -1,4 +1,4 @@
-import type { Course } from "../skill-engine/types";
+import type { Course, RaceParameters } from "../skill-engine/types";
 import { CourseHelpers } from "../skill-engine/course";
 import type { RunningStyle } from "../deck/types";
 import { getInheritableSkillForGold } from "../skills/rarity";
@@ -28,6 +28,9 @@ import {
   evaluateTriggerRaceImpact,
   type RaceImpactProfile,
 } from "../race-impact";
+import { getCachedRatingSession, getDefaultRatingEnvironment } from "../skill-rating/environment";
+import type { RatingEnvironment } from "../skill-rating/types";
+import { cachedRaceGrade } from "../race-impact/grade";
 
 export interface EvaluationOptions {
   skipTriggerEvaluations?: boolean;
@@ -36,12 +39,95 @@ export interface EvaluationOptions {
   raceImpactProfile?: RaceImpactProfile;
   /** Unique-skill level for race impact; default Lv1 (same as Rankings/modal). */
   uniqueLevel?: number;
+  /**
+   * Skip the site grade (the slow part). For callers that only read activation or the descriptive category,
+   * never the grade: they get the tactical heuristic's grade.
+   */
+  skipCanonicalRating?: boolean;
+  /**
+   * Rating data source. The main thread registers the registry-backed one (lib/skill-rating/application.ts,
+   * loaded by lib/api); Web Workers cannot read the registry and pass createWorkerRatingEnvironment(...).
+   */
+  ratingEnvironment?: RatingEnvironment;
+  /**
+   * "full" (default) adds what only the detail panel shows: the condition analysis, and for skills graded by the
+   * rating engine its timeline trace and distribution.
+   * Callers that rate many skills (parent picker, Recommended) ask for "summary": same score and grade.
+   */
+  ratingDetail?: "summary" | "full";
 }
 
 /**
- * Primary skill evaluation function.
+ * Primary skill evaluation function. The grade (score, tier, stars) is the same everywhere on the site: speed,
+ * acceleration and running-stat skills are graded by their Rankings Bashin (`lib/race-impact/grade.ts`), everything
+ * else (healing, stamina, debuffs) by the rating engine (`lib/skill-rating`). The tactical pass below supplies the
+ * descriptive parts (category, badge, timing, special effects, race impact, breakdown).
  */
 export function evaluateSkillForTrack(
+  skill: SkillDetailInput,
+  course: Course | null | undefined,
+  runningStyle: RunningStyle | null | undefined,
+  racerCount: number = 9,
+  isParentMode: boolean = false,
+  zones: EvaluatorZoneInput[] = [],
+  raceParams?: { groundCondition?: number | string | null },
+  options?: EvaluationOptions,
+): SkillEvaluationResult {
+  const result = evaluateTacticalProfile(skill, course, runningStyle, racerCount, isParentMode, zones, raceParams, options);
+  const environment = options?.ratingEnvironment ?? getDefaultRatingEnvironment();
+  if (options?.skipCanonicalRating || !course || !environment) return result;
+  const ground = raceParams?.groundCondition;
+  const groundCondition = typeof ground === "string" ? (Number.isFinite(Number(ground)) ? Number(ground) : undefined) : ground ?? undefined;
+  const profile = options?.raceImpactProfile ?? defaultRaceImpactProfile();
+  const session = getCachedRatingSession({
+    course,
+    style: runningStyle ?? null,
+    racerCount,
+    raceParameters: groundCondition == null ? undefined : { groundCondition },
+    profile,
+  }, environment);
+  // Parent mode rates what is inherited: a gold skill's white version, a unique's inherited version.
+  const rarity = skill.rarity ?? 0;
+  const variant = !isParentMode ? "original" : rarity === 2 ? "parent-factor" : rarity >= 3 && rarity <= 5 ? "inherited-unique" : "original";
+  const detail = options?.ratingDetail ?? "full";
+  const graded = variant === "original" ? skill : environment.resolveVariant?.(skill, variant) ?? null;
+  const raceGrade = graded && cachedRaceGrade({
+    skill: graded, course, style: runningStyle, racerCount, profile, uniqueLevel: options?.uniqueLevel,
+    raceParams: { ...(raceParams as Partial<RaceParameters> | undefined), groundCondition },
+    // The caller's zones belong to the skill it passed, not to the inherited version graded in parent mode.
+    zones: graded === skill ? zones : undefined,
+  });
+  const rating = raceGrade ? null : session.evaluate({ skill, variant }, { detail });
+  const grade = raceGrade || rating!;
+  const factorTier = grade.tier === "S" || grade.tier === "A" || grade.tier === "B" ? grade.tier : grade.tier ? "C" : result.parentMeta?.factorTier;
+  // The breakdown's last step states the verdict; it must name the grade shown above it.
+  const steps = result.calculationBreakdown.steps.map((step) => step.title.startsWith("5. ")
+    ? {
+        ...step,
+        formula: `Verdict: ${grade.tier ?? "Unrated"} Tier${grade.stars ? ` (${grade.stars}★)` : ""} · ${raceGrade ? `${raceGrade.bashin.toFixed(2)} Bashin` : `${grade.score.toFixed(1)} rating pts`}`,
+        badgeType: (grade.stars ?? 0) >= 4 ? "optimal" as const : grade.stars === 3 ? "warning" as const : grade.stars ? "error" as const : "neutral" as const,
+      }
+    : step);
+  return {
+    ...result,
+    ...(raceGrade ? { raceGrade } : { canonicalRating: rating! }),
+    ...(detail === "full" ? { conditionAnalysis: rating ?? session.analyze({ skill, variant }) } : {}),
+    score: grade.score,
+    tier: grade.tier,
+    stars: grade.stars,
+    calculationBreakdown: { ...result.calculationBreakdown, steps },
+    parentMeta: result.parentMeta && factorTier ? { ...result.parentMeta, factorTier } : result.parentMeta,
+  };
+}
+
+/**
+ * Acceleration that fires before this meter works while the Uma is still getting up to cruising speed after the gate
+ * (about 100 m), so it is not wasted. Later in the opening leg she already runs at her target speed.
+ */
+const START_ACCEL_METERS = 100;
+
+/** Descriptive tactical pass: category, timing, badges, trap checks and the heuristic grade. */
+function evaluateTacticalProfile(
   skill: SkillDetailInput,
   course: Course | null | undefined,
   runningStyle: RunningStyle | null | undefined,
@@ -382,6 +468,29 @@ export function evaluateSkillForTrack(
     }
     const accelDelay = accelTriggerStart !== null ? accelTriggerStart - spurtMeters : delayFromSpurt;
 
+    // Acceleration outside every useful window. When the skill also raises speed, that part still works: note the
+    // wasted acceleration and let the speed branches below describe the skill.
+    const deadAccel = (deadScore: number, summary: string, title: string, description: string, meters: string) => {
+      if (hasTargetSpeed || hasCurrentSpeed) {
+        accelEvaluated = false;
+        specialEffects.push({
+          id: "late_accel_part",
+          type: "info",
+          badge: "Speed Only",
+          title: "Acceleration Part Mostly Unused",
+          description: `The acceleration fires at ${Math.round(accelTriggerStart!)}m, when the horse is already at speed. The speed boost still counts.`,
+          meters,
+        });
+        return;
+      }
+      category = "dead_accel";
+      stars = 1;
+      tier = "F";
+      score = deadScore;
+      verdictSummary = summary;
+      specialEffects.push({ id: "dead_accel_dynamic", type: "error", badge: "Dead Accel", title, description, meters });
+    };
+
     if (accelTriggerStart !== null && accelDelay !== null) {
       accelEvaluated = true;
       // Right at or closely after the Spurt Point (-15m to SPURT_ACCEL_TOLERANCE_METERS):
@@ -435,37 +544,41 @@ export function evaluateSkillForTrack(
           meters: `−${Math.round(spurtMeters - accelTriggerStart)}m early`,
         });
       }
+      // Out of the gate: reaches cruising speed sooner.
+      else if (accelTriggerStart < START_ACCEL_METERS) {
+        category = "start_accel";
+        stars = 3;
+        tier = "B";
+        score = 72;
+        verdictSummary = `Start Accel: activates at ${Math.round(accelTriggerStart)}m, while the horse is still getting up to speed. Reaches cruising speed sooner and gains an early lead, but does nothing for the final spurt.`;
+        specialEffects.push({
+          id: "start_accel_dynamic",
+          type: "info",
+          badge: "Start Accel",
+          title: "Faster Out of the Gate",
+          description: `Works in the first ${START_ACCEL_METERS}m or so, before cruising speed is reached.`,
+          meters: `${Math.round(accelTriggerStart)}m`,
+        });
+      }
       // Ahead of Spurt Point, before the mid-race (with 15m tolerance for course rounding):
       else if (accelDelay < -15) {
-        category = "dead_accel";
-        stars = 1;
-        tier = "F";
-        score = 10;
-        verdictSummary = `Dead Accel: triggers early at ${Math.round(accelTriggerStart)}m, well before the 2/3 spurt line (${spurtMeters}m). Speed is already capped at mid-race speed, completely wasting the acceleration.`;
-        specialEffects.push({
-          id: "dead_accel_dynamic",
-          type: "error",
-          badge: "Dead Accel",
-          title: "Fires Before Spurt Line",
-          description: `Triggers at ${Math.round(accelTriggerStart)}m before late race begins (${spurtMeters}m). Zero effect on sprint acceleration.`,
-          meters: `−${Math.round(spurtMeters - accelTriggerStart)}m early`,
-        });
+        deadAccel(
+          10,
+          `Dead Accel: triggers early at ${Math.round(accelTriggerStart)}m, well before the 2/3 spurt line (${spurtMeters}m). The horse already runs at its target speed there, so the acceleration has almost nothing to do.`,
+          "Fires Before Spurt Line",
+          `Triggers at ${Math.round(accelTriggerStart)}m before late race begins (${spurtMeters}m). Zero effect on sprint acceleration.`,
+          `−${Math.round(spurtMeters - accelTriggerStart)}m early`,
+        );
       }
       // Dead Accel (>140m):
       else {
-        category = "dead_accel";
-        stars = 1;
-        tier = "F";
-        score = 15;
-        verdictSummary = `Dead Accel: activates at ${Math.round(accelTriggerStart)}m (+${Math.round(accelDelay)}m delay). Acceleration ramp is already complete; top speed is reached, giving this skill near-zero utility.`;
-        specialEffects.push({
-          id: "dead_accel_dynamic",
-          type: "error",
-          badge: "Dead Accel",
-          title: "Fires After Acceleration Phase",
-          description: `Triggers ${Math.round(accelDelay)}m after the 2/3 line. The horse has already at maximum sprint speed.`,
-          meters: `+${Math.round(accelDelay)}m delay`,
-        });
+        deadAccel(
+          15,
+          `Dead Accel: activates at ${Math.round(accelTriggerStart)}m (+${Math.round(accelDelay)}m delay). Acceleration ramp is already complete; top speed is reached, giving this skill near-zero utility.`,
+          "Fires After Acceleration Phase",
+          `Triggers ${Math.round(accelDelay)}m after the 2/3 line. The horse is already at maximum sprint speed.`,
+          `+${Math.round(accelDelay)}m delay`,
+        );
       }
     }
   }
@@ -475,13 +588,13 @@ export function evaluateSkillForTrack(
     stars = 4;
     tier = "A";
     score = 84;
-    verdictSummary = `Zenkai Spurt Acceleration: activates at ${triggerStartMeters !== null ? Math.round(triggerStartMeters) + "m" : "the designated zone"}. Raw effect is +${(maxZenkaiAccelerationVal / 10000).toFixed(2)} m/s²; detailed Power-scaled Zenkai simulation is not modeled.`;
+    verdictSummary = `Zenkai Spurt Acceleration: activates at ${triggerStartMeters !== null ? Math.round(triggerStartMeters) + "m" : "the designated zone"}. Adds +${Math.round(maxZenkaiAccelerationVal * 10)} Power inside the Zenkai Spurt acceleration (value × 100000).`;
     specialEffects.push({
       id: "zenkai_acceleration_dynamic",
       type: "info",
       badge: "Zenkai Accel",
       title: "Zenkai Spurt Acceleration",
-      description: `Applies the raw +${(maxZenkaiAccelerationVal / 10000).toFixed(2)} m/s² Zenkai acceleration effect during this trigger window.`,
+      description: `Adds +${Math.round(maxZenkaiAccelerationVal * 10)} Power to the Zenkai Spurt acceleration during this trigger window (value × 100000).`,
       meters: triggerStartMeters !== null ? `${Math.round(triggerStartMeters)}m` : undefined,
     });
   }
@@ -647,7 +760,7 @@ export function evaluateSkillForTrack(
           triggerIndex,
           evaluation:
             zones[triggerIndex]?.regions.length
-              ? evaluateSkillForTrack(
+              ? evaluateTacticalProfile(
                   { ...skill, conditionGroups: [group] },
                   course,
                   runningStyle,
@@ -709,8 +822,9 @@ export function evaluateSkillForTrack(
       );
       score = bestTrigger.score;
       category = bestTrigger.category;
-      stars = bestTrigger.stars;
-      tier = bestTrigger.tier;
+      // Trigger evaluations come from the tactical pass, which always grades.
+      stars = bestTrigger.stars ?? stars;
+      tier = bestTrigger.tier ?? tier;
       primaryBadge = bestTrigger.primaryBadge;
       verdictSummary = `${bestTrigger.verdictSummary} Best of ${activeTriggerResults.length} alternative activation paths on this course.`;
       // raceImpact is not mixed across alternatives (R14): the game uses the first firable group, as scoreSkill does.

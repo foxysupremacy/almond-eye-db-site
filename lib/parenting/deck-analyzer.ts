@@ -1,5 +1,5 @@
 import type { CharacterIndexEntry } from "../api";
-import { cardsById, characters as charactersList } from "../data/registry";
+import { cardsById, characters as charactersList } from "../data/store-state";
 import type { DeckAnalysis } from "./types";
 
 const rawCardsMap = cardsById;

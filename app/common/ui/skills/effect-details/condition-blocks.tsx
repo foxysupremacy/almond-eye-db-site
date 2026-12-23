@@ -3,14 +3,14 @@ import type { SkillDetail } from "@/lib/data/types";
 import { describeCondition, normalizeRacerCount } from "@/lib/skill-engine/describe";
 import { orderRateRange, PositionDots, positionLabel } from "./position-dots";
 
-const CHIP = "rounded-full bg-zinc-100 px-2 text-[11px] dark:bg-zinc-800";
+const CHIP = "rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)]";
 
 export function OrDivider() {
   return (
-    <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">
-      <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+    <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--ink-3)]">
+      <span className="h-px flex-1 bg-[var(--divider)]" />
       <span>OR</span>
-      <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+      <span className="h-px flex-1 bg-[var(--divider)]" />
     </div>
   );
 }
@@ -42,21 +42,21 @@ export function ConditionBlocks({
             <section
               role="group"
               aria-label={`Condition group ${index + 1}`}
-              className={`border-l-2 pl-3 ${active ? "border-emerald-500" : "border-zinc-200 opacity-70 dark:border-zinc-800"}`}
+              className={`border-l-2 pl-3 ${active ? "border-[var(--turf)]" : "border-[var(--line)] opacity-70"}`}
             >
               {active ? (
-                <p className="mb-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Applies on {venueLabel}</p>
+                <p className="mb-1 text-[11px] font-semibold text-[var(--turf-ink)]">Applies on {venueLabel}</p>
               ) : null}
-              {reason ? <p className="mb-1 text-[11px] text-zinc-500 dark:text-zinc-400">{reason}</p> : null}
+              {reason ? <p className="mb-1 text-[11px] text-[var(--ink-2)]">{reason}</p> : null}
               <dl className="flex flex-col gap-1.5 text-xs">
                 <div className="flex flex-wrap items-baseline gap-2">
                   <dt className={CHIP}>When</dt>
-                  <dd className="min-w-0 text-zinc-800 dark:text-zinc-200">{when || "Always"}</dd>
+                  <dd className="min-w-0 text-[var(--ink-1)]">{when || "Always"}</dd>
                 </div>
                 {needs ? (
                   <div className="flex flex-wrap items-baseline gap-2">
                     <dt className={CHIP}>Needs</dt>
-                    <dd className="min-w-0 text-zinc-800 dark:text-zinc-200">{needs}</dd>
+                    <dd className="min-w-0 text-[var(--ink-1)]">{needs}</dd>
                   </div>
                 ) : null}
                 {range ? (

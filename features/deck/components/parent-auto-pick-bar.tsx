@@ -7,6 +7,7 @@
 import { useId } from "react";
 import { AppSelect } from "@/app/common/ui/controls/app-select";
 import { AppButton } from "@/app/common/ui/controls/app-button";
+import { FilterChip } from "@/app/common/ui/primitives/filter-chip";
 import { SparklesIcon } from "@/app/common/ui/primitives/icons";
 import { SKILL_GROUPS, SKILL_GROUP_LABELS } from "@/lib/parent-autopick";
 import {
@@ -55,32 +56,28 @@ export function ParentAutoPickBar({ state, commands }: ParentAutoPickViewProps) 
         {SKILL_GROUPS.map((group) => {
           const on = enabled.has(group);
           return (
-            <button
+            <FilterChip
               key={group}
-              type="button"
-              aria-pressed={on}
+              active={on}
+              tone="turf"
               onClick={() => commands.toggleGroup(group)}
-              className={`min-h-11 md:min-h-8 rounded border px-2 py-1 text-[11px] font-medium transition-colors duration-150 ease-out-quart ${on
-                ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300"
-                : "border-zinc-200 bg-white text-zinc-500 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400 dark:hover:text-zinc-200"}`}
+              className="px-2.5 text-[11px]"
             >
               {SKILL_GROUP_LABELS[group]}
-            </button>
+            </FilterChip>
           );
         })}
       </div>
 
-      <button
-        type="button"
-        aria-pressed={useRental}
+      <FilterChip
+        active={useRental}
+        tone="gold"
         onClick={commands.toggleRental}
         title="Let Auto Pick borrow one unowned card at MLB for the rental slot"
-        className={`min-h-11 md:min-h-8 rounded border px-2 py-1 text-[11px] font-medium transition-colors duration-150 ease-out-quart ${useRental
-          ? "border-[#794016]/50 bg-[#794016]/10 text-[#794016] dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
-          : "border-zinc-200 bg-white text-zinc-500 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400 dark:hover:text-zinc-200"}`}
+        className="px-2.5 text-[11px]"
       >
         Use rental slot
-      </button>
+      </FilterChip>
 
       <div className="flex items-center gap-2">
         <AppButton
@@ -96,12 +93,12 @@ export function ParentAutoPickBar({ state, commands }: ParentAutoPickViewProps) 
           <a
             id={reasonId}
             href="/import"
-            className="text-[11px] font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+            className="text-[11px] font-semibold text-[var(--turf-ink)] underline underline-offset-2 hover:text-[var(--turf-hover)]"
           >
             {DISABLED_REASON_TEXT[disabledReason]}
           </a>
         ) : disabledReason ? (
-          <span id={reasonId} className="text-[11px] text-zinc-500 dark:text-zinc-400">{DISABLED_REASON_TEXT[disabledReason]}</span>
+          <span id={reasonId} className="text-[11px] text-[var(--ink-2)]">{DISABLED_REASON_TEXT[disabledReason]}</span>
         ) : null}
       </div>
     </div>

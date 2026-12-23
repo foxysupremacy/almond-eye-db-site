@@ -68,7 +68,7 @@ test("white targets greys out and disables aptitudes with below 6 stars", async 
   await user.click(screen.getByRole("button", { name: "P1 Target genetic" }));
   const sprint = screen.getByRole("checkbox", { name: "Sprint" }) as HTMLInputElement;
   expect(sprint.disabled).toBe(true);
-  expect(sprint.closest("label")?.className).toContain("text-zinc-500");
+  expect(sprint.closest("label")?.className).toContain("text-[var(--ink-3)]");
   expect(sprint.closest("label")?.querySelector("div")?.title).toContain("Requires ≥ 6★ pink factor");
 });
 test("aptitude shows unknown result and confines keyboard focus", async () => {

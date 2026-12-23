@@ -1,31 +1,49 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useDeckTrack } from "@/features/deck/state";
-import { terrainLabel, turnLabel } from "@/lib/api";
-import { skillsById } from "@/lib/data/registry";
-import { computePvpSkillZones } from "@/lib/pvp/skill-zones";
-import { horseForStrategy, type SkillZoneResult } from "@/lib/skill-engine/zones";
-import type { SkillScore } from "@/lib/race-impact";
+import { useOwnedUmas } from "@/app/common/hooks/use-owned-umas";
 import { useRaceImpactProfile } from "@/app/common/hooks/use-race-impact-profile";
-import { allTabRows, isAtLeastA, rowsForMetric, rowTotal, styleTabRows, type RankingCandidate, type RankingMetric, type RankingRow, type SlotScore } from "@/lib/rankings";
+import { useTier } from "@/app/common/hooks/use-tier";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { AppDialog } from "@/app/common/ui/controls/app-dialog";
 import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
-import { XIcon } from "@/app/common/ui/primitives/icons";
+import { PickerSearchBar } from "@/app/common/ui/controls/picker-search-bar";
+import { CheckIcon, XIcon } from "@/app/common/ui/primitives/icons";
+import { SurfaceCard } from "@/app/common/ui/primitives/surface-card";
+import { useSpatialSkillInspector } from "@/app/common/ui/skills/details/skill-hover-card";
 import {
   ModelAssumptions,
-  SkillEffectDetailsModal,
   type RailOption,
+  RaceImpactProfilePanel,
+  SkillEffectDetailsModal,
   type SkillEffectRail,
 } from "@/app/common/ui/skills/effect-details";
-import { CourseStrip } from "./components/course-strip";
-import { StyleTabs, STYLE_TABS } from "./components/style-tabs";
-import { ScoreSwitch } from "./components/score-switch";
+import { useDeckTrack } from "@/features/deck/state";
+import { useParentingSetup } from "@/features/parenting/hooks";
+import { terrainLabel, turnLabel } from "@/lib/api";
+import { characterEvolutionsLoaded, loadCharacterEvolutions, skillsById } from "@/lib/data/registry";
+import type { RunningStyle } from "@/lib/deck/types";
+import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
+import { computePvpSkillZones } from "@/lib/pvp/skill-zones";
+import type { SkillScore } from "@/lib/race-impact";
+import {
+  allTabRows,
+  isAtLeastA,
+  type RankingCandidate,
+  type RankingMetric,
+  type RankingRow,
+  rowTotal,
+  rowsForMetric,
+  type SlotScore,
+  styleTabRows,
+} from "@/lib/rankings";
+import { horseForStrategy, type SkillZoneResult } from "@/lib/skill-engine/zones";
 import { CharacterCard, type CharacterCardModel, type PillBadge, type PillModel } from "./components/character-card";
 import { CharacterCardSkeleton } from "./components/character-card-skeleton";
-import { useRankings, type RankingsRunner } from "./hooks/use-rankings";
-import { useTier } from "@/app/common/hooks/use-tier";
+import { CourseStrip } from "./components/course-strip";
+import { ScoreSwitch } from "./components/score-switch";
+import { STYLE_TABS, StyleTabs } from "./components/style-tabs";
+import { type RankingsRunner, useRankings } from "./hooks/use-rankings";
 import { getRankingCandidates } from "./model/build-request";
 import { readStoredScore, readStoredStyleTab, saveRankingsPrefs, type StyleTab } from "./model/rankings-prefs";
 
@@ -54,7 +72,16 @@ const chosenFor = (slot: SlotScore, metric: RankingMetric) => (metric === "best"
 
 function pill(slot: PillModel["slot"], score: SkillScore | null, metric: RankingMetric): PillModel {
   if (!score) return { slot, skillId: null, name: "", iconId: null, bashin: 0 };
-  return { slot, skillId: score.skillId, name: skillName(score.skillId), iconId: skillsById.get(score.skillId)?.iconId ?? null, bashin: metricBashin(score, metric), badge: pillBadge(score) };
+  const s = skillsById.get(score.skillId);
+  return {
+    slot,
+    skillId: score.skillId,
+    name: skillName(score.skillId),
+    nameJp: s?.nameJp ?? "",
+    iconId: s?.iconId ?? null,
+    bashin: metricBashin(score, metric),
+    badge: pillBadge(score),
+  };
 }
 
 function railOption(score: SkillScore, best: boolean, metric: RankingMetric, weakerThanBase = false): RailOption {
@@ -107,15 +134,37 @@ function zonesForRow(row: RankingRow, course: NonNullable<ReturnType<typeof useD
   return out;
 }
 
-export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
+export interface RankingsFeatureProps {
+  runner?: RankingsRunner;
+  onNavigateToParenting?: () => void;
+}
+
+export function RankingsFeature({ runner, onNavigateToParenting }: RankingsFeatureProps = {}) {
   const { course, trackDetail, runningStyle, racerCount, activePvpEvent, activeRaceParameters, loading } = useDeckTrack();
   const tier = useTier();
+  const spatial = useSpatialSkillInspector();
+  const { isOwned } = useOwnedUmas();
+  const { setTargetChara } = useParentingSetup();
 
-  const [profile] = useRaceImpactProfile();
+  const [profile, setProfile] = useRaceImpactProfile();
+  const [evolutionsReady, setEvolutionsReady] = useState(() => characterEvolutionsLoaded());
+
+  useEffect(() => {
+    if (evolutionsReady) return;
+    let active = true;
+    loadCharacterEvolutions()
+      .then(() => {
+        if (active) setEvolutionsReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [evolutionsReady]);
 
   const ctx = useMemo(
-    () => (course ? { course, raceParams: activeRaceParameters, racerCount, profile } : null),
-    [course, activeRaceParameters, racerCount, profile],
+    () => (course && (evolutionsReady || runner) ? { course, raceParams: activeRaceParameters, racerCount, profile } : null),
+    [course, evolutionsReady, runner, activeRaceParameters, racerCount, profile],
   );
   const rankings = useRankings(ctx, runner);
 
@@ -142,6 +191,8 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
   }, []);
 
   const [includeLower, setIncludeLower] = useState(false);
+  const [ownedOnly, setOwnedOnly] = useState(false);
+  const [search, setSearch] = useState("");
   const [visible, setVisible] = useState(PAGE);
   const onTabChange = useCallback((tab: StyleTab) => {
     decidedRef.current = true;
@@ -155,14 +206,35 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
     saveRankingsPrefs({ score: next });
   }, []);
 
-  const candidatesById = useMemo(() => new Map(getRankingCandidates().map((c) => [c.costumeId, c])), []);
+  const candidatesById = useMemo(
+    () => new Map(getRankingCandidates().map((c) => [c.costumeId, c])),
+    [evolutionsReady],
+  );
 
-  const listRows = useMemo(() => {
+  const { listRows, rankByCostumeId } = useMemo(() => {
     // Sorted by the active metric first, so paging, the All tab's best style per Uma and the style tabs all use it.
     const rows = rowsForMetric(rankings.result?.rows ?? [], metric);
     const eligible = includeLower ? rows : rows.filter((r) => isAtLeastA(r.groundGrade) && isAtLeastA(r.distanceGrade));
-    return styleTab === "all" ? allTabRows(eligible).slice(0, LIST_CAP) : styleTabRows(eligible, styleTab).slice(0, LIST_CAP);
-  }, [rankings.result, includeLower, styleTab, metric]);
+    const styled = styleTab === "all" ? allTabRows(eligible) : styleTabRows(eligible, styleTab);
+    const ranks = new Map<number, number>();
+    styled.forEach((r, idx) => {
+      if (!ranks.has(r.costumeId)) ranks.set(r.costumeId, idx + 1);
+    });
+    const q = search.trim().toLowerCase();
+    const filtered = styled.filter((r) => {
+      if (ownedOnly && !isOwned(r.costumeId)) return false;
+      if (q) {
+        const c = candidatesById.get(r.costumeId);
+        const haystack = `${c?.nameEn ?? ""} ${c?.nameJp ?? ""} ${c?.titleEn ?? ""} ${c?.titleJp ?? ""}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+    return {
+      listRows: filtered.slice(0, LIST_CAP),
+      rankByCostumeId: ranks,
+    };
+  }, [rankings.result, includeLower, styleTab, metric, ownedOnly, isOwned, search, candidatesById]);
   const shownRows = useMemo(() => listRows.slice(0, visible), [listRows, visible]);
 
   const groundName = course ? terrainLabel(course.terrain) : "";
@@ -170,12 +242,13 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
     const c = candidatesById.get(row.costumeId);
     return {
       costumeId: row.costumeId,
-      rank: i + 1,
+      rank: rankByCostumeId.get(row.costumeId) ?? i + 1,
       name: c?.nameEn || c?.nameJp || `Character ${row.costumeId}`,
       nameJp: c?.nameJp ?? "",
       portraitUrl: c?.imgUrl ?? "",
       chips: [`Distance ${row.distanceGrade}`, `${groundName} ${row.groundGrade}`],
       styleLabel: styleLabel(row.style),
+      style: row.style as RunningStyle,
       total: row.total,
       totalMax: row.totalMax,
       metric,
@@ -186,7 +259,7 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
         ...(row.slot3.options.length ? [pill("Evolution 3", chosenFor(row.slot3, metric), metric)] : []),
       ],
     };
-  }), [shownRows, candidatesById, groundName, metric]);
+  }), [shownRows, candidatesById, rankByCostumeId, groundName, metric]);
 
   // Tablet/desktop selection draws her chosen skills (three, or four with Evolution 3) on the strip.
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -205,14 +278,59 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
     [selectedRow, course, activeRaceParameters, metric],
   );
 
+  const pinToDockedInspector = useCallback((skillId: number, row: RankingRow) => {
+    if (!spatial || typeof window === "undefined" || window.innerWidth < 1280) return;
+    const s = skillsById.get(skillId);
+    const candidate = candidatesById.get(row.costumeId);
+    spatial.pinSkill({
+      key: `rankings-${row.costumeId}-${skillId}`,
+      skillId,
+      anchor: document.body,
+      fallbackSkill: {
+        nameEn: s?.nameEn || `Skill ${skillId}`,
+        nameJp: s?.nameJp,
+        rarity: s?.rarity,
+        iconId: s?.iconId,
+      },
+      cardName: candidate?.nameEn || candidate?.nameJp,
+      runningStyle: row.style as RunningStyle,
+      raceParams: activeRaceParameters,
+    });
+  }, [spatial, candidatesById, activeRaceParameters]);
+
+  const handleSelectCharacter = useCallback((costumeId: number) => {
+    setSelectedId((prev) => {
+      const next = prev === costumeId ? null : costumeId;
+      if (next != null) {
+        const row = listRows.find((r) => r.costumeId === next);
+        if (row) pinToDockedInspector(row.unique.skillId, row);
+      }
+      return next;
+    });
+  }, [listRows, pinToDockedInspector]);
+
   // One modal instance, toggled by `open`.
   const [modal, setModal] = useState<{ open: boolean; row: RankingRow | null; skillId: number }>({ open: false, row: null, skillId: 0 });
   const openModal = useCallback((costumeId: number, skillId: number) => {
     const row = listRows.find((r) => r.costumeId === costumeId) ?? null;
-    if (row) setModal({ open: true, row, skillId });
-  }, [listRows]);
+    if (row) {
+      setModal({ open: true, row, skillId });
+      pinToDockedInspector(skillId, row);
+    }
+  }, [listRows, pinToDockedInspector]);
   const closeModal = useCallback(() => setModal((m) => ({ ...m, open: false })), []);
   const rail = useMemo(() => (modal.row ? buildRail(modal.row, candidatesById.get(modal.row.costumeId), metric) : undefined), [modal.row, candidatesById, metric]);
+
+  const handleSetAsTrainee = useCallback((costumeId: number) => {
+    const candidate = candidatesById.get(costumeId);
+    const charId = candidate?.charId ?? getCharaIdFromCardId(costumeId);
+    setTargetChara({ charId, cardId: costumeId });
+    if (onNavigateToParenting) {
+      onNavigateToParenting();
+    } else if (typeof window !== "undefined") {
+      window.location.assign("/parenting");
+    }
+  }, [candidatesById, setTargetChara, onNavigateToParenting]);
 
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
@@ -227,15 +345,19 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
     return (
       <section aria-label="Rankings" className="relative flex flex-col gap-3">
         {!loading && (
-          <p className="py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">Pick a race in the header to see rankings.</p>
+          <SurfaceCard variant="subtle" padding="lg" className="text-center">
+            <p className="text-sm text-[var(--ink-2)]">Pick a race in the header to see rankings.</p>
+          </SurfaceCard>
         )}
         <LoadingAnimation
           active={loading}
           label="Loading deck track..."
           fallback={
-            <ul aria-busy="true" className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-              {Array.from({ length: 4 }, (_, i) => <CharacterCardSkeleton key={i} />)}
-            </ul>
+            <SurfaceCard variant="default" className="overflow-hidden">
+              <ul aria-busy="true" className="divide-y divide-[var(--divider)]">
+                {Array.from({ length: 4 }, (_, i) => <CharacterCardSkeleton key={i} />)}
+              </ul>
+            </SurfaceCard>
           }
         />
       </section>
@@ -246,11 +368,11 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
   let body: ReactNode;
   if (rankings.status === "error") {
     body = (
-      <div role="alert" className="flex flex-col items-start gap-2 py-8">
-        <p className="text-sm text-zinc-600 dark:text-zinc-300">Rankings could not be calculated.</p>
-        {rankings.error ? <p className="text-[11px] text-zinc-400 dark:text-zinc-500">{rankings.error}</p> : null}
+      <SurfaceCard variant="default" padding="lg" role="alert" className="flex flex-col items-start gap-2">
+        <p className="text-sm font-semibold text-[var(--ink-1)]">Rankings could not be calculated.</p>
+        {rankings.error ? <p className="text-xs text-[var(--ink-3)]">{rankings.error}</p> : null}
         <AppButton variant="secondary" onPress={rankings.retry}>Retry</AppButton>
-      </div>
+      </SurfaceCard>
     );
   } else if (rankings.status !== "ready") {
     // No progress yet (or an empty total) is indeterminate: omit aria-valuenow, keep max > min.
@@ -258,8 +380,8 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
     const pct = determinate ? Math.round((progress.done / progress.total) * 100) : 0;
     body = (
       <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-1 pt-2">
-          <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+        <div className="flex flex-col gap-1.5 pt-1">
+          <p className="font-mono text-xs tabular-nums text-[var(--ink-2)]">
             {determinate ? `Ranking ${progress.done} / ${progress.total}…` : "Ranking…"}
           </p>
           <div
@@ -268,37 +390,43 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
             aria-valuemin={0}
             aria-valuemax={determinate ? progress.total : 100}
             aria-valuenow={determinate ? progress.done : undefined}
-            className="h-0.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
+            className="h-1 w-full overflow-hidden rounded-md bg-[var(--bg-subtle)]"
           >
-            <div className="h-full bg-emerald-600 transition-[width] duration-150 dark:bg-emerald-500" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-[var(--turf-fill)] transition-[width] duration-150" style={{ width: `${pct}%` }} />
           </div>
         </div>
       </div>
     );
   } else {
     body = (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+          <p className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">
             Lv1 uniques · reference horse v2 · {characterCount} characters
           </p>
-          <AppButton variant="quiet" onPress={() => setAssumptionsOpen(true)}>Assumptions</AppButton>
+          <AppButton variant="secondary" size="sm" onPress={() => setAssumptionsOpen(true)}>Assumptions</AppButton>
         </div>
         {cardModels.length === 0 ? (
-          <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">No characters match these filters.</p>
+          <SurfaceCard variant="subtle" padding="lg" className="text-center">
+            <p className="text-sm text-[var(--ink-2)]">No characters match these filters.</p>
+          </SurfaceCard>
         ) : (
-          <ul aria-label="Ranked characters" className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-            {cardModels.map((model) => (
-              <CharacterCard
-                key={model.costumeId}
-                model={model}
-                tier={tier}
-                selected={tier !== "phone" && selectedId === model.costumeId}
-                onSelect={(id) => setSelectedId((prev) => (prev === id ? null : id))}
-                onOpen={openModal}
-              />
-            ))}
-          </ul>
+          <SurfaceCard variant="default" className="overflow-hidden">
+            <ul aria-label="Ranked characters" className="divide-y divide-[var(--divider)]">
+              {cardModels.map((model) => (
+                <CharacterCard
+                  key={model.costumeId}
+                  model={model}
+                  tier={tier}
+                  selected={tier !== "phone" && selectedId === model.costumeId}
+                  raceParams={activeRaceParameters}
+                  onSelect={handleSelectCharacter}
+                  onOpen={openModal}
+                  onSetAsTrainee={handleSetAsTrainee}
+                />
+              ))}
+            </ul>
+          </SurfaceCard>
         )}
         {visible < listRows.length ? (
           <div className="flex justify-center pt-1">
@@ -311,30 +439,68 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
 
   return (
     <section aria-label="Rankings" className="relative flex flex-col gap-3">
-      <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">{venueCaption}</p>
-      <CourseStrip course={course} zones={stripZones} compact={tier === "phone"} numberedSegments={selectedRow != null} />
+      <SurfaceCard variant="default" padding="sm" className="flex flex-col gap-2">
+        <p className="text-xs font-semibold text-[var(--ink-1)]">{venueCaption}</p>
+        <CourseStrip course={course} zones={stripZones} compact={tier === "phone"} numberedSegments={selectedRow != null} />
+      </SurfaceCard>
       <StyleTabs value={styleTab} onChange={onTabChange} sticky={tier !== "desktop"} />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <ScoreSwitch value={metric} onChange={onMetricChange} />
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs text-zinc-600 md:min-h-8 dark:text-zinc-300">
-          <input
-            type="checkbox"
-            checked={includeLower}
-            onChange={(e) => { setIncludeLower(e.target.checked); setVisible(PAGE); }}
-            className="h-4 w-4 accent-emerald-700"
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ScoreSwitch value={metric} onChange={onMetricChange} />
+          <label
+            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-xs leading-none whitespace-nowrap transition-colors duration-150 focus-within:ring-2 focus-within:ring-[var(--turf-fill)] focus-within:ring-offset-1 md:min-h-8 ${
+              includeLower
+                ? "border-black/15 bg-[var(--turf-fill)] font-semibold text-white shadow-[var(--btn-sheen)] hover:bg-[var(--turf-hover)]"
+                : "border-[var(--line)] bg-[var(--bg-panel)] font-medium text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--ink-1)]"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={includeLower}
+              onChange={(e) => { setIncludeLower(e.target.checked); setVisible(PAGE); }}
+              className="sr-only"
+            />
+            {includeLower && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
+            <span>Include lower aptitude</span>
+          </label>
+          <label
+            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-xs leading-none whitespace-nowrap transition-colors duration-150 focus-within:ring-2 focus-within:ring-[var(--turf-fill)] focus-within:ring-offset-1 md:min-h-8 ${
+              ownedOnly
+                ? "border-black/15 bg-[var(--sakura-fill)] font-semibold text-white shadow-[var(--btn-sheen)] hover:bg-[var(--sakura-dark)]"
+                : "border-[var(--line)] bg-[var(--bg-panel)] font-medium text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--ink-1)]"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={ownedOnly}
+              onChange={(e) => { setOwnedOnly(e.target.checked); setVisible(PAGE); }}
+              className="sr-only"
+            />
+            {ownedOnly && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
+            <span>Owned only</span>
+          </label>
+        </div>
+        <div className="w-full sm:w-56">
+          <PickerSearchBar
+            label="Search characters"
+            value={search}
+            onChange={(next) => { setSearch(next); setVisible(PAGE); }}
+            placeholder="Search characters…"
+            inputClassName="min-h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-3 py-1.5 pr-10 text-xs text-[var(--ink-1)] placeholder:text-[var(--ink-3)] outline-none transition-colors focus:border-[var(--turf-fill)] md:min-h-8"
           />
-          Include lower aptitude
-        </label>
+        </div>
       </div>
-      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{SCORE_CAPTION}</p>
+      <p className="text-[11px] text-[var(--ink-3)]">{SCORE_CAPTION}</p>
       {body}
       <LoadingAnimation
         active={rankings.status !== "ready" && rankings.status !== "error"}
-        label="Ranking support cards..."
+        label="Ranking characters..."
         fallback={
-          <ul aria-busy="true" className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-            {Array.from({ length: 6 }, (_, i) => <CharacterCardSkeleton key={i} />)}
-          </ul>
+          <SurfaceCard variant="default" className="overflow-hidden">
+            <ul aria-busy="true" className="divide-y divide-[var(--divider)]">
+              {Array.from({ length: 6 }, (_, i) => <CharacterCardSkeleton key={i} />)}
+            </ul>
+          </SurfaceCard>
         }
       />
 
@@ -353,7 +519,7 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
         isOpen={assumptionsOpen}
         onOpenChange={setAssumptionsOpen}
         title="Assumptions"
-        size="sm"
+        size="md"
         overlayLayer="inspection"
         headerAction={(
           <AppButton variant="quiet" iconOnly aria-label="Close assumptions" onPress={() => setAssumptionsOpen(false)}>
@@ -361,8 +527,16 @@ export function RankingsFeature({ runner }: { runner?: RankingsRunner } = {}) {
           </AppButton>
         )}
       >
-        <div className="flex flex-col gap-3 px-5 py-4">
-          <ModelAssumptions profile={profile} racerCount={racerCount} />
+        <div className="flex flex-col gap-4 px-5 py-4">
+          <RaceImpactProfilePanel
+            embedded
+            profile={profile}
+            dynamicKeys={[]}
+            onChange={setProfile}
+          />
+          <div className="border-t border-[var(--divider)] pt-3">
+            <ModelAssumptions profile={profile} racerCount={racerCount} />
+          </div>
         </div>
       </AppDialog>
     </section>

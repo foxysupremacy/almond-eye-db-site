@@ -20,13 +20,13 @@ export function ScoreSwitch({ value, onChange }: { value: RankingMetric; onChang
         const next = [...keys][0];
         if (next === "average" || next === "best") onChange(next);
       }}
-      className="inline-flex min-w-max items-center gap-1 rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700"
+      className="inline-flex min-w-max items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1"
     >
       {SCORE_OPTIONS.map((option) => (
         <ToggleButton
           key={option.id}
           id={option.id}
-          className="inline-flex min-h-11 items-center justify-center rounded-md px-3 text-xs font-semibold text-zinc-600 outline-none transition-colors duration-150 hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-emerald-500/70 data-[selected]:bg-emerald-800 data-[selected]:text-white md:min-h-8 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:data-[selected]:bg-emerald-700"
+          className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-xs font-medium text-[var(--ink-2)] outline-none transition-colors duration-150 hover:text-[var(--ink-1)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] data-[selected]:bg-[var(--bg-panel)] data-[selected]:font-semibold data-[selected]:text-[var(--ink-1)] data-[selected]:shadow-[var(--card-shadow)] md:min-h-8"
         >
           {option.label}
         </ToggleButton>

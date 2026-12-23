@@ -38,6 +38,13 @@ export function getCategoryBadge(category: SkillTacticalCategory): {
           "bg-violet-100 dark:bg-violet-950/90 text-violet-800 dark:text-violet-300 border-violet-300 dark:border-violet-700 font-semibold",
         dotColor: "bg-violet-500",
       };
+    case "start_accel":
+      return {
+        label: "Start Accel",
+        badgeClass:
+          "bg-violet-100 dark:bg-violet-950/90 text-violet-800 dark:text-violet-300 border-violet-300 dark:border-violet-700 font-semibold",
+        dotColor: "bg-violet-500",
+      };
     case "delayed_accel":
       return {
         label: "Delayed Accel",
@@ -159,10 +166,13 @@ export function buildCalculationBreakdown(p: BuildBreakdownParams): CalculationB
     dynamicMathExplanation = `Because this speed boost extends across the ${p.spurtMeters}m line into late-race, the horse enters Phase 2 already cruising at boosted speed (~20.7 m/s instead of ~20.0 m/s). This allows reaching top sprint speed with less acceleration needed!`;
   } else if (p.category === "zenkai_accel") {
     delayExplanation = `Activates at ${p.triggerStartMeters !== null ? Math.round(p.triggerStartMeters) + "m" : "the designated zone"} during the Zenkai Spurt window.`;
-    dynamicMathExplanation = `This trigger applies the raw Zenkai Spurt Acceleration effect (+${(p.maxZenkaiAccelerationVal / 10000).toFixed(2)} m/s²). Detailed Power-scaled Zenkai simulation is outside the visualizer's supported mechanics model.`;
+    dynamicMathExplanation = `Zenkai Spurt skills (AddExPower) add value × 100000 Power inside the Zenkai acceleration only: +${Math.round(p.maxZenkaiAccelerationVal * 10)} Power here. Normal acceleration skills do not affect it.`;
   } else if (p.category === "dead_accel") {
     delayExplanation = `Triggers at ${Math.round(p.triggerStartMeters! * 10) / 10}m (+${p.delayFromSpurtMeters}m delay). Late race acceleration finishes around ${p.accelPhaseEndMeters}m (+130m ramp).`;
     dynamicMathExplanation = `At ${Math.round(p.triggerStartMeters! * 10) / 10}m, the horse is already cruising at maximum sprint speed (~23.4 m/s). Acceleration skills provide zero velocity increase once top speed is already attained, making this skill 100% wasted.`;
+  } else if (p.category === "start_accel") {
+    delayExplanation = `Triggers at ${Math.round(p.triggerStartMeters! * 10) / 10}m, right after the start — not a sprint accelerator.`;
+    dynamicMathExplanation = `The horse leaves the gate at 3 m/s and needs about 100m to reach cruising speed. Extra acceleration there shortens the ramp, and the distance gained is kept for the rest of the race.`;
   } else if (p.category === "position_accel") {
     delayExplanation = `Triggers at ${Math.round(p.triggerStartMeters! * 10) / 10}m, ${p.delayFromSpurtMeters}m before the 2/3 line — a mid-race positioning burst, not a sprint accelerator.`;
     dynamicMathExplanation = `Mid-race acceleration helps the horse take or hold a favorable position going into the spurt. The sprint itself starts at the ${p.spurtMeters}m line, by which point this boost has already expired.`;

@@ -18,7 +18,7 @@ import type { AncestorNavigationTarget } from "./ancestor-nav-target";
 import { AncestorPortrait } from "./ancestor-portrait";
 import { SLOT_LABEL, childSlots, parentSlot, siblingSlot, slotGeneration } from "./pedigree-slots";
 
-const SECTION = "border-t border-zinc-100 py-3 first:border-t-0 first:pt-0 dark:border-zinc-800";
+const SECTION = "border-t border-[var(--divider)] py-3 first:border-t-0 first:pt-0";
 
 export function AncestorSheet({ slot, tier, model, navigation, onNavigate, onChooseUma, onClose }: {
   slot: LoopUmaSlot | null; tier: "phone" | "tablet"; model: PedigreeModel;
@@ -47,13 +47,13 @@ export function AncestorSheet({ slot, tier, model, navigation, onNavigate, onCho
       <div className="flex items-center gap-3 pt-2">
         <AncestorPortrait candidate={candidate} className="h-16 w-16" emptyLabel="Add" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-zinc-900 dark:text-zinc-100">{candidate?.name ?? "No uma chosen"}</p>
-          {nameJp && <p className="mt-0.5 truncate text-xs text-zinc-400 dark:text-zinc-500">{nameJp}</p>}
+          <p className="truncate font-semibold text-[var(--ink-1)]">{candidate?.name ?? "No uma chosen"}</p>
+          {nameJp && <p lang="ja" className="mt-0.5 truncate text-xs text-[var(--ink-3)]">{nameJp}</p>}
         </div>
         <AppButton variant="secondary" size="md" onPress={() => onChooseUma(slot)} className="min-h-11 md:min-h-11">{candidate ? "Change" : "Choose uma"}</AppButton>
       </div>
     </section>
-    <section className={SECTION}><p className="mb-1 text-xs font-semibold text-zinc-500">Aptitudes (projected)</p>
+    <section className={SECTION}><p className="mb-1 text-xs font-semibold text-[var(--ink-2)]">Aptitudes (projected)</p>
       <AptitudeTable assessment={model.assessments[slot]} label={SLOT_LABEL[slot]} sources={model.sparkSources(slot)} pinkFactor={plan.pink} onTargetChange={(aptitude, rank) => model.setAptitudeGoal(slot, aptitude, rank)} /></section>
     {genetic && status && <section className={SECTION}>
       <p data-testid="sheet-genetic-status" className={`mb-2 flex items-center gap-1.5 text-xs font-semibold ${GENETIC_TONE_CLASS[status.tone]}`}><StatusIcon className="h-3.5 w-3.5 shrink-0" />{status.text}</p>
@@ -61,7 +61,7 @@ export function AncestorSheet({ slot, tier, model, navigation, onNavigate, onCho
     {unique && <section className={SECTION}>
       <SkillHoverCard skillId={unique.id} fallbackSkill={unique} isParentMode className="group inline-flex min-w-0 cursor-pointer items-center gap-2.5">
         <SkillIcon iconId={unique.iconId} name={unique.nameEn} className="h-7 w-7 flex-none object-contain" />
-        <div className="min-w-0"><p className="truncate text-sm font-semibold">{unique.nameEn}</p>{unique.nameJp && <p className="mt-0.5 truncate text-xs text-zinc-400 dark:text-zinc-500">{unique.nameJp}</p>}</div>
+        <div className="min-w-0"><p className="truncate text-sm font-semibold text-[var(--ink-1)] group-hover:text-[var(--turf-ink)] transition-colors">{unique.nameEn}</p>{unique.nameJp && <p lang="ja" className="mt-0.5 truncate text-xs text-[var(--ink-3)]">{unique.nameJp}</p>}</div>
       </SkillHoverCard></section>}
     <section className={SECTION} role="group" aria-label={`${SLOT_LABEL[slot]} pink spark`}><PinkSparkFields value={plan.pink} stars={plan.pinkStars} onChange={(v, s) => model.setFactorGoal(slot, withPinkSpark(plan, v, s))} /></section>
     {generation !== "great-grandparent" && <section className={SECTION}>

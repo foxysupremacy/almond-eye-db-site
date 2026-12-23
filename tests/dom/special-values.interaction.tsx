@@ -77,6 +77,37 @@ test("Visualizer and inspector windows read profile stats and ground rather than
   expect(screen.getByText(/Adjusted Speed: 1650/)).toBeTruthy();
 });
 
+test("Crown of Drifting Snow resolves Mile/Medium bonus and renders 3-stage chained trigger phrasing cleanly", () => {
+  const skill = skillsById.get(100751)!;
+  const mediumCourse: Course = { ...course, length: 2000, distance: 3 };
+  const longCourse: Course = { ...course, id: 10506, length: 2500, distance: 4 };
+  const zones = [
+    { regions: new RegionList(new Region(1042, 1667)), isRandom: false, earliestFire: 1042 },
+    { regions: new RegionList(new Region(1250, 1275)), isRandom: false, earliestFire: 1042 },
+    { regions: new RegionList(new Region(2083, 2500)), isRandom: false, earliestFire: 1250 },
+  ];
+  const props = {
+    skillDetail: skill, skillLoading: false, selectedSkill: null, selectedSkillId: skill.id,
+    zones, racerCount: 9, evaluation: null, raceImpactProfile: profile, runningStyle: 3 as const,
+  };
+  const { rerender } = render(<SkillDetailPanel {...props} course={mediumCourse} />);
+  expect(screen.getAllByText("Mile / Medium-race effect bonus")).toHaveLength(3);
+  expect(screen.getAllByText("+0.3 m/s")).toHaveLength(3);
+  expect(screen.getByText("this skill already activated once")).toBeTruthy();
+  expect(screen.getByText("this skill already activated twice")).toBeTruthy();
+  expect(screen.queryByText(/is_activate_other_skill_detail/)).toBeNull();
+  expect(screen.queryByText(/unsupported/i)).toBeNull();
+
+  rerender(<SkillDetailPanel {...props} course={longCourse} />);
+  expect(screen.getAllByText("Mile / Medium-race effect bonus")).toHaveLength(3);
+  expect(screen.getAllByText("+0.25 m/s")).toHaveLength(3);
+  expect(screen.queryByText(/unsupported/i)).toBeNull();
+
+  rerender(effects(100751, { ...course, distance: 2, length: 1600 }));
+  expect(within(screen.getByRole("group", { name: "Effect group 1" })).getByText("+0.300 m/s")).toBeTruthy();
+  expect(screen.queryByText(/unsupported/i)).toBeNull();
+});
+
 test("inherited effects keep their own metadata and unsupported codes remain visible", () => {
   const { rerender } = render(effects(901321));
   expect(screen.queryByLabelText("Special value")).toBeNull();

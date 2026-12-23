@@ -11,7 +11,7 @@
  * DP keyed by (GGP star vector, GGGP slots used); the two sub-branches are
  * then joined pairwise because only their GGP parts feed the P trainee.
  */
-import { successionFactors } from "../data/registry";
+import { successionFactors } from "../data/store-state";
 import {
   APTITUDE_KEYS, DEFAULT_FARM_GOALS, FARM_APTITUDES, evaluateParentingBranch, factorPlan,
   type AptitudeKey, type FarmAptitude, type LoopAncestorSlot, type LoopCandidate, type LoopUmaSlot,

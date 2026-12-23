@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
 import { DeckProvider } from "@/features/deck/state";
 import { CharacterDetailSheet } from "@/features/collection/components/character-detail-sheet";
@@ -75,9 +76,17 @@ test("CharacterDetailSheet renders hero banner with stacked bilingual typography
   const img = screen.getByAltText("Duramente") as HTMLImageElement;
   expect(img).toBeDefined();
   expect(img.src).toContain("110801");
+
+  // Base Stats, Career G1 Schedule, Skill Badges, Set as Trainee CTA
+  expect(screen.getByText("Base Stats:")).toBeDefined();
+  expect(screen.getByText(/Career G1 Schedule/i)).toBeDefined();
+  expect(screen.getByText("Lv 3 Gold")).toBeDefined();
+  const traineeLink = screen.getByRole("link", { name: /Trainee/i });
+  expect(traineeLink.getAttribute("href")).toBe("/parenting");
 });
 
-test("SupportCardDetailSheet displays centered artwork and continuous layout with both Skills and Training Effects", () => {
+test("SupportCardDetailSheet displays centered artwork and continuous layout with both Skills and Training Effects", async () => {
+  const user = userEvent.setup();
   render(
     <DeckProvider>
       <SupportCardDetailSheet
@@ -104,4 +113,9 @@ test("SupportCardDetailSheet displays centered artwork and continuous layout wit
   // Continuous layout: Training Effects section header is present directly on the page without tab clicking
   expect(screen.getByText(/Training Effects/i)).toBeDefined();
   expect(screen.getByText(/Limit Break:/i)).toBeDefined();
+
+  // + Add to Deck CTA adds card into Slot 1
+  const addToDeckBtn = screen.getByRole("button", { name: "+ Add to Deck" });
+  await user.click(addToDeckBtn);
+  expect(screen.getByText("In Main Deck (Slot 1)")).toBeDefined();
 });

@@ -33,22 +33,24 @@ describe("ChainArrowIcon", () => {
 });
 
 describe("ChainStepBadge", () => {
-  it("renders step 1 with neutral styling", async () => {
+  it("renders step 1 with neutral Turf Craft styling", async () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const React = await import("react");
     const { ChainStepBadge } = await import("@/app/common/ui/skills/provenance/chain-arrow-icon");
     const html = renderToStaticMarkup(React.createElement(ChainStepBadge, { step: 1 }));
     expect(html).toContain("Step 1");
-    expect(html).toContain("text-zinc-700");
+    expect(html).toContain("bg-[var(--bg-subtle)]");
+    expect(html).toContain("text-[var(--ink-2)]");
   });
 
-  it("renders step 3 with climax gold highlight and star", async () => {
+  it("renders step 3 with climax gold highlight and SVG star", async () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const React = await import("react");
     const { ChainStepBadge } = await import("@/app/common/ui/skills/provenance/chain-arrow-icon");
     const html = renderToStaticMarkup(React.createElement(ChainStepBadge, { step: 3 }));
     expect(html).toContain("Step 3");
-    expect(html).toContain("★");
-    expect(html).toContain("text-amber-950");
+    expect(html).toContain("bg-[var(--gold-soft)]");
+    expect(html).toContain("text-[var(--gold-dark)]");
+    expect(html).toContain("<polygon");
   });
 });

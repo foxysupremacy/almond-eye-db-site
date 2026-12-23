@@ -87,6 +87,12 @@ export function resolveRaceSkillEffects(
           : scaling.distanceType === 3 ? "Medium race; the engine uses an effect value of 0.65 m/s."
           : "Non-Medium race; no Medium-race bonus applies.";
         break;
+      case 42:
+        status = "resolved";
+        if (scaling.distanceType === 2) reason = "Mile race; +0.05 effect value.";
+        else if (scaling.distanceType === 3) reason = "Medium race; +0.05 effect value.";
+        else reason = context.course ? "Non-Mile/Medium race; no Mile or Medium bonus applies." : "No course is selected; course-specific bonus not assumed.";
+        break;
       case 3: case 4: case 5: case 6: case 7: case 10: case 12: case 24:
       case 26: case 27: case 28: case 31: case 32: case 37:
         label = "Team / career effect scaling";

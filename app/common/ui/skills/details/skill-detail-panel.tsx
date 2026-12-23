@@ -13,13 +13,16 @@ import { ZONE_COLORS } from "@/lib/visualizer/colors";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { CardSourceIcon, splitStylePrefix } from "@/app/common/ui/skills/skill-badges";
 import { ConditionChips } from "@/app/common/ui/skills/details/condition-chips";
+import { SkillRatingSummary } from "@/app/common/ui/skills/details/skill-rating-summary";
+import { RaceGradeSummary } from "@/app/common/ui/skills/details/race-grade-summary";
+import { assumptionsForTrigger } from "@/app/common/ui/skills/details/skill-rating-presentation";
 import { hexToRgba } from "@/app/common/ui/primitives/color-utils";
 import {
   HighlightText,
   FormattedEffectBadges,
   CalculationBreakdownPanel,
 } from "@/app/common/ui/skills/details/highlighted-numbers";
-import { AlertTriangleIcon, StarRating } from "@/app/common/ui/primitives/icons";
+import { AlertTriangleIcon, BanIcon, StarRating } from "@/app/common/ui/primitives/icons";
 import { SkillSourceBadges } from "@/app/common/ui/skills/provenance/skill-source-badges";
 import { Badge } from "@/app/common/ui/primitives/badge";
 import { StatusRankIcon } from "@/app/common/ui/primitives/status-icons";
@@ -95,7 +98,7 @@ export function SkillDetailPanel({
           onClose();
         }
       } : undefined}
-      className={`order-1 min-w-0 ${embedded ? "" : "rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl"} ${compact ? "text-xs" : "text-sm"} text-left scroll-mt-20 sm:scroll-mt-24 divide-y divide-zinc-200/80 dark:divide-zinc-800 overflow-hidden md:order-2`}
+      className={`order-1 min-w-0 ${embedded ? "" : "rounded-xl border border-[var(--line-strong)] bg-[var(--bg-panel)] shadow-[var(--float-shadow)]"} ${compact ? "text-xs" : "text-sm"} text-left scroll-mt-20 sm:scroll-mt-24 divide-y divide-[var(--divider)] overflow-hidden md:order-2`}
     >
       {skillLoading ? (
         <div className="p-4 sm:p-5">
@@ -115,11 +118,11 @@ export function SkillDetailPanel({
                       className={`${compact ? "h-6 w-6 sm:h-7 sm:w-7" : "h-10 w-10 sm:h-11 sm:w-11"} object-contain flex-none drop-shadow-2xs`}
                     />
                     <div className="min-w-0 flex-1 flex flex-col justify-center">
-                      <span className={`${compact ? "text-sm leading-snug" : "text-base leading-tight"} font-semibold truncate ${isBanned ? "line-through text-zinc-500 dark:text-zinc-400" : "text-zinc-900 dark:text-zinc-100"}`}>
+                      <span className={`${compact ? "text-sm leading-snug" : "text-base leading-tight"} font-semibold truncate ${isBanned ? "line-through text-[var(--ink-3)]" : "text-[var(--ink-1)]"}`}>
                         {skillDetail.nameEn || skillDetail.nameJp}
                       </span>
                       {skillDetail.nameJp && (
-                        <span className={`${compact ? "text-xs" : "text-xs"} leading-tight mt-0.5 truncate ${isBanned ? "line-through text-zinc-400 dark:text-zinc-600" : "text-zinc-400 dark:text-zinc-500"}`}>
+                        <span lang="ja" className={`${compact ? "text-xs" : "text-xs"} leading-tight mt-0.5 truncate ${isBanned ? "line-through text-[var(--ink-3)]" : "text-[var(--ink-2)]"}`}>
                           {skillDetail.nameJp}
                         </span>
                       )}
@@ -129,16 +132,16 @@ export function SkillDetailPanel({
               </div>
               {isBanned && (
                 <div className="skill-item-trailing">
-                  <span className="rounded bg-rose-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-2xs">BANNED</span>
+                  <span className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">Banned</span>
                 </div>
               )}
             </div>
 
             {isBanned && (
-              <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 p-2.5 text-xs text-rose-900 dark:text-rose-200 shadow-2xs">
-                <span className="text-base flex-none">🚫</span>
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 p-2.5 text-xs text-rose-900 dark:text-rose-200">
+                <BanIcon className="h-4 w-4 flex-none text-rose-600 dark:text-rose-400" />
                 <div>
-                  <p className="font-bold">Banned in Special Rule (No Debuffs)</p>
+                  <p className="font-semibold">Banned in Special Rule (No Debuffs)</p>
                   <p className="text-[11px] text-rose-700 dark:text-rose-300">
                     This debuff skill cannot be used and will not activate during this Champions Meeting.
                   </p>
@@ -149,8 +152,8 @@ export function SkillDetailPanel({
               const evolvedFrom = selectedSkill?.origins?.find((origin) => origin.evolvedFrom)?.evolvedFrom;
               if (!evolvedFrom) return null;
               return (
-                <div className="mt-2 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                <div className="mt-2 flex items-center gap-2 text-xs text-[var(--ink-2)]">
+                  <span className="shrink-0 text-[11px] font-medium text-[var(--ink-3)]">
                     Evolves from
                   </span>
                   <div className="flex min-w-0 items-center gap-1.5">
@@ -159,11 +162,11 @@ export function SkillDetailPanel({
                       name={evolvedFrom.nameEn}
                       className="h-5 w-5 flex-none object-contain"
                     />
-                    <span className="truncate font-semibold text-zinc-700 dark:text-zinc-300" title={`${evolvedFrom.nameEn} · ${evolvedFrom.nameJp}`}>
+                    <span className="truncate font-semibold text-[var(--ink-1)]" title={`${evolvedFrom.nameEn} · ${evolvedFrom.nameJp}`}>
                       {evolvedFrom.nameEn}
                     </span>
                     {evolvedFrom.nameJp && (
-                      <span className="truncate text-[10px] text-zinc-400 dark:text-zinc-500">
+                      <span lang="ja" className="truncate text-[11px] text-[var(--ink-2)]">
                         {evolvedFrom.nameJp}
                       </span>
                     )}
@@ -173,16 +176,16 @@ export function SkillDetailPanel({
             })()}
             {(cardName || (selectedSkill?.origins && selectedSkill.origins.length > 0)) && (
               <div className="mt-2.5 flex items-center gap-2">
-                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                <span className="shrink-0 text-[11px] font-medium text-[var(--ink-3)]">
                   Sources
                 </span>
                 {selectedSkill?.origins && selectedSkill.origins.length > 0 ? (
                   <SkillSourceBadges origins={selectedSkill.origins} />
                 ) : (
-                  <div className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--ink-2)]">
                     <CardSourceIcon cardId={cardId} cardName={cardName} className="h-5 w-5" />
-                    <span className="rounded border border-violet-200/80 bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-700 dark:border-violet-800 dark:bg-violet-950/80 dark:text-violet-300">Event</span>
-                    <span className="truncate font-semibold text-zinc-700 dark:text-zinc-300">{cardName}</span>
+                    <span className="rounded-md border border-violet-200/80 bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800 dark:border-violet-800 dark:bg-violet-950/80 dark:text-violet-300">Event</span>
+                    <span className="truncate font-semibold text-[var(--ink-1)]">{cardName}</span>
                   </div>
                 )}
               </div>
@@ -191,7 +194,7 @@ export function SkillDetailPanel({
               const { text } = splitStylePrefix(skillDetail.descEn);
               return (
                 <div className="mt-2">
-                  <span className="leading-6 text-zinc-600 dark:text-zinc-300">
+                  <span className="leading-6 text-[var(--ink-1)]/90">
                     {text}
                   </span>
                 </div>
@@ -202,10 +205,10 @@ export function SkillDetailPanel({
           {/* Block 2: Course Activation Windows (Unboxed) */}
           {zones && zones.length > 0 && (
             <div className="p-4 sm:p-5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-2.5">
+              <div className="text-xs font-semibold text-[var(--ink-2)] mb-2.5">
                 Course Activation Windows
               </div>
-              <div className="divide-y divide-zinc-200/80 dark:divide-zinc-800">
+              <div className="space-y-2">
                 {(skillDetail.conditionGroups ?? []).map((originalGroup, gi) => {
                   const scaling = resolveRaceSkillEffects(originalGroup.effects, {
                     course, profile: raceImpactProfile, style: runningStyle, groundCondition,
@@ -230,17 +233,17 @@ export function SkillDetailPanel({
                   return (
                     <div
                       key={gi}
-                      className="rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 px-2.5 py-3 text-xs first:pt-2.5 last:pb-2.5"
-                      style={{ backgroundColor: hexToRgba(ZONE_COLORS[gi % ZONE_COLORS.length], 0.1) }}
+                      className="rounded-lg border border-[var(--line)] px-3 py-2.5 text-xs"
+                      style={{ backgroundColor: hexToRgba(ZONE_COLORS[gi % ZONE_COLORS.length], 0.08) }}
                     >
                       <div className="flex items-center gap-2 mb-1.5">
-                        <span className="font-bold text-zinc-900 dark:text-zinc-100">
+                        <span className="font-semibold text-[var(--ink-1)]">
                           Trigger {gi + 1}
                         </span>
-                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 capitalize">
+                        <span className="text-[11px] text-[var(--ink-2)] capitalize">
                           {z.isRandom ? "Random Zone" : "Deterministic"}
                         </span>
-                        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 font-mono bg-emerald-100/70 dark:bg-emerald-950/70 px-2 py-0.5 rounded ml-auto">
+                        <span className="text-xs font-semibold text-[var(--turf-ink)] font-mono tabular-nums bg-[var(--turf-soft)] px-2 py-0.5 rounded-md ml-auto">
                           {wins}
                         </span>
                       </div>
@@ -254,6 +257,7 @@ export function SkillDetailPanel({
                           precondition={g.precondition}
                           scalingNeeds={effectScalings}
                           selectedUma={selectedUma}
+                          assumptions={evaluation?.conditionAnalysis ? assumptionsForTrigger(evaluation.conditionAnalysis, gi) : undefined}
                         />
                       </div>
 
@@ -263,10 +267,11 @@ export function SkillDetailPanel({
                           effects={(g.effects as Array<{ type: number; value: number }>) ?? []}
                           effectScalings={effectScalings}
                           baseTime={g.base_time}
+                          boost={evaluation?.raceImpact?.trace?.boostWindows?.find((window) => window.triggerIndex === gi)}
                           courseLength={course?.length ?? 0}
                         />
                         {!g.effects?.length && effectLine && (
-                          <span className="inline-flex flex-wrap items-center gap-1 rounded bg-emerald-100/70 dark:bg-emerald-950/70 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:text-emerald-300">
+                          <span className="inline-flex flex-wrap items-center gap-1 rounded-md bg-[var(--turf-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--turf-ink)]">
                             {effectLine}
                           </span>
                         )}
@@ -275,14 +280,14 @@ export function SkillDetailPanel({
                   );
                 })}
                 {zones.every((z) => !z.regions.length) && (
-                  <p className="py-2 text-amber-700 dark:text-amber-400 text-xs font-medium flex items-center gap-1.5">
+                  <p className="py-2 text-[var(--gold-dark)] dark:text-amber-300 text-xs font-medium flex items-center gap-1.5">
                     <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>No trigger activates on this course.</span>
                   </p>
                 )}
               </div>
               {zones.some((z) => !z.regions.length) && !zones.every((z) => !z.regions.length) && (
-                <p className="mt-2 text-xs text-zinc-400 dark:text-zinc-500">
+                <p className="mt-2 text-xs text-[var(--ink-3)]">
                   (Some triggers do not activate on this course.)
                 </p>
               )}
@@ -292,19 +297,34 @@ export function SkillDetailPanel({
           {/* Block 3: Tactical Verdict & Calculation Breakdown (Unboxed) */}
           {evaluation && (
             <div className="p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                {evaluation.raceGrade || evaluation.canonicalRating ? (
+                  // The grade, the same one the parent picker and Recommended use: Rankings Bashin for speed and
+                  // acceleration, the rating engine for healing, stamina and debuffs.
+                  <div className="min-w-0 flex-1">
+                    <span className="text-xs font-semibold text-[var(--turf-ink)]">
+                      Tactical Verdict & Mechanics
+                    </span>
+                    <div className="mt-1.5">
+                      {evaluation.raceGrade
+                        ? <RaceGradeSummary grade={evaluation.raceGrade} compact={compact} />
+                        : <SkillRatingSummary rating={evaluation.canonicalRating!} compact={compact} />}
+                    </div>
+                  </div>
+                ) : (
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <span className="text-xs font-semibold text-[var(--turf-ink)]">
                     Tactical Verdict & Mechanics
                   </span>
                   <div className="flex items-center gap-2 mt-0.5">
                     {evaluation.stars != null && <StarRating stars={evaluation.stars} starClassName="h-3.5 w-3.5" />}
-                    {evaluation.tier ? <StatusRankIcon grade={evaluation.tier} className="h-6 w-6" /> : <span className="text-xs font-medium text-amber-700 dark:text-amber-300">Partial rating</span>}
-                    <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                    {evaluation.tier ? <StatusRankIcon grade={evaluation.tier} className="h-6 w-6" /> : <span className="text-xs font-medium text-[var(--gold-dark)] dark:text-amber-300">Partial rating</span>}
+                    <span className="font-mono tabular-nums text-xs text-[var(--ink-3)]">
                       ({evaluation.score} pts)
                     </span>
                   </div>
                 </div>
+                )}
 
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs border ${evaluation.primaryBadge.badgeClass}`}
@@ -315,7 +335,7 @@ export function SkillDetailPanel({
               </div>
 
               {/* Summary explanation with highlighted numbers */}
-              <p className="mt-2.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-200 font-medium">
+              <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-1)] font-medium">
                 <HighlightText text={evaluation.verdictSummary} />
               </p>
 
@@ -329,18 +349,18 @@ export function SkillDetailPanel({
           {/* Block 4: Special Effects & Track Dynamics (Unboxed) */}
           {evaluation && evaluation.specialEffects.length > 0 && (
             <div className="p-4 sm:p-5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 block mb-2.5">
+              <span className="text-xs font-semibold text-[var(--ink-2)] block mb-2.5">
                 Special Effects & Track Dynamics
               </span>
-              <div className="divide-y divide-zinc-200/80 dark:divide-zinc-800">
+              <div className="divide-y divide-[var(--divider)]">
                 {evaluation.specialEffects.map((eff: SpecialEffectItem) => (
                   <div
                     key={eff.id}
                     className={`flex items-start gap-2.5 rounded-md px-2.5 py-2.5 text-xs first:pt-2.5 last:pb-2.5 ${
                       eff.type === "success"
-                        ? "bg-emerald-50/70 dark:bg-emerald-950/20"
+                        ? "bg-[var(--turf-soft)]/70"
                         : eff.type === "warning"
-                          ? "bg-amber-50/75 dark:bg-amber-950/20"
+                          ? "bg-[var(--gold-soft)]/75"
                           : eff.type === "error"
                             ? "bg-rose-50/70 dark:bg-rose-950/20"
                             : "bg-sky-50/70 dark:bg-sky-950/20"
@@ -349,18 +369,18 @@ export function SkillDetailPanel({
                     <Badge
                       size="compact"
                       tone={eff.type === "success" ? "emerald" : eff.type === "warning" ? "amber" : eff.type === "error" ? "rose" : "sky"}
-                      className="font-bold uppercase"
+                      className="font-semibold"
                     >
                       {eff.badge}
                     </Badge>
                     <div className="min-w-0 flex-1">
-                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">{eff.title}</span>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                      <span className="font-semibold text-[var(--ink-1)]">{eff.title}</span>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ink-2)]">
                         <HighlightText text={eff.description} />
                       </p>
                     </div>
                     {eff.meters && (
-                      <span className="text-[10px] font-mono font-bold flex-none text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-mono tabular-nums font-semibold flex-none text-[var(--ink-1)] bg-[var(--bg-subtle)] border border-[var(--line)] px-1.5 py-0.5 rounded-md">
                         {eff.meters}
                       </span>
                     )}
@@ -372,8 +392,8 @@ export function SkillDetailPanel({
 
           {/* Block 5: Parent Mode metadata (Unboxed callout) */}
           {evaluation && evaluation.parentMeta?.isGoldTransformed && (
-            <div className="p-4 sm:p-5 text-xs text-amber-900 dark:text-amber-200 bg-amber-50/40 dark:bg-amber-950/20">
-              <span className="font-bold">Parent Farming Note:</span> In the Parent Deck, this Gold skill inherits as{" "}
+            <div className="p-4 sm:p-5 text-xs text-[var(--gold-dark)] dark:text-amber-200 bg-[var(--gold-soft)]/60">
+              <span className="font-semibold">Parent Farming Note:</span> In the Parent Deck, this Gold skill inherits as{" "}
               <span className="font-semibold underline underline-offset-2">
                 {evaluation.parentMeta.inheritedWhiteNameEn}
               </span>{" "}
@@ -382,9 +402,9 @@ export function SkillDetailPanel({
           )}
         </>
       ) : selectedSkillId ? (
-        <div className="p-4 sm:p-5 text-zinc-400 dark:text-zinc-500">Could not load that skill.</div>
+        <div className="p-4 sm:p-5 text-[var(--ink-3)]">Could not load that skill.</div>
       ) : (
-        <div className="p-4 sm:p-5 text-zinc-400 dark:text-zinc-500">Select a skill from the deck.</div>
+        <div className="p-4 sm:p-5 text-[var(--ink-3)]">Select a skill from the deck.</div>
       )}
     </div>
   );
@@ -411,19 +431,19 @@ function RaceImpactSummary({ impact, compact = false }: { impact: RaceImpactResu
     impact.activation.dynamicRate < 1 ? `situational override ${Math.round(impact.activation.dynamicRate * 100)}%` : null,
   ].filter((part): part is string => part !== null).join(" × ");
   return (
-    <div className={`mt-3 border-t border-zinc-200/80 pt-2.5 dark:border-zinc-700/80 ${compact ? "text-[10px]" : "text-[11px]"}`}>
+    <div className={`mt-3 border-t border-[var(--divider)] pt-2.5 ${compact ? "text-[11px]" : "text-xs"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">Race impact</span>
-        <span className="font-mono font-semibold text-zinc-700 dark:text-zinc-200">{impactText}</span>
+        <span className="font-semibold text-[var(--turf-ink)]">Race impact</span>
+        <span className="font-mono tabular-nums font-semibold text-[var(--ink-1)]">{impactText}</span>
       </div>
       <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-5">
         {factorRows.map(([label, value]) => (
-          <span key={label} className="flex justify-between gap-1 text-zinc-500 dark:text-zinc-400 sm:block">
-            <span>{label}</span> <strong className="font-mono text-zinc-700 dark:text-zinc-200">{value}</strong>
+          <span key={label} className="flex justify-between gap-1 text-[var(--ink-2)] sm:block">
+            <span>{label}</span> <strong className="font-mono tabular-nums text-[var(--ink-1)]">{value}</strong>
           </span>
         ))}
       </div>
-      <p className="mt-1.5 leading-relaxed text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1.5 leading-relaxed text-[var(--ink-2)]">
         Activation: {activationFormula || "assumed to activate (situational conditions met, no wisdom or lottery roll)"}{impact.activation.dependsOnPreviousTrigger ? "; conditional on the prior trigger firing" : ""}.
         {impact.physicsNote ? ` ${impact.physicsNote}` : " Baseline-vs-skill estimate; not a win-probability forecast."}
       </p>

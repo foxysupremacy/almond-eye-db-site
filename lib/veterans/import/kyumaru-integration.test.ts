@@ -7,12 +7,14 @@ import { decodeFactor, calculateLineageBlueStars } from "../../lineage/factor-de
 import { decodeKyumaruSyncPayload } from "./kyumaru-decode";
 
 describe("Kyumaru Data Ingest & Integration", () => {
-  const repoRoot = path.resolve(process.cwd(), "..");
-  const inventoryPath = path.join(repoRoot, "kyumaru", "responses", "inventory.json");
-  const veteransPath = path.join(repoRoot, "kyumaru", "responses", "veterans.json");
+  // Real account exports live outside the repo (they are personal data and must not be committed).
+  // Point KYUMARU_FIXTURES_DIR at them, or keep them in ../kyumaru/responses; the two live-fixture
+  // tests are skipped where the files are absent (CI, other machines, worktrees).
+  const fixturesDir = process.env.KYUMARU_FIXTURES_DIR ?? path.join(path.resolve(process.cwd(), ".."), "kyumaru", "responses");
+  const inventoryPath = path.join(fixturesDir, "inventory.json");
+  const veteransPath = path.join(fixturesDir, "veterans.json");
 
-  it("successfully parses live production inventory.json fixture", () => {
-    expect(fs.existsSync(inventoryPath)).toBe(true);
+  it.skipIf(!fs.existsSync(inventoryPath))("successfully parses live production inventory.json fixture", () => {
     const raw = fs.readFileSync(inventoryPath, "utf8");
     const data: KyumaruInventoryDump = JSON.parse(raw);
 
@@ -37,8 +39,7 @@ describe("Kyumaru Data Ingest & Integration", () => {
     expect(Object.keys(umasMap).length).toBe(data.card_list.length);
   });
 
-  it("successfully parses live production veterans.json fixture and decodes sparks", () => {
-    expect(fs.existsSync(veteransPath)).toBe(true);
+  it.skipIf(!fs.existsSync(veteransPath))("successfully parses live production veterans.json fixture and decodes sparks", () => {
     const raw = fs.readFileSync(veteransPath, "utf8");
     const veterans: KyumaruVeteranItem[] = JSON.parse(raw);
 

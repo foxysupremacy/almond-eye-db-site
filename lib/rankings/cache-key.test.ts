@@ -12,5 +12,5 @@ test("cache key changes with course, conditions, racers, profile; stable otherwi
   expect(rankingCacheKey({ ...base, profile: { ...base.profile, stats: { ...base.profile.stats, wisdom: 1300 } } })).not.toBe(k);
   expect(k.startsWith("rankings:v3|course=10808|")).toBe(true);
   // PHYSICS_VERSION 5 (innate skills held as prerequisites + slopes); 6 (engine step 3b/4: section random, HP, scaling) invalidates cached rankings; 10 (step 5b: phase boundary frame); 11 (step 5c: own-activation counts assumed met and sampled across the zone, R31); 12 (step 5d, R32: prerequisites and popularity met for every Uma, no wisdom or lottery roll); 13 (R33 fitted lane and race-state models, R34 strongest scaling).
-  expect(k.endsWith("|physics=13")).toBe(true);
+  expect(k.endsWith("|physics=14")).toBe(true);
 });

@@ -15,7 +15,7 @@ export function CardSourceIcon({ cardId, cardName, className = "h-5 w-5" }: { ca
       alt={cardName ? `${cardName} card` : "Support card"}
       title={cardName || "Support card"}
       loading="lazy"
-      className={`shrink-0 rounded-none object-contain border border-zinc-200/80 bg-zinc-50 dark:border-zinc-700/80 dark:bg-zinc-800 ${className}`}
+      className={`shrink-0 rounded-none object-contain border border-[var(--line)] bg-[var(--bg-subtle)] ${className}`}
     />
   );
 }
@@ -67,7 +67,7 @@ export function SkillSourceIcons({
             alt={`${source.name} ${source.kind === "character" ? "Uma" : "card"}`}
             title={title}
             loading="lazy"
-            className={`shrink-0 rounded-none object-contain border border-zinc-200/80 bg-zinc-50 dark:border-zinc-700/80 dark:bg-zinc-800 ${iconClassName}`}
+            className={`shrink-0 rounded-none object-contain border border-[var(--line)] bg-[var(--bg-subtle)] ${iconClassName}`}
           />
         );
       })}
@@ -86,13 +86,13 @@ function badgeSize(density: SkillBadgeDensity): BadgeSize {
 
 /** Unique-skill tier chip colors (S+ → F), shared by picker rows and pedigree slots. */
 export const TIER_CHIP_CLASSES: Record<string, string> = {
-  "S+": "bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-400/50",
-  S: "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-400/50",
-  A: "bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-400/50",
+  "S+": "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-pink-200 border-[var(--sakura-line)]",
+  S: "bg-[var(--turf-soft)] text-[var(--turf-ink)] border-[var(--turf-line)]",
+  A: "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200 border-[var(--gold)]/50",
   B: "bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-400/50",
-  C: "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700",
-  D: "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-500 border-zinc-300 dark:border-zinc-700",
-  F: "bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border-red-400/50",
+  C: "bg-[var(--bg-subtle)] text-[var(--ink-2)] border-[var(--line)]",
+  D: "bg-[var(--bg-subtle)] text-[var(--ink-3)] border-[var(--line)]",
+  F: "bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-400/50",
 };
 
 export interface RarityBadgeProps {
@@ -124,7 +124,7 @@ export interface SourceBadgeProps {
 
 export function SourceBadge({ source, label, density = "standard", fullWidth = false, className = "" }: SourceBadgeProps) {
   const size = badgeSize(density);
-  const shared = `font-bold tracking-wide ${className}`;
+  const shared = `font-semibold ${className}`;
   switch (source) {
     case "event":
       return (
@@ -177,14 +177,14 @@ export interface SkillIndicatorProps extends SkillIndicatorDescriptor {
 }
 
 const INDICATOR_DEFAULTS: Record<SkillIndicatorKind, { label: string; className: string; Icon?: React.ComponentType<{ className?: string }> }> = {
-  banned: { label: "Banned", className: "bg-rose-600 text-white border-rose-600 shadow-xs" },
-  "unique-target": { label: "Unique Target", className: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80", Icon: StarIcon },
+  banned: { label: "Banned", className: "bg-rose-600 text-white border-rose-600" },
+  "unique-target": { label: "Unique Target", className: "bg-[var(--turf-soft)] text-[var(--turf-ink)] border-[var(--turf-line)]", Icon: StarIcon },
   "no-activation": { label: "No Activation", className: "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800", Icon: AlertTriangleIcon },
-  "in-main-deck": { label: "In Main Deck", className: "bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-100 border-amber-400 dark:border-amber-700", Icon: AlertTriangleIcon },
+  "in-main-deck": { label: "In Main Deck", className: "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200 border-[var(--gold)]/50", Icon: AlertTriangleIcon },
   "inherit-only": { label: "Inherit Only", className: "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/80" },
-  "evolved-inherit": { label: "Evolved Inherit", className: "bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-200 border-purple-300 dark:border-purple-800", Icon: SparklesIcon },
+  "evolved-inherit": { label: "Evolved Inherit", className: "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-pink-200 border-[var(--sakura-line)]", Icon: SparklesIcon },
   "evolution-available": { label: "Evol Available", className: "bg-violet-100 dark:bg-violet-950/70 text-violet-800 dark:text-violet-200 border-violet-300 dark:border-violet-800", Icon: SparklesIcon },
-  "unselected-choice": { label: "Unselected Choice", className: "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700" },
+  "unselected-choice": { label: "Unselected Choice", className: "bg-[var(--bg-subtle)] text-[var(--ink-3)] border-[var(--line)]" },
 };
 
 export function SkillIndicator({ kind, label, title, density = "compact", className = "" }: SkillIndicatorProps) {
@@ -211,9 +211,9 @@ export function SkillIndicatorGroup({ indicators, density = "compact", className
 /** Shared interactive trigger styles for the duplicate-card popover. */
 export function duplicateSkillBadgeClass(variant: "amber" | "sky", density: SkillBadgeDensity = "compact") {
   const color = variant === "amber"
-    ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/25"
+    ? "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200 border-[var(--gold)]/45 hover:bg-[var(--gold)]/20"
     : "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/40";
-  return `${badgeClassName({ size: badgeSize(density) })} font-bold tracking-wide transition-colors cursor-pointer shadow-2xs ${color}`;
+  return `${badgeClassName({ size: badgeSize(density) })} font-semibold transition-colors cursor-pointer ${color}`;
 }
 
 /**

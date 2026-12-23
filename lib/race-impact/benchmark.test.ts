@@ -16,6 +16,8 @@ import { benchmarkMetrics, benchmarkPairs, median, type BenchmarkMetrics, type U
  * Step 5d (R32: no wisdom or lottery roll, prerequisites and popularity met) still passes both gates: median 0.761,
  * lowest 0.551 (Nakayama 3600), Kyoto 10808 0.833. U-tools keeps its x0.925 wisdom roll on evolutions, so our totals now
  * run about 4% higher (median ratio 1.029); ranks are almost unaffected.
+ * PHYSICS_VERSION 14 (Zenkai Spurt) still passes both gates but agrees slightly less: median 0.757 -> 0.749, median ratio
+ * 1.027 -> 1.045, and rows with an Ability 48 skill 0.98 -> 1.08. U-tools seems not to simulate Zenkai (unconfirmed).
  * The old top-20 rho is logged for information only. Absolute values are report-only (spec 7.4).
  */
 const PER_COURSE_RHO_FLOOR = 0.52;

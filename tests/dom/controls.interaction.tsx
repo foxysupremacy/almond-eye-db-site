@@ -114,3 +114,20 @@ describe("React Aria shared controls", () => {
     }
   });
 });
+
+describe("AppSelect controlled state", () => {
+  test("stays controlled while its options load (no uncontrolled-to-controlled switch)", () => {
+    const warnings: string[] = [];
+    const original = console.warn;
+    console.warn = (...args: unknown[]) => { warnings.push(args.map(String).join(" ")); };
+    try {
+      // The global track bar renders selects before course data arrives: the value is set,
+      // but its option only appears once the options load.
+      const { rerender } = render(<AppSelect label="Course length" value="2200" onValueChange={() => {}} options={[]} />);
+      rerender(<AppSelect label="Course length" value="2200" onValueChange={() => {}} options={[{ value: "2200", label: "2200m" }]} />);
+    } finally {
+      console.warn = original;
+    }
+    expect(warnings.filter((w) => /uncontrolled to controlled/i.test(w))).toEqual([]);
+  });
+});

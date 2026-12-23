@@ -729,3 +729,41 @@ A read-only, in-game-style card for one shared trained uma (`features/partner/`)
 4. **Actions**: `Copy link` / `Download PNG` (secondary) and `Use as borrowed parent` (primary) share one `AppButton` group. Borrowing writes P2 + borrow flag + loop slot through `applyBorrowedParent` (`lib/parenting/borrow.ts`) and navigates to `/#parenting` only after the setup commits.
 5. **PNG export**: `layoutPartnerCard` (pure, tested) emits draw ops in the paper palette (`#f5f2ec` / ink `#2b2b2b` / accent `#794016`); `renderPartnerCardPng` executes them on a 1080px canvas. Images without CORS grants are replaced by placeholder tiles instead of tainting the canvas.
 6. **Share sheet**: `AppDialog` at `overlayLayer="inspection"` so it stacks above the Trained Uma modal (`picker`).
+
+
+---
+
+## 25. Turf Craft Design System & v2 Shell Architecture
+
+AlmondEye DB uses the **Turf Craft** design language — pairing a warm, sunlit Uma Musume palette (`Turf Daylight` Light default + `Warm Plum-Dark` `.dark`) with strict geometric consistency, Apple HIG contrast and motion ergonomics, and full-width workspace breathing room.
+
+### 25.1 Dual-Theme Token Contract (`app/globals.css`)
+- **Light-First Default (`:root` — Turf Daylight)**:
+  - Surfaces: `--bg-canvas: #FBF5EA`, `--bg-subtle: #F3EBDC`, `--bg-panel: #FFFFFF`, `--bg-raised: #FDFBF7`, `--bg-hover: rgba(58, 46, 57, 0.045)`.
+  - Hairlines & crisp ambient shadow: `--line: #E4DACB`, `--line-strong: #D4C7B4`, `--divider: #EFE8DC`, `--card-shadow: 0 1px 2px rgba(58, 46, 57, 0.055)`, `--btn-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.22)`.
+  - Ink roles (≥ 4.5:1 Apple HIG floor): `--ink-1: #3A2E39`, `--ink-2: #6E6470`, `--ink-3: #6F6574`.
+  - Brand accents: `--turf: #4CA62E` / `--turf-fill: #347B1E` (5.2:1 white text) / `--turf-soft: #ECF6E7` / `--turf-ink: #2B6618`; `--sakura: #E85D8B` / `--sakura-fill: #C23B6A` (5.3:1 white text) / `--sakura-soft: #FDEEF4`; `--gold: #F2A93B` / `--gold-dark: #9A600C` / `--gold-soft: #FDF4E2`.
+- **Warm Plum-Dark (`.dark`)**:
+  - Surfaces: `--bg-canvas: #171319`, `--bg-subtle: #1F1A22`, `--bg-panel: #241E28`, `--bg-raised: #2D2632` with pure surface-step + hairline elevation (`--card-shadow: none`).
+  - Ink roles: `--ink-1: #F5EFE7`, `--ink-2: #B9AEB8`, `--ink-3: #9D92A0`.
+  - Calm Turf-Forest topbar (`--topbar-bg: #27541B`, `--topbar-border: #1D4014`).
+- **Bootstrap (`app/layout.tsx`)**: Loads `Plus Jakarta Sans` (400–700) + `JetBrains Mono` (400–600, `tabular-nums` for meters, stats, SP, gains, dates). When `localStorage.almond_theme` is unset, defaults to Light (`Turf Daylight`) while honoring `'dark'`, `'light'`, and `'system'`.
+
+### 25.2 Strict Unified Radius Scale (`12px / 8px / 6px`) & Crisp Surface Depth
+1. **Panels, cards, rails, drawers**: `rounded-xl` (`12px`, `--r-panel`).
+2. **All interactive controls** (buttons, inputs, search bars, filter chips, nav tabs, segmented items, portraits/avatars): `rounded-lg` (`8px`, `--r-ctrl`), satisfying exact nested radius math (`12px - 4px padding = 8px`). Do **not** use `rounded-full` pills on buttons, filter chips, or search inputs.
+3. **Micro-elements** (badges, keycaps, `S–G` aptitude tiles, provenance pills, LB chips): `rounded-md` (`6px`, `--r-badge`).
+4. **Crisp Surface Buttons (`AppButton`)**: Zero thick double-lip bottom shadows. `primary` uses `bg-[var(--turf-fill)] text-white border border-black/15 shadow-[var(--btn-sheen)] active:scale-[0.98]`; `secondary` uses `bg-[var(--bg-panel)] border-[var(--line-strong)]`; `destructive` uses `bg-[var(--sakura-fill)] text-white`. Mobile touch targets are `>= 44px` (`min-h-11 md:min-h-8`).
+5. **Typography Discipline**: Sentence case across all headings, section headers, navigation labels, and inspector headers (prohibit `uppercase tracking-wider` slop).
+
+### 25.3 Top-Bar Shell, Compact Race Ribbon & On-Demand Spatial Drawer
+1. **`AppTopBar` (`app/common/ui/controls/app-top-bar.tsx`)**: Sticky `56px` Turf Green top bar (`--topbar-bg`) housing `BrandMark` + `AlmondEyeDB`, the 5 segmented primary routes (`Deck`, `Parenting`, `Race Lab`, `Rankings`, `Database`) with route prefetch, compact `PresetManager` popover, `Search ⌘K`, `ThemeToggle`, and gold crisp `Sync` CTA. Replaces the retired left sidebar.
+2. **Collapsible Race Context Ribbon (`app/components/global-controls-bar.tsx`)**: Expanded by default as a streamlined single-row target-race bar (without duplicated Search/Sync/Theme/Preset actions) and collapses to a 1-line summary chip bar (`Venue · Style · Racers · Event`) plus the desktop `Spatial Inspector` trigger.
+3. **Full-Width Workspace + On-Demand Spatial Inspector Drawer (`app/components/app-shell-frame.tsx`)**: Main content spans `max-w-[1440px]`. The `416px` right `SpatialInspectorDrawer` starts closed by default, slides open automatically (`260ms cubic-bezier(0.32, 0.72, 0, 1)`) when any skill is clicked or when the Inspector button is pressed, supports **Pin mode** (non-blocking backdrop while browsing skills), and closes symmetrically via `Esc`, backdrop click, or `✕`. On `< xl`, pinned skills open in the mobile bottom sheet.
+
+### 25.4 Shared Turf Craft Primitives (`app/common/ui/primitives/`)
+- `SurfaceCard` (`surface-card.tsx`): `12px` Crisp Surface panel (`default`/`subtle`/`raised`, interactive Sakura hover, Turf selected ring).
+- `FilterChip` (`filter-chip.tsx`): `8px` interactive filter chip with Sakura/Turf/Gold active tones and `>= 44px` mobile touch target.
+- `SegmentedTabs` (`segmented-tabs.tsx`): `12px` rail + `8px` inner tabs for surface and topbar contexts.
+- `AptitudeGradeGrid` (`aptitude-grade-grid.tsx`): Pakadb-harmonized `S–G` grade tiles (`--gS`..`--gG`, `6px` radius) in `compact` and `expanded` modes.
+- `StatBarsPanel` (`stat-bars-panel.tsx`): 5-stat horizontal bars (`--st-spd`..`--st-wit`) with right-aligned `tabular-nums` and green growth bonus tags (`+10%`, `+20%`).

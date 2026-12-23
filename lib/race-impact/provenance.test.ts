@@ -62,13 +62,17 @@ describe("R33: no umasim source identifiers or tables in the app source", () => 
   test("no file names an umasim class, function, field, source path or transcribed table", () => {
     const hits: string[] = [];
     for (const file of files) {
-      const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
-      lines.forEach((line, i) => {
-        for (const [re, what] of FORBIDDEN) if (re.test(line)) hits.push(`${path.relative(root, file)}:${i + 1} (${what}): ${line.trim().slice(0, 120)}`);
+      const text = fs.readFileSync(file, "utf8");
+      // Whole-file pre-check, then line numbers only for files that match. Equivalent to a
+      // line-by-line scan because no pattern is anchored, flagged or able to span a line break.
+      const matched = FORBIDDEN.filter(([re]) => re.test(text));
+      if (!matched.length) continue;
+      text.split(/\r?\n/).forEach((line, i) => {
+        for (const [re, what] of matched) if (re.test(line)) hits.push(`${path.relative(root, file)}:${i + 1} (${what}): ${line.trim().slice(0, 120)}`);
       });
     }
     expect(hits).toEqual([]);
-  });
+  }, 20_000); // reads ~680 source files; slow file access (e.g. a OneDrive folder) under a full run
 
   test("the lane and race-state models do not claim to reproduce umasim behaviour as observed", () => {
     for (const name of ["lanes.ts", "dynamic-placement.ts"]) {

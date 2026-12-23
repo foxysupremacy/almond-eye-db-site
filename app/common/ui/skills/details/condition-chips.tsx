@@ -76,9 +76,9 @@ export function ConditionChips({
   const needs = sourceBranches(precondition, needsBranches ?? [], "precondition");
   const renderBranch = (chips: Array<{ text: string; assumption?: AssumedClause }>, bi: number) => (
     <div key={bi} className="condition-branch mt-0.5 flex flex-wrap items-center gap-1.5">
-      {bi > 0 && <span className="text-[10px] font-semibold uppercase text-zinc-400">OR</span>}
+      {bi > 0 && <span className="text-[10px] font-semibold text-[var(--ink-3)]">OR</span>}
       {chips.map((chip, index) => <React.Fragment key={index}>
-        {index > 0 && <span className="text-[9px] font-bold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">AND</span>}
+        {index > 0 && <span className="text-[10px] font-semibold text-[var(--ink-3)]">AND</span>}
         {renderChip(chip, index)}
       </React.Fragment>)}
     </div>
@@ -86,9 +86,9 @@ export function ConditionChips({
   const renderChip = (chip: { text: string; assumption?: AssumedClause }, index: number) => (
     <span key={index}
       title={chip.assumption ? `Assumed: ${chip.assumption.clause}. ${chip.assumption.description}` : undefined}
-      className={`rounded border px-1.5 py-0.5 text-[11px] leading-4 ${chip.assumption
-        ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
-        : "border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300"}`}>
+      className={`rounded-md border px-1.5 py-0.5 text-[11px] leading-4 ${chip.assumption
+        ? "border-[var(--gold)]/55 bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200"
+        : "border-[var(--line)] bg-[var(--bg-subtle)] text-[var(--ink-1)]"}`}>
       {chip.text}{chip.assumption && <span className="ml-1 text-[9px] font-semibold uppercase">assumed</span>}
     </span>
   );
@@ -97,7 +97,7 @@ export function ConditionChips({
     <div className={`flex flex-col gap-1 ${className}`}>
       {(needs.length > 0 || scalingNeeds.some(item => item.status !== "unchanged")) && (
         <div className="mb-0.5">
-          <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          <span className="text-[11px] font-medium text-[var(--ink-3)]">
             Activation requirements:
           </span>
           {needs.map(renderBranch)}
@@ -105,7 +105,7 @@ export function ConditionChips({
         </div>
       )}
       {renderedBranches.length > 0 && <div className="mt-1">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">Activation timing:</span>
+        <span className="text-[11px] font-medium text-[var(--ink-3)]">Activation timing:</span>
         {renderedBranches.map(renderBranch)}
       </div>}
     </div>

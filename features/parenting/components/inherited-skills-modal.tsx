@@ -75,11 +75,11 @@ export default function InheritedSkillsModal({
       footer={<div className="flex justify-end"><AppButton onPress={onClose}>Close</AppButton></div>}
     >
       <Tabs selectedKey={activeTab} onSelectionChange={(key) => setActiveTab(key as "unique" | "factors")}>
-        <TabList aria-label="Inherited skill sources" className="flex gap-4 border-b border-zinc-200 px-5 pt-2 dark:border-zinc-800">
-          <Tab id="unique" className="flex min-h-11 items-center gap-1.5 border-b-2 border-transparent pb-2 text-xs font-semibold text-zinc-500 outline-none data-[selected]:border-emerald-500 data-[selected]:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500/70 dark:data-[selected]:text-emerald-400">
+        <TabList aria-label="Inherited skill sources" className="flex gap-4 border-b border-[var(--divider)] px-5 pt-2">
+          <Tab id="unique" className="flex min-h-11 cursor-pointer items-center gap-1.5 border-b-2 border-transparent pb-2 text-xs font-semibold text-[var(--ink-2)] outline-none transition-colors hover:text-[var(--ink-1)] data-[selected]:border-[var(--turf-fill)] data-[selected]:text-[var(--turf-ink)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]">
             <SparklesIcon className="h-4 w-4" /> Unique Skills
           </Tab>
-          <Tab id="factors" className="flex min-h-11 items-center gap-1.5 border-b-2 border-transparent pb-2 text-xs font-semibold text-zinc-500 outline-none data-[selected]:border-emerald-500 data-[selected]:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500/70 dark:data-[selected]:text-emerald-400">
+          <Tab id="factors" className="flex min-h-11 cursor-pointer items-center gap-1.5 border-b-2 border-transparent pb-2 text-xs font-semibold text-[var(--ink-2)] outline-none transition-colors hover:text-[var(--ink-1)] data-[selected]:border-[var(--turf-fill)] data-[selected]:text-[var(--turf-ink)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]">
             <LibraryIcon className="h-4 w-4" /> White Factors <Badge size="compact" tone="neutral">{aggregatedFactors.length}</Badge>
           </Tab>
         </TabList>
@@ -95,9 +95,9 @@ export default function InheritedSkillsModal({
                 return (
                   <div
                     key={idx}
-                    className="flex items-center gap-3 p-3 border-b border-zinc-100 dark:border-zinc-800/80"
+                    className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-3 shadow-[var(--card-shadow)]"
                   >
-                    <div className="relative w-12 h-12 shrink-0 rounded-full ring-2 ring-amber-400/80 overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+                    <div className="relative w-12 h-12 shrink-0 rounded-lg ring-2 ring-[var(--gold)]/70 overflow-hidden bg-[var(--bg-subtle)] flex items-center justify-center">
                       {cardId && charaId ? (
                         <img
                           src={getCharacterImageUrl(charaId, cardId, "01")}
@@ -108,23 +108,23 @@ export default function InheritedSkillsModal({
                           }}
                         />
                       ) : (
-                        <span className="text-sm text-zinc-400">?</span>
+                        <span className="text-sm text-[var(--ink-3)]">?</span>
                       )}
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                        <Badge size="compact" tone="neutral">
                           {p.slotLabel}
-                        </span>
-                        <span className="text-[10px] text-zinc-400 truncate">
+                        </Badge>
+                        <span className="text-[10px] text-[var(--ink-3)] truncate">
                           {p.subLabel}
                         </span>
                       </div>
-                      <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate mt-0.5">
+                      <h4 className="text-xs font-semibold text-[var(--ink-1)] truncate mt-0.5">
                         {chara?.nameEn || p.vet?.name || "Not Selected"}
                       </h4>
-                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold truncate">
+                      <p className="text-[11px] text-[var(--turf-ink)] font-medium truncate">
                         {chara?.titleEn || chara?.titleJp || "Inherited Gene"}
                       </p>
                     </div>
@@ -136,10 +136,10 @@ export default function InheritedSkillsModal({
           <TabPanel id="factors" className="outline-none">
             <div>
               {aggregatedFactors.length === 0 ? (
-                <div className="py-12 text-center text-zinc-400 text-xs">
+                <div className="py-12 text-center text-[var(--ink-2)] text-xs">
                   No white skill or race factors detected in the current veterans.
                   <br />
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] text-[var(--ink-3)]">
                     Upload veterans from Kyumaru or select trained parents to inspect inherited factors.
                   </span>
                 </div>
@@ -148,21 +148,21 @@ export default function InheritedSkillsModal({
                   {aggregatedFactors.map((f) => (
                     <div
                       key={f.factorId}
-                      className="flex items-center justify-between p-2.5 border-b border-zinc-100 dark:border-zinc-800/80 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-2.5 text-xs shadow-[var(--card-shadow)]"
                     >
                       <div className="min-w-0 flex-1 pr-2">
-                        <div className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                        <div className="font-semibold text-[var(--ink-1)] truncate">
                           {f.name}
                         </div>
-                        <div className="flex items-center gap-1 text-[10px] text-zinc-400 mt-0.5">
+                        <div className="flex items-center gap-1 text-[10px] text-[var(--ink-3)] mt-0.5">
                           <span>Inherited from:</span>
-                          <span className="text-zinc-600 dark:text-zinc-300 font-medium">
+                          <span className="text-[var(--ink-2)] font-medium">
                             {f.occurrences.map((o) => o.slotLabel).join(", ")}
                           </span>
                         </div>
                       </div>
 
-                      <Badge size="standard" tone="amber" className="font-black">
+                      <Badge size="standard" tone="gold">
                         <span>{"★".repeat(f.maxStars)}</span>
                       </Badge>
                     </div>

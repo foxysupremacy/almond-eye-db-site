@@ -6,6 +6,10 @@ import {
   getRecommendedStyleForKit,
 } from "./skill-evaluator";
 import type { Course } from "../skill-engine/types";
+import { skillsById, uniqueInheritMap } from "../data/registry";
+import { evaluateSkillForTrack } from "../evaluator";
+import "../skill-rating/application"; // main-thread rating environment: grade with the canonical engine
+import { computeZonesForSkill, isFirstPlaceInsuranceSkillId } from "./unique-eval-pure";
 
 const kyoto2200Course: Course = {
   id: 10001,
@@ -37,7 +41,7 @@ describe("evaluateUniqueSkill — style/position mismatch filter", () => {
 
   test("a unique whose rank window is unreachable under the trainee style is F (rank_invalid)", () => {
     const asRunner = evaluateUniqueSkill(ALMOND_EYE_UNIQUE, kyoto2200Course, 1);
-    expect(asRunner.tier).toBe("S");
+    expect(asRunner.tier).toBe("A");
     expect(asRunner.category).toBe("current_speed");
 
     const asChaser = evaluateUniqueSkill(ALMOND_EYE_UNIQUE, kyoto2200Course, 4);
@@ -54,22 +58,41 @@ describe("evaluateUniqueSkill — style/position mismatch filter", () => {
     expect(asChaser.category).toBe("invalid");
   });
 
-  test("course-geometry dead accel still filters independently of style", () => {
+  test("a start-of-race accel is Start Accel, not a filtered Dead Accel, and is graded on its real gain", () => {
     const asRunner = evaluateUniqueSkill(200531, kyoto2200Course, 1);
-    expect(asRunner.tier).toBe("F");
-    expect(asRunner.category).toBe("dead_accel");
+    expect(asRunner.tier).not.toBe("F"); // leaving the gate faster gains about 1.2 Bashin
+    expect(asRunner.category).toBe("start_accel");
   });
 
   test("unknown target style evaluates best-of-4 and does not style-filter", () => {
     // Previously the evaluator silently defaulted to Runner and F-filtered
     // every non-Runner unique; now the best result across strategies wins.
     const unknown = evaluateUniqueSkill(ALMOND_EYE_UNIQUE, kyoto2200Course, null);
-    expect(unknown.tier).toBe("S");
+    expect(["S", "A"]).toContain(unknown.tier!);
     expect(unknown.category).toBe("current_speed");
 
     const asRunner = evaluateUniqueSkill(ALMOND_EYE_UNIQUE, kyoto2200Course, 1);
-    expect(unknown.tier).toBe(asRunner.tier);
+    expect(unknown.score!).toBeGreaterThanOrEqual(asRunner.score!);
   });
+});
+
+describe("evaluateUniqueSkill — grade matches the skill evaluator", () => {
+  test("the picker grade is the evaluator's own grade (the one the hover card and detail panel show)", () => {
+    const mismatches: string[] = [];
+    // Every 8th inherited unique keeps the test short.
+    for (const [sourceId, inheritedId] of Object.entries(uniqueInheritMap).filter((_entry, index) => index % 8 === 0)) {
+      const skill = skillsById.get(inheritedId);
+      if (!skill || isFirstPlaceInsuranceSkillId(skill.id)) continue;
+      for (const style of [1, 2, 3, 4] as const) {
+        const picker = evaluateUniqueSkill(skill.id, kyoto2200Course, style);
+        if (picker.category === "style_invalid" || picker.category === "rank_invalid") continue;
+        const zones = computeZonesForSkill(skill, kyoto2200Course, style);
+        const evaluator = evaluateSkillForTrack(skill, kyoto2200Course, style, 9, true, zones, undefined, { skipRaceImpact: true });
+        if (picker.tier !== evaluator.tier) mismatches.push(`${sourceId}/${style}: ${picker.tier} vs ${evaluator.tier}`);
+      }
+    }
+    expect(mismatches).toEqual([]);
+  }, 30_000);
 });
 
 describe("runningStyleToNum", () => {

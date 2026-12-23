@@ -11,7 +11,7 @@ const labels = { season: "Season", weather: "Weather", groundCondition: "Ground"
 const tones = {
   season: "border-orange-200 bg-orange-50/80 text-orange-800 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300",
   weather: "border-sky-200 bg-sky-50/80 text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300",
-  groundCondition: "border-emerald-200 bg-emerald-50/80 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300",
+  groundCondition: "border-[var(--turf-line)] bg-[var(--turf-soft)] text-[var(--turf-ink)]",
   time: "border-amber-200 bg-amber-50/80 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300",
 };
 const turnTone = "border-violet-200 bg-violet-50/80 text-violet-800 dark:border-violet-900/60 dark:bg-violet-950/40 dark:text-violet-300";

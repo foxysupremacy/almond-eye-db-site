@@ -3,8 +3,13 @@
 // typecheck gate (tsconfig has no "bun" in its types array).
 declare module "bun:test" {
   export function describe(name: string, fn: () => void): void;
-  export function test(name: string, fn: () => void): void;
-  export function it(name: string, fn: () => void): void;
+  /** `timeoutMs` overrides bun's default 5 s per-test limit; `skipIf` skips the test when the condition holds. */
+  interface TestFunction {
+    (name: string, fn: () => void, timeoutMs?: number): void;
+    skipIf(condition: boolean): (name: string, fn: () => void, timeoutMs?: number) => void;
+  }
+  export const test: TestFunction;
+  export const it: TestFunction;
   export function beforeEach(fn: () => void): void;
   export function afterEach(fn: () => void): void;
   export function beforeAll(fn: () => void): void;

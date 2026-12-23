@@ -217,4 +217,65 @@ describe("Rankings score switch: Average | Best case", () => {
     const rail = await screen.findByRole("complementary", { name: "Skill choices" });
     expect(within(rail).getByText(/\+4\.70/)).toBeTruthy();
   });
+
+  test("Owned only toggle, character search, editable Assumptions profile, and Set as Trainee work cleanly", async () => {
+    viewport(1440);
+    localStorage.setItem("almondeye_owned_umas", JSON.stringify({ "101703": [3, 5] }));
+    const navigated: string[] = [];
+    const user = userEvent.setup();
+    render(
+      <DeckProvider>
+        <RankingsFeature
+          runner={stubRunner([row(101301, 2, 10), row(101703, 2, 8)])}
+          onNavigateToParenting={() => navigated.push("/parenting")}
+        />
+      </DeckProvider>,
+    );
+
+    const search = await screen.findByRole("searchbox", { name: "Search characters" });
+    expect(document.activeElement).not.toBe(search);
+    expect(screen.getAllByRole("listitem", { name: /^Rank / })).toHaveLength(2);
+
+    // Filter by Owned only
+    await user.click(screen.getByRole("checkbox", { name: "Owned only" }));
+    expect(screen.getAllByRole("listitem", { name: /^Rank / })).toHaveLength(1);
+    const ownedRow = screen.getByRole("listitem", { name: /^Rank 2:/ });
+    expect(within(ownedRow).getByRole("link", { name: /View .* profile/ }).getAttribute("href")).toBe("/characters/101703");
+
+    // Set as Trainee updates Parenting setup & navigates
+    await user.click(within(ownedRow).getByRole("button", { name: /Set .* as Trainee/ }));
+    expect(navigated).toEqual(["/parenting"]);
+    const savedParenting = JSON.parse(localStorage.getItem("almondeye_parenting_setup") || "{}");
+    expect(savedParenting.targetCharaCardId).toBe(101703);
+
+    // Uncheck Owned only and filter with search
+    await user.click(screen.getByRole("checkbox", { name: "Owned only" }));
+    expect(screen.getAllByRole("listitem", { name: /^Rank / })).toHaveLength(2);
+    const firstRowName = screen.getByRole("listitem", { name: /^Rank 1:/ }).getAttribute("aria-label")!.replace("Rank 1: ", "");
+    await user.type(search, firstRowName);
+    expect(screen.getAllByRole("listitem", { name: /^Rank / })).toHaveLength(1);
+
+    // Assumptions dialog embeds editable RaceImpactProfilePanel
+    await user.click(screen.getByRole("button", { name: "Assumptions" }));
+    const dialog = await screen.findByRole("dialog", { name: "Assumptions" });
+    expect(within(dialog).getByRole("region", { name: "Race-impact profile" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Reset to standard profile" })).toBeTruthy();
+  });
+
+  test("loading overlay announces Ranking characters rather than support cards", async () => {
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes("prefers-reduced-motion"),
+      media: q,
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent() { return false; },
+    })) as typeof window.matchMedia;
+    const pending: RankingsRunner = () => ({ promise: new Promise(() => {}), cancel() {} });
+    render(<DeckProvider><RankingsFeature runner={pending} /></DeckProvider>);
+    expect(await screen.findAllByText("Ranking characters...")).toBeTruthy();
+    expect(screen.queryByText(/support cards/i)).toBeNull();
+  });
 });

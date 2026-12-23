@@ -29,7 +29,8 @@ export interface DeckAnalysis {
 export interface LegacyUniqueEval {
   skillName?: string;
   category: string;
-  tier: "S+" | "S" | "A" | "B" | "C" | "D" | "F";
+  /** null: partial rating (part of the unique is not modelled), shown as "Unrated". */
+  tier: "S+" | "S" | "A" | "B" | "C" | "D" | "F" | null;
   badge: string;
   badgeClass: string;
   explanation: string;
@@ -70,6 +71,8 @@ export interface LegacyCandidate {
 
   /** Track/style suitability of the inheritable unique (absent when no course selected). */
   uniqueEval?: LegacyUniqueEval;
+  /** A direct parent of this outfit passes the evolved succession unique (Stay Gold, Epiphaneia, Rhein Kraft Eternal Fairytale). */
+  evolvedUnique?: boolean;
 
   minmax?: import("./minmax").MinmaxScore;
   geneticWarnings?: string[];

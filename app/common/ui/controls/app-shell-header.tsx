@@ -4,7 +4,7 @@ import { Link as AriaLink } from "react-aria-components/Link";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { useActiveIndicator } from "@/app/common/hooks/use-active-indicator";
 import { BrandMark } from "@/app/common/ui/primitives/brand-mark";
-import { ChevronDownIcon, FilterIcon, MenuIcon } from "@/app/common/ui/primitives/icons";
+import { ChevronDownIcon, FilterIcon } from "@/app/common/ui/primitives/icons";
 import { appRouteHref, isRootAppRoute, TABS, type AppShellRoute, type RootAppRoute } from "@/app/tabs";
 
 export type { AppShellRoute, RootAppRoute } from "@/app/tabs";
@@ -33,13 +33,13 @@ export function AppShellHeader({
   // The active link carries aria-current="page"; one pill slides between links.
   const indicator = useActiveIndicator<HTMLElement>(activeRoute, '[aria-current="page"]');
   return (
-    <header className="sticky top-0 z-40 [view-transition-name:app-header] border-b border-zinc-200/80 bg-white/85 backdrop-blur-md transition-colors duration-200 dark:border-zinc-800/80 dark:bg-zinc-900/85">
+    <header className="sticky top-0 z-40 [view-transition-name:app-header] border-b border-[var(--line)] bg-[var(--bg-panel)]/95 backdrop-blur-md transition-colors duration-200">
       <div className="flex h-14 items-center justify-between gap-3 px-4 lg:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <BrandMark />
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">AlmondEye DB</p>
-            <h1 className="truncate text-base font-semibold">{mobileTitle}</h1>
+            <p className="text-[11px] font-semibold text-[var(--turf-ink)]">AlmondEye DB</p>
+            <h1 className="truncate text-base font-semibold text-[var(--ink-1)]">{mobileTitle}</h1>
           </div>
         </div>
         {onOpenBuildTools ? <AppButton type="button" variant="quiet" size="md" aria-label="Build settings" aria-haspopup="dialog" onPress={onOpenBuildTools}><FilterIcon className="h-5 w-5" />Build</AppButton> : null}
@@ -51,7 +51,7 @@ export function AppShellHeader({
           <span
             aria-hidden="true"
             style={indicator.indicatorStyle}
-            className={`pointer-events-none absolute left-0 top-0 rounded-lg bg-emerald-100 dark:bg-emerald-950 ${indicator.visible ? "opacity-100" : "opacity-0"} ${indicator.animate ? "transition-[transform,width,height,opacity] duration-[250ms] ease-out-expo" : ""}`}
+            className={`pointer-events-none absolute left-0 top-0 rounded-lg bg-[var(--turf-soft)] ${indicator.visible ? "opacity-100" : "opacity-0"} ${indicator.animate ? "transition-[transform,width,height,opacity] duration-[250ms] ease-out-expo" : ""}`}
           />
           {TABS.map((item) => {
             const href = appRouteHref(item.id);
@@ -69,8 +69,8 @@ export function AppShellHeader({
                   onRootRouteChange(item.id);
                 }}
                 className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${active
-                  ? "text-emerald-800 dark:text-emerald-300"
-                  : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"}`}
+                  ? "text-[var(--turf-ink)] font-semibold"
+                  : "text-[var(--ink-2)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-1)]"}`}
               >
                 {item.label}
               </AriaLink>
@@ -83,7 +83,6 @@ export function AppShellHeader({
             <ChevronDownIcon className={`h-4 w-4 transition-transform duration-200 ease-in-out-cubic ${isControlsCollapsed ? "" : "rotate-180"}`} />
             <span className="hidden xl:inline">Controls</span>
           </AppButton>
-          <AppButton type="button" variant="quiet" size="sm" iconOnly aria-label="Menu" title="Menu"><MenuIcon /></AppButton>
         </div>
       </div>
     </header>

@@ -169,7 +169,7 @@ interface Job { key: string; idsKey: string; status: "scoring" | "error"; progre
 
 export function useParentAutoPickViewModel(createWorker?: AutoPickWorkerFactory): ParentAutoPickViewModel {
   const { mainSlots, mainSkillIdSet, applyParentDeck, getChainChoice } = useDeckSlots();
-  const { course, runningStyle, racerCount, activeRaceParameters, trackDetail, activeCourseRow } = useDeckTrack();
+  const { course, runningStyle, racerCount, activeRaceParameters, trackDetail, activeCourseRow, loading: trackDataLoading } = useDeckTrack();
   const { ownedCards } = useOwnedCards();
   const [profile] = useRaceImpactProfile();
 
@@ -185,7 +185,7 @@ export function useParentAutoPickViewModel(createWorker?: AutoPickWorkerFactory)
   }, []);
 
   // --- Scenario and pal card ---
-  const scenarioEntries = useMemo(() => latestScenarioLinks(), []);
+  const scenarioEntries = useMemo(() => (trackDataLoading ? [] : latestScenarioLinks()), [trackDataLoading]);
   const scenarios = useMemo(() => scenarioEntries.map((e) => ({ id: e.scenarioId, ...scenarioLabel(e) })), [scenarioEntries]);
   const scenarioEntry = scenarioEntries.find((e) => e.scenarioId === settings.scenarioId) ?? scenarioEntries[0] ?? null;
   const scenarioId = scenarioEntry?.scenarioId ?? null;
@@ -205,6 +205,7 @@ export function useParentAutoPickViewModel(createWorker?: AutoPickWorkerFactory)
   const palAutoCards = useMemo(() => palCards.map(toAutoPickCard), [palCards]);
   const useRental = settings.useRental;
   const { candidates, rentalCardIds } = useMemo(() => {
+    if (trackDataLoading) return { candidates: [], rentalCardIds: new Set<number>() };
     const mainIds = new Set(mainDeckIdsKey ? mainDeckIdsKey.split(",").map(Number) : []);
     const lockedId = palCard?.id ?? null;
     const ownedIds = candidateCardIds(ownedCards, cardsById, mainIds, lockedId);
@@ -216,7 +217,7 @@ export function useParentAutoPickViewModel(createWorker?: AutoPickWorkerFactory)
       candidates: [...ownedIds, ...rentalIds].map((id) => toAutoPickCard(cardsById.get(id)!)),
       rentalCardIds: rentalSet,
     };
-  }, [ownedCards, mainDeckIdsKey, palCard, useRental]);
+  }, [ownedCards, mainDeckIdsKey, palCard, useRental, trackDataLoading]);
   // Every pal option is scored too, so switching the pal card re-picks without rescoring.
   const neededIds = useMemo(() => collectSkillIds([...palAutoCards, ...candidates]), [palAutoCards, candidates]);
 

@@ -1,7 +1,7 @@
 import { evaluateParentingMinmax, compareMinmax, type MinmaxScore, type ParentingMinmaxAssessment } from "./minmax";
 import type { CharacterIndexEntry } from "../data/types";
 import type { CareerG1Race } from "./career-engine";
-import { characters, careersByCharId, successionFactors, uniqueInheritMap } from "../data/registry";
+import { characters, careersByCharId, successionFactors, uniqueInheritMap } from "../data/store-state";
 import type { KyumaruVeteranItem } from "../veterans/types";
 import { decodeFactor, pinkFactorAptitude } from "../lineage/factor-decoder";
 import { calculateLineageAffinity, getCharaIdFromCardId } from "../lineage/affinity-engine";
@@ -591,7 +591,7 @@ function evaluateBlueprint(ancestors: Record<LoopUmaSlot, LoopCandidate>, reques
     const char = charFor(ancestors[slot].cardId, ancestors[slot].charId);
     const skillId = char?.uniqueSkillId == null ? undefined : uniqueInheritMap[String(char.uniqueSkillId)];
     const result = evaluateUniqueSkill(skillId, request.course, runningStyleToNum(request.runningStyle));
-    return [{ slot, name: result.skillName || char?.nameEn || ancestors[slot].name, tier: result.tier, explanation: result.explanation }];
+    return [{ slot, name: result.skillName || char?.nameEn || ancestors[slot].name, tier: result.tier ?? "Unrated", explanation: result.explanation }];
   });
   const targetG1 = careersByCharId[String(request.target.charId)] ?? [];
   const targetSaddles = new Set(targetG1.flatMap((race) => race.saddleId == null ? [] : [race.saddleId]));

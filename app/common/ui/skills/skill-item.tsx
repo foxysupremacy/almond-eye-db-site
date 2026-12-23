@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { ArrowUpRightIcon } from "@/app/common/ui/primitives/icons";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { SkillHoverCard } from "@/app/common/ui/skills/details/skill-hover-card";
 
@@ -24,6 +25,7 @@ export interface SkillItemProps {
   interactive?: boolean;
   isParentMode?: boolean;
   showExternalIcon?: boolean;
+  description?: string | null;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   children?: React.ReactNode;
@@ -31,6 +33,7 @@ export interface SkillItemProps {
   titleClassName?: string;
   subtitleClassName?: string;
   onClick?: () => void;
+  onInspectEffect?: () => void;
 }
 
 const SIZE_CONFIGS: Record<
@@ -46,16 +49,16 @@ const SIZE_CONFIGS: Record<
   xs: {
     iconClass: "h-3.5 w-3.5 sm:h-4 sm:w-4",
     gapClass: "gap-1.5",
-    titleClass: "text-[10px] font-semibold leading-tight",
-    subtitleClass: "text-[8px] leading-tight mt-0.5",
-    externalIconClass: "text-[8px]",
+    titleClass: "text-[11px] font-semibold leading-tight",
+    subtitleClass: "text-[11px] leading-tight mt-0.5",
+    externalIconClass: "text-[10px]",
   },
   sm: {
     iconClass: "h-5 w-5 sm:h-6 sm:w-6",
     gapClass: "gap-2",
     titleClass: "text-xs font-semibold leading-tight",
-    subtitleClass: "text-[10px] sm:text-[11px] leading-tight mt-0.5",
-    externalIconClass: "text-[9px]",
+    subtitleClass: "text-[11px] leading-tight mt-0.5",
+    externalIconClass: "text-[10px]",
   },
   md: {
     iconClass: "h-6 w-6 sm:h-7 sm:w-7",
@@ -80,6 +83,7 @@ export function SkillItem({
   interactive,
   isParentMode = false,
   showExternalIcon,
+  description,
   leading,
   trailing,
   children,
@@ -87,6 +91,7 @@ export function SkillItem({
   titleClassName = "",
   subtitleClassName = "",
   onClick,
+  onInspectEffect,
 }: SkillItemProps) {
   const config = SIZE_CONFIGS[size];
   const numId = skill.id !== undefined && skill.id !== null ? Number(skill.id) : null;
@@ -101,15 +106,15 @@ export function SkillItem({
 
   // Primary English title styling
   const titleColor = isBanned
-    ? "line-through text-zinc-500 dark:text-zinc-400"
+    ? "line-through text-[var(--ink-3)]"
     : canHover
-    ? "text-zinc-900 dark:text-zinc-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors"
-    : "text-zinc-900 dark:text-zinc-100";
+    ? "text-[var(--ink-1)] group-hover:text-[var(--turf-ink)] transition-colors"
+    : "text-[var(--ink-1)]";
 
   // Secondary Japanese subtitle styling (always stacked directly below English, never side-by-side)
   const subtitleColor = isBanned
-    ? "line-through text-zinc-400 dark:text-zinc-600 font-normal"
-    : "text-zinc-400 dark:text-zinc-500 font-normal";
+    ? "line-through text-[var(--ink-3)] font-normal"
+    : "text-[var(--ink-2)] font-normal";
 
   const coreContent = (
     <div className={`flex items-center ${config.gapClass} min-w-0 ${isBanned ? "opacity-60" : ""}`}>
@@ -119,7 +124,7 @@ export function SkillItem({
       <SkillIcon
         iconId={parsedIconId}
         name={skill.nameEn}
-        className={`${config.iconClass} object-contain flex-none drop-shadow-2xs`}
+        className={`${config.iconClass} object-contain shrink-0 flex-none drop-shadow-2xs`}
       />
 
       {/* Stacked Bilingual Text Container */}
@@ -130,7 +135,7 @@ export function SkillItem({
           </span>
           {hasExternalIcon && (
             <span
-              className={`${config.externalIconClass} text-zinc-400 dark:text-zinc-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 opacity-60 group-hover:opacity-100 transition-opacity flex-none`}
+              className={`${config.externalIconClass} text-[var(--ink-3)] group-hover:text-[var(--turf-ink)] opacity-75 group-hover:opacity-100 transition-colors flex-none`}
             >
               ↗
             </span>
@@ -138,7 +143,7 @@ export function SkillItem({
         </div>
 
         {skill.nameJp && (
-          <p className={`${config.subtitleClass} ${subtitleColor} truncate ${subtitleClassName}`}>
+          <p lang="ja" className={`${config.subtitleClass} ${subtitleColor} truncate ${subtitleClassName}`}>
             {skill.nameJp}
           </p>
         )}
@@ -174,15 +179,46 @@ export function SkillItem({
     coreContent
   );
 
-  if (!trailing && !children) {
+  const descriptionLine = description ?? skill.descEn;
+  const hasChildrenOrDesc = Boolean(children || (description !== undefined && descriptionLine));
+  const resolvedTrailing = trailing || onInspectEffect ? (
+    <div className="flex items-center gap-1.5">
+      {trailing}
+      {onInspectEffect && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspectEffect();
+          }}
+          aria-label={`Open physics trace for ${skill.nameEn || skill.nameJp}`}
+          title="Physics Trace & Effect Details"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-[var(--ink-3)] transition-colors hover:border-[var(--line)] hover:bg-[var(--bg-hover)] hover:text-[var(--turf-ink)] cursor-pointer"
+        >
+          <ArrowUpRightIcon className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  ) : null;
+
+  if (!resolvedTrailing && !hasChildrenOrDesc) {
     return <div className={`min-w-0 ${className}`}>{interactiveTrigger}</div>;
   }
 
   return (
     <div className={`skill-item-layout ${className}`}>
       <div className="skill-item-content">{interactiveTrigger}</div>
-      {trailing && <div className="skill-item-trailing">{trailing}</div>}
-      {children && <div className="skill-item-children">{children}</div>}
+      {resolvedTrailing && <div className="skill-item-trailing">{resolvedTrailing}</div>}
+      {hasChildrenOrDesc && (
+        <div className="skill-item-children">
+          {description !== undefined && descriptionLine && (
+            <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-[var(--ink-1)]/90">
+              {descriptionLine}
+            </p>
+          )}
+          {children}
+        </div>
+      )}
     </div>
   );
 }

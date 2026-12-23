@@ -19,7 +19,7 @@ function expectResolution(actual: SkillEffectScalingResolution, expected: Partia
 
 describe("new-engine special-value presentation", () => {
   test("matches physical effect values for all current codes, unique levels and additional activation", () => {
-    const codes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 34, 35, 36, 37, 40, 99];
+    const codes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 34, 35, 36, 37, 40, 42, 99];
     const scaling = scalingFor(course, profile, simulationInputFor(course, profile, 2))!;
     for (const level of [1, 6]) for (const code of codes) for (const additional_activation of [0, 1, 3]) {
       const effects = [{ type: 27, value: 3500, value_scale: code, additional_activation }];
@@ -50,6 +50,14 @@ describe("new-engine special-value presentation", () => {
     expectResolution(resolve(35, 3500, { course: { ...course, id: 10506, length: 2500, distance: 4 } }), { value: 5500, status: "assumed" });
     expectResolution(resolve(35), { value: 3500, status: "resolved" });
     expectResolution(resolve(35, 3500, { course: null }), { value: 3500, status: "resolved" });
+  });
+
+  test("Crown of Drifting Snow (code 42) applies +0.05 on Mile and Medium courses and stays resolved elsewhere", () => {
+    expectResolution(resolve(42, 2500, { course: { ...course, distance: 2 } }), { value: 3000, status: "resolved" });
+    expectResolution(resolve(42, 2500, { course: { ...course, distance: 3 } }), { value: 3000, status: "resolved" });
+    expectResolution(resolve(42, 2500, { course: { ...course, distance: 4 } }), { value: 2500, status: "resolved" });
+    expectResolution(resolve(42, 2500, { course: { ...course, distance: 1 } }), { value: 2500, status: "resolved" });
+    expectResolution(resolve(42, 2500, { course: null }), { value: 2500, status: "resolved" });
   });
 
   test("stat bands read the same adjusted Speed, ground and raw stats as physics", () => {

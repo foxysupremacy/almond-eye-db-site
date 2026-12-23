@@ -1,4 +1,4 @@
-import { goldToWhiteMap, uniqueInheritMap } from "../data/registry";
+import { goldToWhiteMap, uniqueInheritMap } from "../data/store-state";
 import type { MappedGoldSkill } from "../data/types";
 
 export type { MappedGoldSkill };

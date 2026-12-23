@@ -79,4 +79,28 @@ describe("Deck React Aria controls", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
+
+  test("card picker renders <=48 windowed rows with 2 buttons per row and integrates Track & Game Recs tab in parent mode", async () => {
+    render(<DeckProvider><CardPickerPopover mode="parent" onClose={() => {}} onPick={() => {}} /></DeckProvider>);
+    const dialog = screen.getByRole("dialog", { name: "Pick Support Card" });
+
+    // Wait for cards to load from registry
+    const rows = await waitFor(() => {
+      const items = within(dialog).getAllByRole("listitem");
+      expect(items.length).toBeGreaterThan(0);
+      return items;
+    });
+    expect(rows.length).toBeLessThanOrEqual(48);
+
+    // Each card row exposes strictly 2 buttons (1 primary pick button + 1 Skills ↗ button)
+    const firstRowButtons = within(rows[0]).getAllByRole("button");
+    expect(firstRowButtons).toHaveLength(2);
+    expect(within(rows[0]).getByRole("button", { name: /Skills ↗/ })).toBeTruthy();
+
+    // Parent mode integrates Track & Game Recs tab (AceComplementFinder)
+    const user = userEvent.setup();
+    const recsTab = within(dialog).getByRole("tab", { name: /Track & Game Recs/ });
+    await user.click(recsTab);
+    await waitFor(() => expect(within(dialog).getByText("Track & Game Recommendations")).toBeTruthy());
+  });
 });

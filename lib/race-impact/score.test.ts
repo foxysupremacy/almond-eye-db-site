@@ -169,8 +169,8 @@ describe("scoreSkill", () => {
     const lv1 = scoreSkill({ skill: skillsById.get(120171)!, course: kyoto, raceParams: { groundCondition: 1 }, style: 2, racerCount: 9, profile, uniqueLevel: 1 });
     // PHYSICS_VERSION 4 (adjusted stats) moved this pin from 5.047709; 5 (slopes, expected downhill bonus) from 5.300169;
     // 6 (section random mean) from 4.780095; 7 (step 4b: minimum speed, corner lane loss) from 4.695222; 8 (step 4c: sub-frame phase / slope / skill switching) from 4.746643;
-    // 13 (R33: fitted lane model) from 4.722823.
-    expect(lv1.expectedBashin).toBe(4.715646);
+    // 13 (R33: fitted lane model) from 4.722823; 14 (Zenkai Spurt: reaching full speed earlier starts it earlier) from 4.715646.
+    expect(lv1.expectedBashin).toBe(5.054235);
   });
 
   test("unique level scales each effect by its own ability-type coefficient", () => {

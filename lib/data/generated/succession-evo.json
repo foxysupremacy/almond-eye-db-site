@@ -1,0 +1,20 @@
+[
+  {
+    "parentCardId": 110902,
+    "baseSkillId": 911091,
+    "skillId": 92111091,
+    "startDate": 1753153200
+  },
+  {
+    "parentCardId": 113501,
+    "baseSkillId": 901351,
+    "skillId": 91101351,
+    "startDate": 1766322600
+  },
+  {
+    "parentCardId": 114101,
+    "baseSkillId": 901411,
+    "skillId": 91101411,
+    "startDate": 1787540400
+  }
+]

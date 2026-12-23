@@ -1,16 +1,13 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import { AppDialog } from "@/app/common/ui/controls/app-dialog";
 import { AppButton } from "@/app/common/ui/controls/app-button";
-
-// Share Modal: Displays ultra-compact share URL, build overview, and 1-click clipboard copy.
-
-import { useState, useMemo } from "react";
+import { Badge } from "@/app/common/ui/primitives/badge";
 import { useDeck } from "@/features/deck/state";
 import type { DeckPreset } from "@/lib/deck/types";
 import { RUNNING_STYLE_LABELS } from "@/lib/deck/constants";
 import { buildShareUrl } from "@/lib/share-link";
-import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-icon";
 import { XIcon, CheckIcon, ClipboardIcon } from "@/app/common/ui/primitives/icons";
 
 export default function ShareModal({
@@ -85,70 +82,70 @@ export default function ShareModal({
       title={"Share Build"} ariaLabel={"Share Build"} size="md" overlayLayer="share"
       header={<></>} bodyClassName="contents" className="max-w-lg text-left">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-5 py-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+              <span className="text-base font-bold text-[var(--ink-1)]">
                 Share Build
               </span>
-              <span className="rounded bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase">
+              <Badge size="compact" tone="turf">
                 Compact URL
-              </span>
+              </Badge>
             </div>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400 truncate max-w-[340px]">
+            <p className="mt-0.5 max-w-[340px] truncate text-xs text-[var(--ink-2)]">
               {targetPreset.name}
             </p>
           </div>
-          <AppButton variant="quiet"
+          <AppButton
+            variant="quiet"
             type="button"
             onPress={onClose}
             aria-label="Close dialog"
             iconOnly
-
           >
             <XIcon className="h-4 w-4" />
           </AppButton>
         </div>
 
         {/* Build Preview Cards */}
-        <div className="p-5 space-y-4 overflow-y-auto overscroll-contain max-h-[70vh] touch-auto">
+        <div className="max-h-[70vh] space-y-4 overflow-y-auto overscroll-contain p-5 touch-auto">
           {/* Track and Style Pill */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/60 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+              <span className="text-xs font-semibold text-[var(--ink-1)]">
                 {trackName} {courseLength}m
               </span>
-              <span className="rounded bg-zinc-200/80 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 dark:text-zinc-300">
+              <Badge size="compact" tone="neutral">
                 {styleLabel}
-              </span>
+              </Badge>
             </div>
-            <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">
               {targetPreset.trackInfo.racerCount} racers
             </span>
           </div>
 
           {/* Main Deck Preview */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--turf-ink)]">
                 Main Deck ({mainCount}/6)
               </span>
             </div>
-            <div className="grid grid-cols-6 gap-1.5 bg-zinc-100/60 dark:bg-zinc-900/40 p-2 rounded-xl border border-zinc-200/60 dark:border-zinc-800/60">
+            <div className="grid grid-cols-6 gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2">
               {mainCards.map((card, idx) => (
                 <div
                   key={idx}
-                  className="aspect-square border border-zinc-200/80 dark:border-zinc-700 overflow-hidden bg-white dark:bg-zinc-800 flex items-center justify-center shadow-2xs"
+                  className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)]"
                   title={card ? (card.nameEn || card.nameJp) : `Slot ${idx + 1}: Empty`}
                 >
                   {card ? (
                     <img
                       src={card.portraitUrl || card.imgUrl}
                       alt=""
-                      className="w-full h-full object-contain"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="text-[10px] text-zinc-300 dark:text-zinc-600 font-bold">
+                    <span className="font-mono text-[10px] font-bold text-[var(--ink-3)]">
                       {idx + 1}
                     </span>
                   )}
@@ -159,26 +156,26 @@ export default function ShareModal({
 
           {/* Parent Deck Preview */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--gold-dark)]">
                 Parent Deck ({parentCount}/6)
               </span>
             </div>
-            <div className="grid grid-cols-6 gap-1.5 bg-zinc-100/60 dark:bg-zinc-900/40 p-2 rounded-xl border border-zinc-200/60 dark:border-zinc-800/60">
+            <div className="grid grid-cols-6 gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-2">
               {parentCards.map((card, idx) => (
                 <div
                   key={idx}
-                  className="aspect-square border border-zinc-200/80 dark:border-zinc-700 overflow-hidden bg-white dark:bg-zinc-800 flex items-center justify-center shadow-2xs"
+                  className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg-panel)] shadow-[var(--card-shadow)]"
                   title={card ? (card.nameEn || card.nameJp) : `Slot ${idx + 1}: Empty`}
                 >
                   {card ? (
                     <img
                       src={card.portraitUrl || card.imgUrl}
                       alt=""
-                      className="w-full h-full object-contain"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="text-[10px] text-zinc-300 dark:text-zinc-600 font-bold">
+                    <span className="font-mono text-[10px] font-bold text-[var(--ink-3)]">
                       {idx + 1}
                     </span>
                   )}
@@ -190,10 +187,10 @@ export default function ShareModal({
           {/* Link Box */}
           <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                Shareable Link:
+              <label htmlFor="share-url-input" className="text-xs font-semibold text-[var(--ink-2)]">
+                Shareable link
               </label>
-              <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500">
+              <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">
                 Length: {shareUrl.length} chars
               </span>
             </div>
@@ -206,12 +203,12 @@ export default function ShareModal({
                 readOnly
                 value={shareUrl}
                 onClick={(e) => (e.target as HTMLInputElement).select()}
-                className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 px-3 py-2 text-xs font-mono text-zinc-800 dark:text-zinc-200 outline-none select-all"
+                className="min-h-11 flex-1 select-all rounded-lg border border-[var(--line-strong)] bg-[var(--bg-subtle)] px-3 py-2 font-mono text-xs text-[var(--ink-1)] outline-none focus:border-[var(--turf)] md:min-h-8"
               />
-              <AppButton variant="primary"
+              <AppButton
+                variant="primary"
                 type="button"
                 onPress={handleCopy}
-
               >
                 {copied ? (
                   <span className="inline-flex items-center gap-1.5">
@@ -227,15 +224,15 @@ export default function ShareModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 px-5 py-3">
-          <AppButton variant="quiet"
+        <div className="flex items-center justify-between border-t border-[var(--divider)] bg-[var(--bg-panel)] px-5 py-3">
+          <AppButton
+            variant="quiet"
             type="button"
             onPress={handleCopySummary}
-
             title="Copy build title, cards count, track info and link"
           >
             {copiedSummary ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 text-[var(--turf-ink)]">
                 <CheckIcon className="h-3.5 w-3.5" />
                 Summary Copied!
               </span>
@@ -247,10 +244,10 @@ export default function ShareModal({
             )}
           </AppButton>
 
-          <AppButton variant="secondary"
+          <AppButton
+            variant="secondary"
             type="button"
             onPress={onClose}
-
           >
             Close
           </AppButton>

@@ -6,7 +6,7 @@ import { SHORT } from "./aptitude-controls";
 import { ParentingPopover } from "./parenting-popover";
 
 const GROUPS: [FarmAptitude[], FarmAptitude[]] = [["Turf", "Dirt"], ["Sprint", "Mile", "Medium", "Long"]];
-const CHOICE = "flex min-h-9 cursor-pointer items-center justify-center rounded-md bg-zinc-100 px-1 text-xs font-semibold outline-none data-[selected]:bg-emerald-600 data-[selected]:text-white data-[focus-visible]:ring-2 data-[focus-visible]:ring-emerald-500 data-[disabled]:opacity-40 dark:bg-zinc-800 dark:data-[selected]:bg-emerald-600 transition-colors duration-150 ease-out-quart";
+const CHOICE = "flex min-h-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--bg-subtle)] px-1 text-xs font-semibold text-[var(--ink-1)] outline-none transition-colors duration-150 hover:border-[var(--line-strong)] data-[selected]:border-black/15 data-[selected]:bg-[var(--turf-fill)] data-[selected]:text-white data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf-fill)] data-[disabled]:opacity-40";
 
 /** Surface/Distance farm focus: disabled aptitudes drop their floor targets
  * and their G1 races leave the calendar, freeing spark budget for the rest. */
@@ -19,12 +19,12 @@ export function FarmFocusToggles({ disabled, onChange }: { disabled: FarmAptitud
   return (
     <ParentingPopover
       label="Farm focus"
-      className="inline-flex min-h-8 items-center justify-center gap-1 rounded-full border border-zinc-300/90 bg-zinc-50/90 px-2.5 text-[10px] font-bold text-zinc-700 transition-all duration-150 ease-out-quart hover:bg-zinc-100 hover:border-zinc-400 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-zinc-700/80 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-700/70 shadow-2xs"
+      className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-panel)] px-2.5 text-[11px] font-semibold text-[var(--ink-1)] transition-colors duration-150 hover:border-[var(--ink-2)] hover:bg-[var(--bg-raised)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]"
       trigger={<span className="truncate">{triggerText}</span>}
     >
       <div className="space-y-2">
-        <p className="text-sm font-semibold">Farm focus</p>
-        <p className="text-xs text-zinc-500">
+        <p className="text-sm font-semibold text-[var(--ink-1)]">Farm focus</p>
+        <p className="text-xs text-[var(--ink-2)]">
           Toggled-off aptitudes drop their floor targets and their races leave the G1 calendar — no spark budget is spent on them.
         </p>
         <CheckboxGroup
@@ -34,7 +34,7 @@ export function FarmFocusToggles({ disabled, onChange }: { disabled: FarmAptitud
         >
           {GROUPS.map((group, index) => (
             <div key={index} className="mt-1">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">{index === 0 ? "Surface" : "Distance"}</p>
+              <p className="mb-1 text-[11px] font-medium text-[var(--ink-3)]">{index === 0 ? "Surface" : "Distance"}</p>
               <div className={`grid gap-1 ${index === 0 ? "grid-cols-2" : "grid-cols-4"}`}>
                 {group.map((aptitude) => (
                   <Checkbox key={aptitude} value={aptitude} className={CHOICE}>

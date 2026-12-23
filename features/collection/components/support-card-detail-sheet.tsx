@@ -6,7 +6,7 @@ import { AppButton } from "@/app/common/ui/controls/app-button";
 import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   type CardIndexEntry,
   type CardSkills,
@@ -15,6 +15,7 @@ import {
   api,
 } from "@/lib/api";
 import { useDeck } from "@/features/deck/state";
+import { findCharConflict } from "@/lib/deck/card-constraints";
 import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-icon";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { SkillHoverCard } from "@/app/common/ui/skills/details/skill-hover-card";
@@ -60,16 +61,30 @@ export function SupportCardDetailSheet({
   page = false,
   backHref = "/supports",
 }: SupportCardDetailSheetProps) {
-  const { course, runningStyle, activePvpEvent, activeRaceParameters, trackDetail } = useDeck();
+  const {
+    course,
+    runningStyle,
+    activePvpEvent,
+    activeRaceParameters,
+    trackDetail,
+    mainSlots,
+    setMainCard,
+    parentSlots,
+    setParentCard,
+  } = useDeck();
   const raceParams = activeRaceParameters;
-
 
   const [loadedSkills, setLoadedSkills] = useState<CardSkills | null>(null);
   const [cardEffectsBlob, setCardEffectsBlob] = useState<SupportCardEffectsBlob | null>(null);
   const [loading, setLoading] = useState(false);
+  const [deckNotice, setDeckNotice] = useState<string | null>(null);
 
   const isOwned = limitBreak !== undefined;
   const currentLb = limitBreak !== undefined ? limitBreak : 4; // Default to MLB for preview
+
+  useEffect(() => {
+    setDeckNotice(null);
+  }, [card?.id]);
 
   // Fetch card skills & support effects
   useEffect(() => {
@@ -167,7 +182,7 @@ export function SupportCardDetailSheet({
     return (
       <div
         key={`${s.id}-${source}`}
-        className={`flex items-center justify-between gap-3 py-2.5 px-3 transition-colors ${rStyle.bgClass ?? "bg-white dark:bg-zinc-900"} hover:brightness-[0.98] dark:hover:brightness-110`}
+        className={`flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors ${rStyle.bgClass ?? "bg-[var(--bg-panel)]"} hover:brightness-[0.98] dark:hover:brightness-110`}
       >
         <div className="min-w-0 flex-1">
           <SkillHoverCard
@@ -176,38 +191,39 @@ export function SupportCardDetailSheet({
             cardName={card?.nameEn || ""}
             cardId={card?.id}
             isParentMode={false}
-            className="group inline-flex items-center gap-2.5 min-w-0 cursor-pointer"
+            className="group inline-flex min-w-0 cursor-pointer items-center gap-2.5"
           >
             {/* 1. Vertically centered icon */}
             <SkillIcon
               iconId={s.iconId}
               name={s.nameEn}
-              className="h-7 w-7 object-contain flex-none shrink-0 drop-shadow-2xs"
+              className="h-7 w-7 flex-none shrink-0 object-contain drop-shadow-2xs"
             />
 
             {/* 2. Stacked Bilingual Text Container */}
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {isBanned && (
-                  <span className="rounded px-1.5 py-0.2 text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-xs">
-                    BANNED
-                  </span>
+                  <Badge size="compact" tone="sakura" emphasis="solid" className="font-bold">
+                    Banned
+                  </Badge>
                 )}
                 <span
-                  className={`text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors leading-snug ${
-                    isBanned ? "line-through text-zinc-500 dark:text-zinc-400" : ""
+                  className={`text-sm font-semibold leading-snug text-[var(--ink-1)] transition-colors group-hover:text-[var(--turf-ink)] ${
+                    isBanned ? "line-through text-[var(--ink-3)]" : ""
                   }`}
                 >
                   {s.nameEn}
                 </span>
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500 opacity-60 group-hover:opacity-100 transition-opacity">
+                <span className="text-[10px] text-[var(--ink-3)] opacity-60 transition-opacity group-hover:opacity-100">
                   ↗
                 </span>
               </div>
 
               {s.nameJp && (
                 <p
-                  className={`text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 font-normal leading-tight ${
+                  lang="ja"
+                  className={`mt-0.5 text-xs font-normal leading-tight text-[var(--ink-3)] ${
                     isBanned ? "line-through" : ""
                   }`}
                 >
@@ -218,16 +234,16 @@ export function SupportCardDetailSheet({
           </SkillHoverCard>
 
           {s.descEn && (
-            <p className="mt-1 line-clamp-2 text-[11px] text-zinc-600 dark:text-zinc-400 leading-normal pl-9">
+            <p className="mt-1 line-clamp-2 pl-9 text-[11px] leading-normal text-[var(--ink-2)]">
               {s.descEn}
             </p>
           )}
 
           {showEventMeta && s.eventMeta && (
-            <div className="mt-1 pl-9 flex items-center gap-1.5 text-[10px] text-violet-700 dark:text-violet-400 flex-wrap">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-9 text-[10px] text-[#5B3B8C] dark:text-[#D9C6F7]">
               <EventChainAttribution eventMeta={s.eventMeta} />
               {s.eventMeta.statSummary && (
-                <span className="rounded bg-violet-100 dark:bg-violet-900/40 px-1.5 py-0.2 font-semibold">
+                <span className="rounded-md bg-[#F2ECFA] px-1.5 py-0.5 font-semibold text-[#5B3B8C] dark:bg-[#6C44A8]/25 dark:text-[#D9C6F7]">
                   {s.eventMeta.statSummary}
                 </span>
               )}
@@ -241,9 +257,9 @@ export function SupportCardDetailSheet({
             activates ? (
               <Badge
                 size="standard"
-                tone="emerald"
+                tone="turf"
                 icon={<CheckIcon className="h-3 w-3" />}
-                className="font-bold"
+                className="font-semibold"
                 title={evalResult.evalResult?.verdictSummary || "Fires on target course"}
               >
                 Active
@@ -251,16 +267,16 @@ export function SupportCardDetailSheet({
             ) : (
               <Badge
                 size="standard"
-                tone="rose"
+                tone="sakura"
                 icon={<AlertTriangleIcon className="h-3 w-3" />}
-                className="font-bold"
+                className="font-semibold"
                 title={evalResult.reason || "Does not activate on target course"}
               >
                 {evalResult.reason?.toLowerCase().includes("rank") ? "Rank Trap" : "No Fire"}
               </Badge>
             )
           ) : (
-            <span className="text-[10px] text-zinc-400 italic">No track set</span>
+            <span className="text-[10px] italic text-[var(--ink-3)]">No track set</span>
           )}
         </div>
       </div>
@@ -311,29 +327,29 @@ export function SupportCardDetailSheet({
       title={card.charName || card.nameEn}
       ariaLabel={card.charName || card.nameEn}
       header={
-        <div className="shrink-0 flex-none bg-white dark:bg-zinc-900 border-b border-zinc-200/80 dark:border-zinc-800">
-          {/* Top Actions Bar (Close button when modal) */}
-          {!page && (
-            <div className="flex items-center justify-end px-4 pt-3 pb-1">
-              <AppButton
-                variant="quiet"
-                onPress={onClose}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-pointer ml-auto"
-                iconOnly
-                aria-label="Close"
-              >
-                <XIcon className="h-4 w-4" />
-              </AppButton>
-            </div>
-          )}
+        <div className="shrink-0 flex-none bg-[var(--bg-panel)]">
+          {/* Solid Turf Hero Header */}
+          <div className="relative border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 pb-5 pt-4 text-white sm:px-6">
+            {!page && (
+              <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
+                <AppButton
+                  variant="quiet"
+                  onPress={onClose}
+                  className="cursor-pointer rounded-lg border border-white/20 bg-black/20 p-1.5 text-white hover:bg-black/35 hover:text-white"
+                  iconOnly
+                  aria-label="Close"
+                >
+                  <XIcon className="h-4 w-4" />
+                </AppButton>
+              </div>
+            )}
 
-          {/* Centered Large Card Art */}
-          <div className="px-4 pb-2 pt-1">
-            <div className="relative mx-auto w-44 sm:w-52 aspect-[3/4] rounded-xl overflow-hidden border border-zinc-200/90 dark:border-zinc-700/80 bg-zinc-100 dark:bg-zinc-800 shadow-sm flex items-center justify-center">
+            {/* Centered Large Card Art */}
+            <div className="relative mx-auto flex aspect-[3/4] w-44 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-black/20 shadow-[var(--float-shadow)] sm:w-48">
               <img
                 src={card.imgUrl || card.portraitUrl}
                 alt={card.nameEn}
-                className="h-full w-full object-cover select-none"
+                className="h-full w-full select-none object-cover"
                 onError={(e) => {
                   if (card.portraitUrl && e.currentTarget.src !== card.portraitUrl) {
                     e.currentTarget.src = card.portraitUrl;
@@ -343,47 +359,47 @@ export function SupportCardDetailSheet({
             </div>
 
             {/* Rarity & Card Type Pill Row */}
-            <div className="flex items-center justify-center gap-1.5 flex-wrap mt-3">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <Badge
                 size="compact"
-                uppercase
-                tone={card.rarity === 3 ? "amber" : card.rarity === 2 ? "sky" : "neutral"}
-                className="font-black"
+                tone={card.rarity === 3 ? "gold" : card.rarity === 2 ? "sky" : "neutral"}
+                emphasis="solid"
+                className="font-bold"
               >
                 {card.rarity === 3 ? "SSR" : card.rarity === 2 ? "SR" : "R"}
               </Badge>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 capitalize">
+              <span className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-semibold capitalize text-white">
                 <CardTypeIcon type={card.type} className="h-3.5 w-3.5" />
                 <span>{formatCardType(card.type)}</span>
               </span>
               {card.release && (
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                <span className="font-mono text-[11px] tabular-nums text-white/80">
                   • {card.release}
                 </span>
               )}
             </div>
 
-            {/* English Card Name (Large bold) */}
+            {/* English Card Name */}
             <h3
               id="card-detail-title"
-              className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-100 text-center mt-1 leading-snug"
+              className="mt-1.5 text-center text-xl font-bold leading-snug text-white sm:text-2xl"
             >
               {card.charName || card.nameEn}
             </h3>
 
-            {/* Japanese Name directly below (muted sub-line) */}
+            {/* Subtitle / Japanese Name directly below */}
             {(card.titleEn || card.titleJa || card.nameJp) && (
-              <p className="text-xs sm:text-sm text-zinc-400 dark:text-zinc-500 text-center font-medium mt-0.5 leading-tight">
+              <p className="mt-0.5 text-center text-xs font-medium leading-tight text-[#FFE7B3] sm:text-sm">
                 {card.titleEn || card.titleJa || card.nameJp}
               </p>
             )}
           </div>
 
           {/* Limit Break Stepper + Ownership Row */}
-          <div className="px-4 sm:px-6 py-2.5 border-t border-zinc-200/70 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs bg-zinc-50/50 dark:bg-zinc-900/50">
-            <div className="flex items-center gap-2">
-              <span className="text-zinc-500 text-[11px] font-medium">Limit Break:</span>
-              <div className="inline-flex items-center rounded-lg bg-zinc-100 dark:bg-zinc-800 p-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider)] bg-[var(--bg-panel)] px-4 py-3 text-xs sm:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-medium text-[var(--ink-2)]">Limit Break:</span>
+              <div className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--bg-subtle)] p-1">
                 {[0, 1, 2, 3, 4].map((step) => (
                   <AppButton
                     key={step}
@@ -391,12 +407,12 @@ export function SupportCardDetailSheet({
                     variant="quiet"
                     onPress={() => onSetLimitBreak(card.id, step)}
                     title={`Set to ${step === 4 ? "MLB" : `${step} LB`}`}
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-bold cursor-pointer transition-colors ${
+                    className={`min-h-7 w-11 rounded-lg px-1 py-1 font-mono text-[10px] font-semibold tabular-nums md:min-h-7 ${
                       isOwned && limitBreak === step
                         ? step === 4
-                          ? "bg-amber-400 text-amber-950 font-black shadow-2xs"
-                          : "bg-emerald-600 text-white font-bold"
-                        : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                          ? "border border-black/15 bg-[var(--gold)] text-[#2E1F08] font-bold shadow-[var(--btn-sheen)] hover:bg-[var(--gold-hover)]"
+                          : "border border-black/15 bg-[var(--turf-fill)] text-white shadow-[var(--btn-sheen)] hover:bg-[var(--turf-hover)]"
+                        : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
                     }`}
                   >
                     {LB_LABELS[step]}
@@ -410,15 +426,14 @@ export function SupportCardDetailSheet({
                 <AppButton
                   variant="quiet"
                   onPress={() => onRemoveCard(card.id)}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                  className="text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
                 >
                   <XIcon className="h-3.5 w-3.5" /> Remove from Owned
                 </AppButton>
               ) : (
                 <AppButton
-                  variant="quiet"
+                  variant="primary"
                   onPress={() => onSetLimitBreak(card.id, 4)}
-                  className="px-3 py-1 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-2xs"
                 >
                   + Add to Owned (MLB)
                 </AppButton>
@@ -426,17 +441,116 @@ export function SupportCardDetailSheet({
             </div>
           </div>
 
+          {/* Add to Deck Actions Row */}
+          {(() => {
+            const existingMainSlot = mainSlots.findIndex((s) => s?.id === card.id);
+            const emptyMainSlot = mainSlots.findIndex((s) => s === null);
+            const mainConflict = findCharConflict(
+              mainSlots,
+              emptyMainSlot >= 0 ? emptyMainSlot : -1,
+              card,
+            );
+            const canAddMain = existingMainSlot === -1 && emptyMainSlot >= 0 && !mainConflict;
+
+            const existingParentSlot = parentSlots.findIndex((s) => s?.id === card.id);
+            const emptyParentSlot = parentSlots.findIndex((s) => s === null);
+            const parentConflict = findCharConflict(
+              parentSlots,
+              emptyParentSlot >= 0 ? emptyParentSlot : -1,
+              card,
+            );
+            const canAddParent = existingParentSlot === -1 && emptyParentSlot >= 0 && !parentConflict;
+
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--divider)] bg-[var(--bg-raised)] px-4 py-2.5 text-xs sm:px-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  {existingMainSlot >= 0 ? (
+                    <Badge size="standard" tone="turf" icon={<CheckIcon className="h-3 w-3" />} className="font-semibold">
+                      In Main Deck (Slot {existingMainSlot + 1})
+                    </Badge>
+                  ) : (
+                    <AppButton
+                      variant="primary"
+                      size="sm"
+                      isDisabled={!canAddMain}
+                      onPress={() => {
+                        if (emptyMainSlot < 0 || mainConflict) return;
+                        setMainCard(emptyMainSlot, card);
+                        setDeckNotice(`Added to Main Deck (Slot ${emptyMainSlot + 1})`);
+                      }}
+                      title={
+                        mainConflict
+                          ? `Same Uma already in Main Deck (${mainConflict.charName || mainConflict.nameEn})`
+                          : emptyMainSlot < 0
+                            ? "Main Deck is full (6/6)"
+                            : `Add to Main Deck Slot ${emptyMainSlot + 1}`
+                      }
+                    >
+                      + Add to Deck
+                    </AppButton>
+                  )}
+
+                  {existingParentSlot >= 0 ? (
+                    <Badge size="standard" tone="sky" icon={<CheckIcon className="h-3 w-3" />} className="font-semibold">
+                      In Parent Deck (Slot {existingParentSlot + 1})
+                    </Badge>
+                  ) : (
+                    <AppButton
+                      variant="secondary"
+                      size="sm"
+                      isDisabled={!canAddParent}
+                      onPress={() => {
+                        if (emptyParentSlot < 0 || parentConflict) return;
+                        setParentCard(emptyParentSlot, card);
+                        setDeckNotice(`Added to Parent Deck (Slot ${emptyParentSlot + 1})`);
+                      }}
+                      title={
+                        parentConflict
+                          ? `Same Uma already in Parent Deck (${parentConflict.charName || parentConflict.nameEn})`
+                          : emptyParentSlot < 0
+                            ? "Parent Deck is full (6/6)"
+                            : `Add to Parent Deck Slot ${emptyParentSlot + 1}`
+                      }
+                    >
+                      + Parent Deck
+                    </AppButton>
+                  )}
+
+                  {deckNotice && (
+                    <span role="status" className="text-[11px] font-semibold text-[var(--turf-ink)]">
+                      {deckNotice}
+                    </span>
+                  )}
+                  {existingMainSlot === -1 && !canAddMain && (
+                    <span className="text-[11px] text-[var(--ink-3)]">
+                      {mainConflict
+                        ? `Same Uma already in Main Deck`
+                        : "Main Deck full (6/6)"}
+                    </span>
+                  )}
+                </div>
+
+                <AriaLink
+                  href={existingParentSlot >= 0 && existingMainSlot === -1 ? "/deck/parent" : "/deck"}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--turf-ink)] hover:underline"
+                >
+                  Open Deck →
+                </AriaLink>
+              </div>
+            );
+          })()}
+
           {/* Track Compatibility Bar */}
-          <div className="px-4 sm:px-6 py-2 bg-zinc-100/60 dark:bg-zinc-800/40 border-t border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <TrophyIcon className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400 flex-none" />
-              <span className="font-semibold text-zinc-800 dark:text-zinc-200 truncate">
+          <div className="flex items-center justify-between border-b border-[var(--divider)] bg-[var(--bg-subtle)] px-4 py-2 text-xs sm:px-6">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <TrophyIcon className="h-3.5 w-3.5 flex-none text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+              <span className="truncate font-semibold text-[var(--ink-1)]">
                 {course
                   ? `${trackDetail?.nameEn || "Target Course"} ${course.length}m`
                   : "Active Course: None"}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[var(--ink-2)]">
               <span>{activatingSkillCount}/{totalSkillCount} Active</span>
             </div>
           </div>
@@ -444,24 +558,24 @@ export function SupportCardDetailSheet({
       }
     >
       {/* Continuous Scroll: Skills first, then Training Effects */}
-      <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+      <div className="divide-y divide-[var(--divider)]">
         {/* Section 1: Skills & Track */}
         <div>
           {/* Event Skills Section */}
           {eventSkills.length > 0 && (
             <div>
-              <div className="px-3.5 py-1.5 bg-violet-500/10 dark:bg-violet-950/20 text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+              <div className="bg-[#F2ECFA] px-4 py-1.5 text-xs font-semibold text-[#5B3B8C] dark:bg-[#6C44A8]/25 dark:text-[#D9C6F7]">
                 Event Skills ({eventSkills.length})
               </div>
               {orderedChainGroups.map((group) => (
                 <section key={`${group.eventId}:${group.choice}`}>
-                  <div className="flex min-w-0 items-center gap-1.5 border-b border-violet-200/60 px-3.5 py-2 text-[10px] text-violet-700 dark:border-violet-900/50 dark:text-violet-300">
-                    <span className="shrink-0 font-bold uppercase tracking-wide">Chain {group.step}</span>
-                    <ChainArrowIcon step={group.step} size="sm" className="text-violet-600 dark:text-violet-400" />
+                  <div className="flex min-w-0 items-center gap-1.5 border-b border-[var(--divider)] bg-[var(--bg-raised)] px-4 py-2 text-[11px] text-[#5B3B8C] dark:text-[#D9C6F7]">
+                    <span className="shrink-0 font-semibold">Chain {group.step}</span>
+                    <ChainArrowIcon step={group.step} size="sm" className="text-[#5B3B8C] dark:text-[#D9C6F7]" />
                     <span className="shrink-0 font-semibold">Choice {group.choice}</span>
-                    <span className="min-w-0 truncate text-violet-600/80 dark:text-violet-300/80">{group.choiceText}</span>
+                    <span className="min-w-0 truncate opacity-80">{group.choiceText}</span>
                   </div>
-                  <div className="ml-3 border-l border-violet-200/70 pl-2 dark:border-violet-900/60">
+                  <div className="ml-3 border-l-2 border-[#6C44A8]/35 pl-2">
                     {group.skills.map((skill) => renderSkillRow(skill, "event", false))}
                   </div>
                 </section>
@@ -473,7 +587,7 @@ export function SupportCardDetailSheet({
           {/* Hint Skills Section */}
           {hintSkills.length > 0 && (
             <div>
-              <div className="px-3.5 py-1.5 bg-emerald-500/10 dark:bg-emerald-950/20 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              <div className="bg-[var(--turf-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--turf-ink)]">
                 Hint Skills ({hintSkills.length})
               </div>
               {hintSkills.map((s) => renderSkillRow(s, "hint"))}
@@ -492,26 +606,26 @@ export function SupportCardDetailSheet({
         </div>
 
         {/* Section 2: Training Effects (Support Effects) */}
-        <div className="pt-2">
-          <div className="px-3.5 py-2 bg-amber-500/10 dark:bg-amber-950/20 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center justify-between">
+        <div className="pt-1">
+          <div className="flex items-center justify-between bg-[var(--gold-soft)] px-4 py-2 text-xs font-semibold text-[var(--gold-dark)]">
             <span>Training Effects ({cardEffectsBlob?.effects.length || 0})</span>
-            <span className="text-[10px] font-normal normal-case text-zinc-500">
-              Active: <strong className="font-bold text-amber-700 dark:text-amber-400">{LB_LABELS[currentLb]}</strong>
+            <span className="text-[11px] font-normal text-[var(--ink-2)]">
+              Active: <strong className="font-mono font-semibold text-[var(--gold-dark)]">{LB_LABELS[currentLb]}</strong>
             </span>
           </div>
 
-          {/* Unique Effect Card: Left-accent stripe minimal-box per DESIGN.md */}
+          {/* Unique Effect Card: Left-accent stripe */}
           {cardEffectsBlob?.uniqueEffect && (
-            <div className="border-l-4 border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 p-3 sm:px-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 mb-1">
-                <SparklesIcon className="h-3.5 w-3.5 text-amber-600" />
+            <div className="border-l-4 border-[var(--gold)] bg-[var(--gold-soft)]/55 p-3.5 sm:px-4">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--gold-dark)]">
+                <SparklesIcon className="h-3.5 w-3.5 text-[var(--gold-dark)]" />
                 <span>Unique Effect (Lv {cardEffectsBlob.uniqueEffect.lv} Unlock)</span>
               </div>
-              <p className="text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">
+              <p className="text-xs leading-relaxed text-[var(--ink-1)]">
                 {cardEffectsBlob.uniqueEffect.textEn || cardEffectsBlob.uniqueEffect.textJp}
               </p>
               {cardEffectsBlob.uniqueEffect.textJp && cardEffectsBlob.uniqueEffect.textEn !== cardEffectsBlob.uniqueEffect.textJp && (
-                <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                <p lang="ja" className="mt-0.5 text-[11px] text-[var(--ink-3)]">
                   {cardEffectsBlob.uniqueEffect.textJp}
                 </p>
               )}
@@ -521,16 +635,16 @@ export function SupportCardDetailSheet({
           {/* Flat Effects Table */}
           {cardEffectsBlob?.effects && cardEffectsBlob.effects.length > 0 && (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 text-zinc-500 text-[11px]">
-                    <th className="py-2.5 px-3 sm:px-4 font-semibold">Effect</th>
+                  <tr className="border-b border-[var(--line)] bg-[var(--bg-subtle)] text-[11px] text-[var(--ink-2)]">
+                    <th className="px-3.5 py-2.5 font-semibold sm:px-4">Effect</th>
                     {LB_LABELS.map((label, idx) => (
                       <th
                         key={label}
-                        className={`py-2 px-2 text-center font-bold min-w-12 ${
+                        className={`min-w-12 px-2 py-2 text-center font-mono font-semibold ${
                           idx === currentLb
-                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                            ? "bg-[var(--gold-soft)] text-[var(--gold-dark)]"
                             : ""
                         }`}
                       >
@@ -539,18 +653,18 @@ export function SupportCardDetailSheet({
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+                <tbody className="divide-y divide-[var(--divider)]">
                   {cardEffectsBlob.effects.map((eff) => (
                     <tr
                       key={eff.type}
-                      className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors"
+                      className="transition-colors hover:bg-[var(--bg-hover)]"
                     >
-                      <td className="py-2.5 px-3 sm:px-4">
-                        <span className="font-semibold text-zinc-900 dark:text-zinc-100 block leading-snug">
+                      <td className="px-3.5 py-2.5 sm:px-4">
+                        <span className="block font-semibold leading-snug text-[var(--ink-1)]">
                           {eff.nameEn}
                         </span>
                         {eff.nameJp && (
-                          <span className="text-[10px] text-zinc-400 dark:text-zinc-500 block leading-tight">
+                          <span lang="ja" className="block text-[11px] leading-tight text-[var(--ink-3)]">
                             {eff.nameJp}
                           </span>
                         )}
@@ -561,12 +675,12 @@ export function SupportCardDetailSheet({
                         return (
                           <td
                             key={idx}
-                            className={`py-2 px-2 text-center text-xs ${
+                            className={`px-2 py-2 text-center font-mono text-xs tabular-nums ${
                               isCurrent
-                                ? "bg-amber-500/10 font-bold text-amber-900 dark:text-amber-200"
+                                ? "bg-[var(--gold-soft)]/70 font-bold text-[var(--gold-dark)]"
                                 : isUnlocked
-                                  ? "text-zinc-700 dark:text-zinc-300"
-                                  : "text-zinc-300 dark:text-zinc-600"
+                                  ? "text-[var(--ink-1)]"
+                                  : "text-[var(--ink-3)]/50"
                             }`}
                           >
                             {isUnlocked ? v : "-"}
@@ -581,7 +695,7 @@ export function SupportCardDetailSheet({
           )}
 
           {(!cardEffectsBlob || cardEffectsBlob.effects.length === 0) && !loading && (
-            <p className="text-xs text-zinc-400 text-center py-8">
+            <p className="py-8 text-center text-xs text-[var(--ink-3)]">
               No training effects data available for this support card.
             </p>
           )}

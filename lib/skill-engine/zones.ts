@@ -116,10 +116,10 @@ export function computeZones(
 }
 
 /** Compute zones for all groups of a skill, in order.
- *  Groups whose condition/precondition requires `is_activate_other_skill_detail==1`
- *  ("this skill already activated once") are chained to the earlier groups: they
- *  can only fire at/after the earliest point a previous trigger can fire, and
- *  are empty when no earlier trigger can fire on this course at all. */
+ *  Groups whose condition/precondition requires `is_activate_other_skill_detail==N`
+ *  (N >= 1, e.g. "this skill already activated once/twice") are chained to earlier
+ *  groups: they require at least N earlier triggers to fire on this course, and
+ *  can only fire at/after the N-th earliest preceding trigger can fire. */
 export function computeAllZones(
   course: Course,
   groups: { condition?: string | null; precondition?: string | null }[],
@@ -131,17 +131,21 @@ export function computeAllZones(
   );
   for (let i = 0; i < groups.length; i++) {
     const raw = `${groups[i].condition ?? ""}&${groups[i].precondition ?? ""}`;
-    if (!raw.includes("is_activate_other_skill_detail")) continue;
-    // Earliest point any earlier trigger of this skill can fire.
-    let lower: number | null = null;
+    const match = /is_activate_other_skill_detail\s*==\s*(\d+)/.exec(raw);
+    if (!match) continue;
+    const requiredCount = Number(match[1]);
+    if (requiredCount <= 0) continue;
+    // Earliest points earlier triggers of this skill can fire.
+    const earlierStarts: number[] = [];
     for (let j = 0; j < i; j++) {
       if (results[j].regions.length === 0) continue;
-      const s = results[j].regions[0].start;
-      if (lower == null || s < lower) lower = s;
+      earlierStarts.push(results[j].regions[0].start);
     }
-    if (lower == null) {
+    earlierStarts.sort((a, b) => a - b);
+    if (earlierStarts.length < requiredCount) {
       results[i] = { regions: new RegionList(), isRandom: false, earliestFire: null };
     } else {
+      const lower = earlierStarts[requiredCount - 1];
       const bounds = new Region(lower, course.length);
       results[i] = {
         ...results[i],

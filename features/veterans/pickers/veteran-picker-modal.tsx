@@ -5,48 +5,44 @@ import { AppDialog } from "@/app/common/ui/controls/app-dialog";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 import { Tabs, TabList, Tab, TabPanel } from "react-aria-components/Tabs";
-import { XIcon, StarIcon, AlertTriangleIcon } from "@/app/common/ui/primitives/icons";
-
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { type CharacterIndexEntry, getCharacterImageUrl } from "@/lib/api";
 import type { KyumaruVeteranItem } from "@/lib/veterans/types";
 import { veteranRankIconSrc } from "@/lib/veterans/rank-icon";
-import {
-  calculateAffinity,
-  countSharedG1Wins,
-  getCharaIdFromCardId,
-} from "@/lib/lineage/affinity-engine";
+import { calculateAffinity } from "@/lib/lineage/affinity-engine";
 import { decodeFactor, calculateLineageBlueStars } from "@/lib/lineage/factor-decoder";
 import type { LegacyCandidate } from "@/lib/parenting";
-import type { LegacyUniqueEval } from "@/lib/parenting/types";
-import { getParentInheritedUnique } from "@/lib/parenting/unique-effect-filter";
-import { getCareerG1Saddles } from "@/lib/parenting/career-engine";
-import { useOwnedUmas } from "@/app/common/hooks/use-owned-umas";
 import {
   charactersById,
-  charactersByCharId,
 } from "@/lib/api";
 import SkillItem from "@/app/common/ui/skills/skill-item";
 import { PickerSearchBar } from "@/app/common/ui/controls/picker-search-bar";
 import { TIER_CHIP_CLASSES } from "@/app/common/ui/skills/skill-badges";
 import { Badge } from "@/app/common/ui/primitives/badge";
 import {
-  compareUniqueTier,
+  SORT_LABELS,
+  recommendedCountLabel,
+  searchRecommended,
   sortRecommended,
-  uniqueFireState,
   type VeteranPickerSort,
   type WhiteUniqueInfo,
 } from "@/features/veterans/model/picker-utils";
-import {
-  projectCharacterTemplates,
-  projectOwnedUmaEntries,
-  projectVeteranGroups,
-  type OwnedUmaEntry,
-} from "@/features/veterans/model/picker-projections";
+import { type OwnedUmaEntry } from "@/features/veterans/model/picker-projections";
 import { createCharacterVeteranTemplate } from "@/features/veterans/model/character-template";
-import { usePickerController } from "@/app/common/hooks/use-picker-controller";
-import { veteranPickerAdapter, type VeteranPickerTab } from "@/features/veterans/model/picker-state";
+import { type VeteranPickerTab } from "@/features/veterans/model/picker-state";
 import { useVeteranPickerViewModel } from "../view-models/use-veteran-picker-view-model";
+import { getCharaIdFromCardId } from "@/lib/lineage/affinity-engine";
+import { getParentUnique } from "@/lib/parenting/unique-effect-filter";
+import { charactersByCharId } from "@/lib/api";
+import {
+  AlertTriangleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  LinkIcon,
+  StarIcon,
+  TrophyIcon,
+  XIcon,
+} from "@/app/common/ui/primitives/icons";
 
 export interface PickerRecommendations {
   owned: LegacyCandidate[];
@@ -77,122 +73,19 @@ interface VeteranPickerModalProps {
   contextParent?: KyumaruVeteranItem | null;
   minmaxEnabled?: boolean;
   initialTab?: "recommended" | "owned" | "veterans" | "templates";
+  /** Picking Parent 1 or 2: evolvable outfits pass their evolved succession unique. */
+  directParent?: boolean;
 }
-
-interface ActiveTabProjection {
-  eligibleCardIds: Set<number>;
-  uniqueEvalByCardId: Map<number, LegacyUniqueEval>;
-  ownedUmaEntries: OwnedUmaEntry[];
-  unifiedVeterans: ReturnType<typeof projectVeteranGroups>;
-  processedTemplates: CharacterIndexEntry[];
-}
-
-const EMPTY_ACTIVE_TAB_PROJECTION: ActiveTabProjection = {
-  eligibleCardIds: new Set(),
-  uniqueEvalByCardId: new Map(),
-  ownedUmaEntries: [],
-  unifiedVeterans: [],
-  processedTemplates: [],
-};
 
 type PickerTab = VeteranPickerTab;
 type SortBy = VeteranPickerSort;
-const SORT_STORAGE_KEY = "almond_parent_picker_sort";
-const TAB_STORAGE_KEY = "almond_parent_picker_tab";
 
-function loadSort(minmaxEnabled = false): SortBy {
-  try {
-    const v = localStorage.getItem(SORT_STORAGE_KEY);
-    if (v === "minmax" && minmaxEnabled) return v;
-    if (
-      v === "affinity" ||
-      v === "rank_score" ||
-      v === "blue_stars" ||
-      v === "skill_effect" ||
-      v === "unique_tier"
-    ) {
-      return v;
-    }
-  } catch {}
-  return minmaxEnabled ? "minmax" : "affinity";
-}
-
-function loadTab(): PickerTab {
-  try {
-    const v = localStorage.getItem(TAB_STORAGE_KEY);
-    if (v === "recommended" || v === "owned" || v === "veterans" || v === "templates") {
-      return v;
-    }
-  } catch {}
-  return "veterans";
-}
-
-/**
- * A modal must paint before its active source tab evaluates every candidate.
- * This key covers every input that influences the expensive eligibility/unique
- * evaluation while deliberately excluding search and sort, which only change
- * the inexpensive final projection.
- */
-function activeTabEvaluationKey({
-  activeTab,
-  targetCharaId,
-  excludedCharId,
-  contextParent,
-  courseId,
-  runningStyle,
-  veterans,
-  characters,
-  ownedUmas,
-}: {
-  activeTab: PickerTab;
-  targetCharaId: number | null;
-  excludedCharId?: number | null;
-  contextParent?: KyumaruVeteranItem | null;
-  courseId?: number;
-  runningStyle: unknown;
-  veterans: KyumaruVeteranItem[];
-  characters: CharacterIndexEntry[];
-  ownedUmas: Record<string, [number, number]>;
-}) {
-  return JSON.stringify({
-    activeTab,
-    targetCharaId,
-    excludedCharId: excludedCharId ?? null,
-    contextParent: contextParent ? {
-      cardId: contextParent.card_id,
-      trainedCharaId: contextParent.trained_chara_id ?? null,
-      wins: contextParent.win_saddle_id_array ?? [],
-    } : null,
-    courseId: courseId ?? null,
-    runningStyle,
-    veterans: veterans.map((veteran) => ({
-      cardId: veteran.card_id,
-      trainedCharaId: veteran.trained_chara_id ?? null,
-      createdAt: veteran.create_time ?? null,
-      rank: veteran.rank ?? null,
-      rankScore: veteran.rank_score ?? null,
-      wins: veteran.win_saddle_id_array ?? [],
-      factors: veteran.factor_info_array?.map((factor) => factor.factor_id) ?? [],
-    })),
-    characterIds: characters.map((character) => character.id),
-    ownedUmas,
-  });
-}
-
-function cacheProjection<T>(cache: Map<string, T>, key: string, value: T): T {
-  // Search/sort combinations are finite in normal use; retain enough recent
-  // contexts for re-opening a picker without allowing an unbounded session cache.
-  if (cache.size >= 48) cache.clear();
-  cache.set(key, value);
-  return value;
-}
-
-/** White (inherit) version of a character's unique skill, from the generated inherit map. */
-function resolveWhiteUnique(cardId: number): WhiteUniqueInfo | null {
+/** The unique this outfit passes on as a parent: the evolved succession skill for a direct parent, else the white inherit. */
+function resolveWhiteUnique(cardId: number, directParent: boolean): WhiteUniqueInfo | null {
   const chara =
     charactersById.get(cardId) ?? charactersByCharId.get(getCharaIdFromCardId(cardId));
   if (!chara?.uniqueSkillId) return null;
-  const raw = getParentInheritedUnique(chara.uniqueSkillId);
+  const raw = getParentUnique(chara.id, { directParent });
   if (!raw) return null;
   return {
     skillId: raw.id,
@@ -227,18 +120,18 @@ function RecommendedRow({
   return (
     <div
       onClick={onSelect}
-      className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-400/60 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 cursor-pointer transition-colors group"
+      className="group flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] px-2.5 py-2 shadow-[var(--card-shadow)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--bg-raised)]"
     >
-      <span className="w-5 text-right text-xs font-black text-zinc-400 shrink-0">{rank}.</span>
+      <span className="w-5 shrink-0 text-right font-mono text-xs font-bold tabular-nums text-[var(--ink-3)]">{rank}.</span>
 
       <img
         src={getCharacterImageUrl(candidate.charId, candidate.cardId, "01")}
         alt={candidate.nameEn}
-        className="w-9 h-9 rounded-full object-cover object-top bg-zinc-100 dark:bg-zinc-800 shrink-0 border border-zinc-200 dark:border-zinc-700"
+        className="h-9 w-9 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-subtle)] object-cover object-top"
       />
 
-      <div className="flex-1 min-w-0">
-        <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+      <div className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-semibold text-[var(--ink-1)]">
           {candidate.nameEn}
         </span>
         {whiteUnique && (
@@ -249,7 +142,7 @@ function RecommendedRow({
               nameJp: whiteUnique.nameJp,
               rarity: whiteUnique.rarity,
               iconId: whiteUnique.iconId,
-              cardName: `${candidate.nameEn} · white inherit`,
+              cardName: `${candidate.nameEn} · ${candidate.evolvedUnique ? "evolved inherit" : "white inherit"}`,
             }}
             size="xs"
             isParentMode
@@ -259,26 +152,36 @@ function RecommendedRow({
           />
         )}
         {candidate.reasons.length > 0 && (
-          <span className="block text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+          <span className="block truncate text-[10px] text-[var(--ink-2)]">
             {candidate.reasons.join(" · ")}
           </span>
         )}
-        {candidate.geneticWarnings && candidate.geneticWarnings.length > 0 && <p className="mt-0.5 text-[10px] text-amber-800 dark:text-amber-300" title={candidate.geneticWarnings.join("; ")}>
-          <AlertTriangleIcon className="mr-1 inline h-3 w-3 shrink-0" />{candidate.geneticWarnings[0]}{candidate.geneticWarnings.length > 1 ? ` (+${candidate.geneticWarnings.length - 1})` : ""}
-        </p>}
+        {candidate.geneticWarnings && candidate.geneticWarnings.length > 0 && (
+          <p className="mt-0.5 text-[10px] text-[var(--gold-dark)]" title={candidate.geneticWarnings.join("; ")}>
+            <AlertTriangleIcon className="mr-1 inline h-3 w-3 shrink-0" />
+            {candidate.geneticWarnings[0]}
+            {candidate.geneticWarnings.length > 1 ? ` (+${candidate.geneticWarnings.length - 1})` : ""}
+          </p>
+        )}
         {isBorrow && borrowUsed && (
-          <span className="block text-[10px] font-bold text-amber-600 dark:text-amber-400">
-            ⚠ This run's friend borrow is already used
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--gold-dark)]">
+            <AlertTriangleIcon className="h-3 w-3 shrink-0" />
+            This run&apos;s friend borrow is already used
           </span>
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex shrink-0 items-center gap-1.5">
+        {candidate.evolvedUnique && (
+          <Badge size="compact" emphasis="solid" tone="sakura" className="font-bold" title="As a direct parent this outfit passes its evolved inherited unique (assumes you own the outfit)">
+            Evolved
+          </Badge>
+        )}
         {candidate.uniqueEval && (
           <TierChip tier={candidate.uniqueEval.tier ?? "Unrated"} title={candidate.uniqueEval.explanation} />
         )}
         {isBorrow ? (
-          <Badge size="compact" emphasis="solid" tone={borrowUsed ? "neutral" : "amber"} className="font-bold">
+          <Badge size="compact" emphasis="solid" tone={borrowUsed ? "neutral" : "gold"} className="font-bold">
             Borrow
           </Badge>
         ) : candidate.isUntrained ? (
@@ -286,19 +189,20 @@ function RecommendedRow({
             Untrained
           </Badge>
         ) : (
-          <Badge size="compact" emphasis="solid" tone="emerald" className="font-bold" title="Imported Hall of Fame veteran">
+          <Badge size="compact" emphasis="solid" tone="turf" className="font-bold" title="Imported Hall of Fame veteran">
             HoF{candidate.blueStarsTotal ? ` · ${candidate.blueStarsTotal}★` : ""}
           </Badge>
         )}
 
-        <span className="text-base font-black text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+        <span className="shrink-0 font-mono text-base font-bold tabular-nums text-[var(--gold-dark)] dark:text-[var(--gold)]">
           {candidate.totalScore}
         </span>
 
         <AppButton
-          variant="quiet"
+          variant="secondary"
+          size="sm"
           onPress={onSelect}
-          className="text-[10px] font-bold px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 group-hover:bg-emerald-600 group-hover:text-white shrink-0 cursor-pointer transition-colors"
+          className="shrink-0 group-hover:border-black/15 group-hover:bg-[var(--turf-fill)] group-hover:text-white"
         >
           Select →
         </AppButton>
@@ -310,20 +214,24 @@ function RecommendedRow({
 function RecommendedTabContent({
   recommendations,
   sortBy,
+  search,
+  directParent,
   onSelect,
 }: {
   recommendations: PickerRecommendations;
   sortBy: SortBy;
+  directParent: boolean;
+  search: string;
   onSelect: (candidate: LegacyCandidate) => void;
 }) {
   const { borrowUsed, runLabel, contextNote } = recommendations;
   const owned = useMemo(
-    () => sortRecommended(recommendations.owned, sortBy),
-    [recommendations.owned, sortBy]
+    () => sortRecommended(searchRecommended(recommendations.owned, search), sortBy),
+    [recommendations.owned, search, sortBy]
   );
   const borrow = useMemo(
-    () => sortRecommended(recommendations.borrow, sortBy),
-    [recommendations.borrow, sortBy]
+    () => sortRecommended(searchRecommended(recommendations.borrow, search), sortBy),
+    [recommendations.borrow, search, sortBy]
   );
 
   const borrowBadgeLabel = borrowUsed
@@ -332,8 +240,8 @@ function RecommendedTabContent({
 
   if (owned.length === 0 && borrow.length === 0) {
     return (
-      <div className="py-16 text-center text-xs text-zinc-500">
-        No recommended candidates. All characters may be filtered out by the track/style rule.
+      <div className="py-16 text-center text-xs text-[var(--ink-3)]">
+        {search.trim() ? "No recommended candidates match the search." : "No recommended candidates. All characters may be filtered out by the track/style rule."}
       </div>
     );
   }
@@ -341,27 +249,27 @@ function RecommendedTabContent({
   return (
     <div className="space-y-5">
       {contextNote && (
-        <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">
+        <p className="rounded-lg border border-[var(--turf-line)] bg-[var(--turf-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--turf-ink)]">
           {contextNote}
         </p>
       )}
 
       <section>
-        <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
-          Your Umas <span className="text-zinc-400 font-medium">({owned.length})</span>
+        <h4 className="mb-1.5 text-xs font-semibold text-[var(--ink-1)]">
+          Your Umas <span className="font-mono font-medium tabular-nums text-[var(--ink-3)]">({owned.length})</span>
         </h4>
         {owned.length === 0 ? (
-          <p className="text-[11px] text-zinc-400 px-1 py-1.5">
+          <p className="px-1 py-1.5 text-[11px] text-[var(--ink-3)]">
             No imported veterans or promising untrained Umas for this slot. Use a friend borrow below.
           </p>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             {owned.map((c, i) => (
               <RecommendedRow
                 key={c.charId}
                 rank={i + 1}
                 candidate={c}
-                whiteUnique={resolveWhiteUnique(c.cardId)}
+                whiteUnique={resolveWhiteUnique(c.cardId, directParent)}
                 isBorrow={false}
                 borrowUsed={false}
                 onSelect={() => onSelect(c)}
@@ -372,26 +280,26 @@ function RecommendedTabContent({
       </section>
 
       <section>
-        <div className="flex items-center justify-between mb-1.5">
-          <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
-            Friend Borrow <span className="text-zinc-400 font-medium">({borrow.length})</span>
+        <div className="mb-1.5 flex items-center justify-between">
+          <h4 className="text-xs font-semibold text-[var(--ink-1)]">
+            Friend Borrow <span className="font-mono font-medium tabular-nums text-[var(--ink-3)]">({borrow.length})</span>
           </h4>
-          <Badge size="compact" emphasis="solid" tone={borrowUsed ? "neutral" : "amber"} className="font-bold">
+          <Badge size="compact" emphasis="solid" tone={borrowUsed ? "neutral" : "gold"} className="font-bold">
             {borrowBadgeLabel}
           </Badge>
         </div>
         {borrow.length === 0 ? (
-          <p className="text-[11px] text-zinc-400 px-1 py-1.5">
+          <p className="px-1 py-1.5 text-[11px] text-[var(--ink-3)]">
             No borrow candidates with affinity data for this slot.
           </p>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             {borrow.map((c, i) => (
               <RecommendedRow
                 key={c.charId}
                 rank={i + 1}
                 candidate={c}
-                whiteUnique={resolveWhiteUnique(c.cardId)}
+                whiteUnique={resolveWhiteUnique(c.cardId, directParent)}
                 isBorrow
                 borrowUsed={borrowUsed}
                 onSelect={() => onSelect(c)}
@@ -415,24 +323,24 @@ function OwnedUmaRow({
   return (
     <div
       onClick={onSelect}
-      className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-400/60 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 cursor-pointer transition-colors group"
+      className="group flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] px-2.5 py-2 shadow-[var(--card-shadow)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--bg-raised)]"
     >
       <img
         src={getCharacterImageUrl(entry.chara.charId, entry.chara.id, "01")}
         alt={entry.chara.nameEn}
-        className="w-9 h-9 rounded-full object-cover object-top bg-zinc-100 dark:bg-zinc-800 shrink-0 border border-zinc-200 dark:border-zinc-700"
+        className="h-9 w-9 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-subtle)] object-cover object-top"
       />
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-xs font-semibold text-[var(--ink-1)]">
             {entry.chara.nameEn}
           </span>
-          <span className="text-[9px] font-semibold text-amber-500 shrink-0">
+          <span className="shrink-0 text-[9px] font-semibold text-[var(--gold-dark)] dark:text-[var(--gold)]">
             {"★".repeat(entry.ownedRarity)}
           </span>
           <span
-            className="text-[9px] font-bold text-zinc-400 dark:text-zinc-500 shrink-0"
+            className="shrink-0 font-mono text-[9px] font-semibold tabular-nums text-[var(--ink-3)]"
             title="Talent level from your Collection"
           >
             T{entry.ownedTalent}
@@ -457,18 +365,22 @@ function OwnedUmaRow({
           />
         )}
 
-        <span className="block text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
-          🔗 {entry.sharedG1WithParent} G1 w/ parent · {entry.sharedG1WithTrainee} G1 w/ trainee · 🏆{" "}
-          {entry.careerG1Count} Career G1s
+        <span className="inline-flex flex-wrap items-center gap-1 truncate text-[10px] text-[var(--ink-2)]">
+          <LinkIcon className="h-3 w-3 shrink-0" />
+          <span>
+            {entry.sharedG1WithParent} G1 w/ parent · {entry.sharedG1WithTrainee} G1 w/ trainee ·
+          </span>
+          <TrophyIcon className="h-3 w-3 shrink-0 text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+          <span>{entry.careerG1Count} Career G1s</span>
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex shrink-0 items-center gap-1.5">
         {entry.uniqueEval && (
           <TierChip tier={entry.uniqueEval.tier ?? "Unrated"} title={entry.uniqueEval.explanation} />
         )}
         {entry.hasHofRuns ? (
-          <Badge size="compact" emphasis="solid" tone="emerald" className="font-bold" title="This Uma also has imported Hall of Fame runs">
+          <Badge size="compact" emphasis="solid" tone="turf" className="font-bold" title="This Uma also has imported Hall of Fame runs">
             HoF
           </Badge>
         ) : (
@@ -477,14 +389,15 @@ function OwnedUmaRow({
           </Badge>
         )}
 
-        <span className="text-base font-black text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+        <span className="shrink-0 font-mono text-base font-bold tabular-nums text-[var(--gold-dark)] dark:text-[var(--gold)]">
           +{entry.affTotal}
         </span>
 
         <AppButton
-          variant="quiet"
+          variant="secondary"
+          size="sm"
           onPress={onSelect}
-          className="text-[10px] font-bold px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 group-hover:bg-emerald-600 group-hover:text-white shrink-0 cursor-pointer transition-colors"
+          className="shrink-0 group-hover:border-black/15 group-hover:bg-[var(--turf-fill)] group-hover:text-white"
         >
           Select →
         </AppButton>
@@ -508,25 +421,25 @@ function OwnedTabContent({
 }) {
   if (!hasTarget) {
     return (
-      <div className="py-16 text-center text-xs text-zinc-500">
+      <div className="py-16 text-center text-xs text-[var(--ink-3)]">
         Select a target trainee first to score your owned Umas.
       </div>
     );
   }
   if (entries.length === 0) {
     return (
-      <div className="py-16 text-center text-xs text-zinc-500">
+      <div className="py-16 text-center text-xs text-[var(--ink-3)]">
         No owned Umas match. Mark Umas as owned in the Collection to see them here.
       </div>
     );
   }
   return (
     <div className="space-y-3">
-      <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">
+      <p className="rounded-lg border border-[var(--turf-line)] bg-[var(--turf-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--turf-ink)]">
         Owned Umas from your Collection — scored as potential parents via their career G1
         schedule. Selecting one uses your own Uma (no friend borrow needed).
       </p>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         {entries.map((entry) => (
           <OwnedUmaRow key={entry.chara.id} entry={entry} onSelect={() => onSelect(entry)} />
         ))}
@@ -539,9 +452,9 @@ function OwnedTabContent({
 function ShowMoreButton({ onClick }: { onClick: () => void }) {
   return (
     <AppButton
-      variant="quiet"
+      variant="secondary"
       onPress={onClick}
-      className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+      className="w-full"
     >
       Show more
     </AppButton>
@@ -565,6 +478,7 @@ export default function VeteranPickerModal({
   contextParent,
   initialTab,
   minmaxEnabled = false,
+  directParent = false,
 }: VeteranPickerModalProps) {
   const { state: vmState, commands: vmCommands } = useVeteranPickerViewModel({
     isOpen,
@@ -575,11 +489,13 @@ export default function VeteranPickerModal({
     characters,
     minmaxEnabled,
     initialTab,
+    directParent,
   });
 
   const {
     activeTab,
-    sortBy: savedSortBy,
+    sortBy,
+    sortAvailable,
     search,
     normalizedSearch,
     activeTabProjection,
@@ -599,7 +515,6 @@ export default function VeteranPickerModal({
   } = vmCommands;
 
   const hasRecommendations = Boolean(recommendations || recommendationsLoading || recommendationsError);
-  const sortBy = savedSortBy === "minmax" && activeTab !== "recommended" ? "affinity" : savedSortBy;
   const [visibleLimit, setVisibleLimit] = useState(36);
 
   useEffect(() => {
@@ -646,23 +561,25 @@ export default function VeteranPickerModal({
       className="h-[85dvh]"
       bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       header={
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="flex items-center justify-between border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-5 py-3.5 text-white">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+              <h3 className="text-base font-bold text-white">
                 Select {slotLabel}
               </h3>
-              <Badge size="compact" tone="emerald" className="font-bold">
-                {tabContentLoading ? "Loading…" : activeTab === "veterans"
+              <Badge size="compact" tone="gold" emphasis="solid" className="font-mono font-semibold tabular-nums">
+                {activeTab === "recommended"
+                  ? recommendations ? recommendedCountLabel(recommendations, search) : recommendationsError ? "Unavailable" : "Loading…"
+                  : tabContentLoading ? "Loading…" : activeTab === "veterans"
                   ? `${unifiedVeterans.length} Umas (${veterans.length} Runs)`
                   : activeTab === "owned"
-                  ? `${ownedUmaEntries.length} Owned`
-                  : `${processedTemplates.length} Characters`}
+                    ? `${ownedUmaEntries.length} Owned`
+                    : `${processedTemplates.length} Characters`}
               </Badge>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-white/80">
               {targetCharaId
-                ? "Sorted by compatibility affinity with the selected Trainee."
+                ? `Sorted by ${SORT_LABELS[sortBy]}.`
                 : "Select a horse from your Hall of Fame or character roster."}
             </p>
           </div>
@@ -671,7 +588,7 @@ export default function VeteranPickerModal({
             onPress={onClose}
             iconOnly
             aria-label="Close veteran picker"
-            className="w-8 h-8 rounded-xl flex items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="rounded-lg border border-white/20 bg-black/20 text-white hover:bg-black/35 hover:text-white"
           >
             <XIcon className="h-4 w-4" />
           </AppButton>
@@ -680,42 +597,46 @@ export default function VeteranPickerModal({
     >
       <Tabs selectedKey={activeTab} onSelectionChange={(key) => setActiveTab(key as PickerTab)} className="flex min-h-0 flex-1 flex-col">
         {/* Source Tabs & Controls */}
-        <div className="flex flex-col gap-2 border-b border-zinc-100 bg-zinc-50/50 p-3 dark:border-zinc-800/80 dark:bg-zinc-950/40">
-          <TabList aria-label="Candidate sources" className={`grid w-full grid-cols-2 gap-1 rounded-lg bg-zinc-200/60 p-0.5 dark:bg-zinc-800/60 ${hasRecommendations ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+        <div className="flex flex-col gap-2.5 border-b border-[var(--divider)] bg-[var(--bg-subtle)] p-3">
+          <TabList aria-label="Candidate sources" className={`grid w-full grid-cols-2 gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-canvas)] p-1 ${hasRecommendations ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
             {hasRecommendations && (
-              <Tab id="recommended"
-                className={`flex min-h-8 min-w-0 items-center justify-center rounded-md px-2 py-1 text-center text-[11px] font-semibold leading-tight transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${
+              <Tab
+                id="recommended"
+                className={`flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-center text-[11px] font-semibold leading-tight outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-8 ${
                   activeTab === "recommended"
-                    ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    ? "bg-[var(--bg-panel)] text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                    : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
                 }`}
               >
-                <StarIcon className="mr-1 inline h-3.5 w-3.5" /> Recommended
+                <StarIcon className="mr-1 inline h-3.5 w-3.5 text-[var(--gold-dark)] dark:text-[var(--gold)]" /> Recommended
               </Tab>
             )}
-            <Tab id="owned"
-              className={`flex min-h-8 min-w-0 items-center justify-center rounded-md px-2 py-1 text-center text-[11px] font-semibold leading-tight transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${
+            <Tab
+              id="owned"
+              className={`flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-center text-[11px] font-semibold leading-tight outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-8 ${
                 activeTab === "owned"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                  ? "bg-[var(--bg-panel)] text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                  : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
             >
               Owned Umas
             </Tab>
-            <Tab id="veterans"
-              className={`flex min-h-8 min-w-0 items-center justify-center rounded-md px-2 py-1 text-center text-[11px] font-semibold leading-tight transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${
+            <Tab
+              id="veterans"
+              className={`flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-center text-[11px] font-semibold leading-tight outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-8 ${
                 activeTab === "veterans"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                  ? "bg-[var(--bg-panel)] text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                  : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
             >
               My Hall of Fame ({veterans.length})
             </Tab>
-            <Tab id="templates"
-              className={`flex min-h-8 min-w-0 items-center justify-center rounded-md px-2 py-1 text-center text-[11px] font-semibold leading-tight transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 ${
+            <Tab
+              id="templates"
+              className={`flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-center text-[11px] font-semibold leading-tight outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-8 ${
                 activeTab === "templates"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                  ? "bg-[var(--bg-panel)] text-[var(--ink-1)] shadow-[var(--card-shadow)]"
+                  : "text-[var(--ink-2)] hover:text-[var(--ink-1)]"
               }`}
             >
               All Character Templates
@@ -727,7 +648,6 @@ export default function VeteranPickerModal({
               value={search}
               onChange={setSearch}
               placeholder="Search by name..."
-              inputClassName="min-h-8 w-full rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-900 outline-none placeholder-zinc-400 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
             <AppSelect
               value={sortBy}
@@ -735,17 +655,19 @@ export default function VeteranPickerModal({
               className="w-full"
               label="Sort candidates"
               triggerLabel="Sort"
-              options={[...(minmaxEnabled ? [{ value: "minmax", label: "Minmax Genetics", disabled: activeTab !== "recommended" }] : []), { value: "affinity", label: "Compatibility Affinity", disabled: !targetCharaId }, { value: "rank_score", label: "Evaluation Score" }, { value: "blue_stars", label: "Lineage Blue Stars" }, { value: "skill_effect", label: "Unique Skill Effect", disabled: !course }, { value: "unique_tier", label: "Unique Rating (S/A/B/C)", disabled: !course }]}
+              options={[...(minmaxEnabled ? [{ value: "minmax", label: SORT_LABELS.minmax, disabled: !sortAvailable.minmax }] : []), { value: "affinity", label: SORT_LABELS.affinity, disabled: !sortAvailable.affinity }, { value: "rank_score", label: SORT_LABELS.rank_score, disabled: !sortAvailable.rank_score }, { value: "blue_stars", label: SORT_LABELS.blue_stars, disabled: !sortAvailable.blue_stars }, { value: "skill_effect", label: SORT_LABELS.skill_effect, disabled: !sortAvailable.skill_effect }, { value: "unique_tier", label: SORT_LABELS.unique_tier, disabled: !sortAvailable.unique_tier }]}
             />
           </div>
         </div>
 
         {/* Content Body */}
-        <TabPanel id={activeTab} className="min-h-0 flex-1 overflow-y-auto p-4 outline-none">
+        <TabPanel id={activeTab} className="min-h-0 flex-1 overflow-y-auto bg-[var(--bg-canvas)] p-4 outline-none">
           {activeTab === "recommended" && recommendations ? (
             <RecommendedTabContent
               recommendations={recommendations}
               sortBy={sortBy}
+              search={search}
+              directParent={directParent}
               onSelect={(candidate) => {
                 if (onSelectCandidate) {
                   onSelectCandidate(candidate);
@@ -762,11 +684,11 @@ export default function VeteranPickerModal({
               className="py-16"
             />
           ) : activeTab === "recommended" && recommendationsError ? (
-            <div className="py-16 text-center text-xs text-rose-600 dark:text-rose-400" role="alert">
+            <div className="py-16 text-center text-xs text-[var(--sakura-dark)] dark:text-[#F9A8C4]" role="alert">
               {recommendationsError}
             </div>
           ) : tabContentError ? (
-            <div className="py-16 text-center text-xs text-rose-600 dark:text-rose-400" role="alert">
+            <div className="py-16 text-center text-xs text-[var(--sakura-dark)] dark:text-[#F9A8C4]" role="alert">
               {tabContentError}
             </div>
           ) : tabContentLoading ? (
@@ -787,7 +709,7 @@ export default function VeteranPickerModal({
             />
           ) : activeTab === "veterans" ? (
             unifiedVeterans.length === 0 ? (
-              <div className="py-16 text-center text-xs text-zinc-500">
+              <div className="py-16 text-center text-xs text-[var(--ink-3)]">
                 No veterans match the search or criteria.
               </div>
             ) : (
@@ -806,16 +728,16 @@ export default function VeteranPickerModal({
                   return (
                     <div
                       key={charId}
-                      className={`rounded-2xl border transition-all ${
+                      className={`rounded-xl border shadow-[var(--card-shadow)] transition-colors ${
                         isExpanded
-                          ? "border-emerald-500/80 bg-emerald-50/15 dark:bg-emerald-950/15 shadow-sm"
-                          : "border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700 shadow-2xs"
+                          ? "border-[var(--turf)] bg-[var(--bg-panel)] ring-1 ring-[var(--turf)]/30"
+                          : "border-[var(--line)] bg-[var(--bg-panel)] hover:border-[var(--line-strong)]"
                       }`}
                     >
                       {/* Primary Uma Header Card */}
-                      <div className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                      <div className="flex flex-col justify-between gap-3 p-3 sm:flex-row sm:items-center sm:p-3.5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)]">
                             <img
                               src={avatarUrl}
                               alt={group.nameEn}
@@ -828,28 +750,28 @@ export default function VeteranPickerModal({
                           </div>
 
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="truncate text-xs font-semibold text-[var(--ink-1)]">
                                 {group.nameEn}
                               </h4>
                               {group.affinity !== null && (
-                                <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                                <span className="shrink-0 rounded-md border border-[var(--turf-line)] bg-[var(--turf-soft)] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[var(--turf-ink)]">
                                   +{group.affinity} Aff
                                 </span>
                               )}
                               {group.runCount > 1 && (
-                                <Badge size="standard" tone="blue" className="font-bold">
+                                <Badge size="standard" tone="blue" className="font-semibold">
                                   {group.runCount} Runs in HoF
                                 </Badge>
                               )}
                             </div>
 
-                            <p className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                            <p className="mt-0.5 truncate text-[10px] text-[var(--ink-2)]">
                               {group.titleEn || `Costume ${group.cardId}`}
                             </p>
 
                             {/* Representative factors */}
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                               <div className="flex items-center gap-1">
                                 <img
                                   src={rankIconSrc}
@@ -859,26 +781,29 @@ export default function VeteranPickerModal({
                                     e.currentTarget.style.display = "none";
                                   }}
                                 />
-                                <span className="text-[10px] font-bold text-zinc-700 dark:text-zinc-300">
+                                <span className="font-mono text-[10px] font-semibold tabular-nums text-[var(--ink-1)]">
                                   {vet.rank_score?.toLocaleString()} pts
                                 </span>
                               </div>
 
-                              <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
-                                🔵 {lineage.total}★ Blue
+                              <span className="inline-flex items-center gap-1 rounded-md border border-[#549EE0]/35 bg-[var(--pill-inherit-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--pill-inherit-fg)]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#3A84C8]" aria-hidden="true" />
+                                {lineage.total}★ Blue
                               </span>
                               {blueFactor && (
-                                <span className="px-1.5 py-0.2 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                                <span className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-2)]">
                                   {blueFactor.name} {"★".repeat(blueFactor.stars)}
                                 </span>
                               )}
                               {pinkFactor && (
-                                <span className="px-1.5 py-0.2 rounded-md text-[10px] font-medium bg-pink-500/10 text-pink-700 dark:text-pink-300">
-                                  🌸 {pinkFactor.name} {"★".repeat(pinkFactor.stars)}
+                                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sakura-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sakura)]" aria-hidden="true" />
+                                  {pinkFactor.name} {"★".repeat(pinkFactor.stars)}
                                 </span>
                               )}
-                              <span className="text-[10px] text-zinc-400">
-                                🏆 {vet.win_saddle_id_array?.length || 0} Wins
+                              <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-[var(--ink-3)]">
+                                <TrophyIcon className="h-3 w-3 text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+                                {vet.win_saddle_id_array?.length || 0} Wins
                               </span>
                             </div>
 
@@ -906,7 +831,7 @@ export default function VeteranPickerModal({
                                         title={group.uniqueEval.explanation}
                                       />
                                     )}
-                                    <Badge size="compact" emphasis="solid" tone="emerald" className="font-bold" title="Imported Hall of Fame veteran">
+                                    <Badge size="compact" emphasis="solid" tone="turf" className="font-bold" title="Imported Hall of Fame veteran">
                                       HoF
                                     </Badge>
                                   </>
@@ -917,24 +842,34 @@ export default function VeteranPickerModal({
                         </div>
 
                         {/* Actions: Select or Expand */}
-                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
                           {group.runCount > 1 && (
                             <AppButton
-                              variant="quiet"
+                              variant="secondary"
+                              size="sm"
                               onPress={() => setExpandedCharId(isExpanded ? null : charId)}
-                              className="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700/80 cursor-pointer transition-colors"
                             >
-                              {isExpanded ? "▲ Hide Runs" : `▼ View ${group.runCount} Runs`}
+                              {isExpanded ? (
+                                <>
+                                  <ChevronUpIcon className="h-3.5 w-3.5" />
+                                  <span>Hide Runs</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ChevronDownIcon className="h-3.5 w-3.5" />
+                                  <span>View {group.runCount} Runs</span>
+                                </>
+                              )}
                             </AppButton>
                           )}
 
                           <AppButton
-                            variant="quiet"
+                            variant="primary"
+                            size="sm"
                             onPress={() => {
                               onSelectVeteran(vet);
                               onClose();
                             }}
-                            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-all ease-out-quart duration-150"
                           >
                             {group.runCount > 1 ? "Select Best Run →" : "Select →"}
                           </AppButton>
@@ -943,8 +878,8 @@ export default function VeteranPickerModal({
 
                       {/* Expandable Accordion: List all runs for this Uma */}
                       {isExpanded && group.runCount > 1 && (
-                        <div className="border-t border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-950/40 p-3 flex flex-col gap-2 animate-in fade-in duration-200 ease-out-quart">
-                          <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 px-1">
+                        <div className="flex flex-col gap-2 rounded-b-xl border-t border-[var(--divider)] bg-[var(--bg-subtle)] p-3 animate-in fade-in duration-200 ease-out-quart">
+                          <p className="px-1 text-[11px] font-semibold text-[var(--ink-2)]">
                             Select a specific training run for {group.nameEn}:
                           </p>
                           <div className="grid grid-cols-1 gap-2">
@@ -959,19 +894,19 @@ export default function VeteranPickerModal({
                               return (
                                 <div
                                   key={run.trained_chara_id || idx}
-                                  className="flex items-center justify-between p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-500/60 shadow-2xs transition-all"
+                                  className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-2.5 shadow-[var(--card-shadow)] transition-colors hover:border-[var(--sakura)]"
                                 >
-                                  <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-                                    <span className="text-[11px] font-bold text-zinc-400 dark:text-zinc-500 w-14 shrink-0">
+                                  <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                                    <span className="w-14 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-[var(--ink-3)]">
                                       Run #{idx + 1}
                                       {isPrimary && (
-                                        <span className="ml-1 text-[9px] text-emerald-600 dark:text-emerald-400 font-extrabold">
+                                        <span className="ml-1 text-[9px] font-bold text-[var(--turf-ink)]">
                                           (Best)
                                         </span>
                                       )}
                                     </span>
 
-                                    <div className="flex items-center gap-1 shrink-0">
+                                    <div className="flex shrink-0 items-center gap-1">
                                       <img
                                         src={runRankIcon}
                                         alt={`Rank ${run.rank}`}
@@ -980,39 +915,43 @@ export default function VeteranPickerModal({
                                           e.currentTarget.style.display = "none";
                                         }}
                                       />
-                                      <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--ink-1)]">
                                         {run.rank_score?.toLocaleString()} pts
                                       </span>
                                     </div>
 
-                                    <span className="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20 shrink-0">
-                                      🔵 {runLineage.total}★ Blue
+                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#549EE0]/35 bg-[var(--pill-inherit-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--pill-inherit-fg)]">
+                                      <span className="h-1.5 w-1.5 rounded-full bg-[#3A84C8]" aria-hidden="true" />
+                                      {runLineage.total}★ Blue
                                     </span>
 
                                     {runBlue && (
-                                      <span className="px-1.5 py-0.2 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 shrink-0">
+                                      <span className="shrink-0 rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-2)]">
                                         {runBlue.name} {"★".repeat(runBlue.stars)}
                                       </span>
                                     )}
 
                                     {runPink && (
-                                      <span className="px-1.5 py-0.2 rounded-md text-[10px] font-medium bg-pink-500/10 text-pink-700 dark:text-pink-300 shrink-0">
-                                        🌸 {runPink.name} {"★".repeat(runPink.stars)}
+                                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--sakura-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sakura)]" aria-hidden="true" />
+                                        {runPink.name} {"★".repeat(runPink.stars)}
                                       </span>
                                     )}
 
-                                    <span className="text-[10px] text-zinc-400 shrink-0">
-                                      🏆 {run.win_saddle_id_array?.length || 0} Wins
+                                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] tabular-nums text-[var(--ink-3)]">
+                                      <TrophyIcon className="h-3 w-3 text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+                                      {run.win_saddle_id_array?.length || 0} Wins
                                     </span>
                                   </div>
 
                                   <AppButton
-                                    variant="quiet"
+                                    variant="secondary"
+                                    size="sm"
                                     onPress={() => {
                                       onSelectVeteran(run);
                                       onClose();
                                     }}
-                                    className="px-3 py-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-all cursor-pointer shrink-0 ml-2"
+                                    className="ml-2 shrink-0"
                                   >
                                     Use Run #{idx + 1}
                                   </AppButton>
@@ -1032,29 +971,29 @@ export default function VeteranPickerModal({
             )
           ) : (
             processedTemplates.length === 0 ? (
-              <div className="py-16 text-center text-xs text-zinc-500">
+              <div className="py-16 text-center text-xs text-[var(--ink-3)]">
                 No character templates match the search.
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {processedTemplates.slice(0, visibleLimit).map((chara) => {
                   const avatarUrl = getCharacterImageUrl(chara.charId, chara.id);
                   const affResult = targetCharaId
                     ? calculateAffinity({ card_id: chara.id }, targetCharaId)
                     : null;
-                  const whiteUnique = resolveWhiteUnique(chara.id);
+                  const whiteUnique = resolveWhiteUnique(chara.id, directParent);
                   const uniqueEval = uniqueEvalByCardId.get(chara.id);
 
                   return (
                     <div
                       key={chara.id}
-                      className="group grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-2.5 p-2.5 border-b border-zinc-100 dark:border-zinc-800/80 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20 text-left transition-colors"
+                      className="group grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-2.5 text-left shadow-[var(--card-shadow)] transition-colors hover:border-[var(--sakura)] hover:bg-[var(--bg-raised)]"
                     >
-                      <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                      <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)]">
                         <img
                           src={avatarUrl}
                           alt={chara.nameEn}
-                          className="h-full w-full object-contain filter drop-shadow-2xs group-hover:scale-105 transition-transform duration-200 ease-out-quart"
+                          className="h-full w-full object-contain filter drop-shadow-2xs transition-transform duration-200 ease-out-quart group-hover:scale-105"
                           loading="lazy"
                           onError={(e) => {
                             (e.target as HTMLImageElement).style.opacity = "0";
@@ -1063,19 +1002,19 @@ export default function VeteranPickerModal({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
-                          <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                          <h4 className="truncate text-xs font-semibold text-[var(--ink-1)] group-hover:text-[var(--turf-ink)]">
                             {chara.nameEn}
                           </h4>
                           {affResult && (
-                            <span className="shrink-0 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="shrink-0 font-mono text-[10px] font-bold tabular-nums text-[var(--turf-ink)]">
                               +{affResult.total}
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+                        <p className="truncate text-[10px] text-[var(--ink-2)]">
                           {chara.titleEn || chara.titleJp || `Costume ${chara.variant}`}
                         </p>
-                        <span className="text-[10px] font-semibold text-amber-500">
+                        <span className="text-[10px] font-semibold text-[var(--gold-dark)] dark:text-[var(--gold)]">
                           {"★".repeat(chara.rarity)}
                         </span>
                         {whiteUnique && (
@@ -1110,16 +1049,18 @@ export default function VeteranPickerModal({
                         variant="secondary"
                         className="col-span-2 w-full"
                         aria-label={`Select ${chara.nameEn} template`}
-                      onPress={() => {
-                        if (onSelectCharacterTemplate) {
-                          onSelectCharacterTemplate(chara);
-                        } else {
-                          // convert character to minimal veteran stub
-                          onSelectVeteran(createCharacterVeteranTemplate(chara));
-                        }
-                        onClose();
-                      }}
-                      >Select</AppButton>
+                        onPress={() => {
+                          if (onSelectCharacterTemplate) {
+                            onSelectCharacterTemplate(chara);
+                          } else {
+                            // convert character to minimal veteran stub
+                            onSelectVeteran(createCharacterVeteranTemplate(chara));
+                          }
+                          onClose();
+                        }}
+                      >
+                        Select
+                      </AppButton>
                     </div>
                   );
                 })}

@@ -34,19 +34,19 @@ export function SpecialValueDetails({ resolutions, selectedUma }: {
                 {item.label ?? SKILL_SCALING_LABELS[item.code] ?? `Effect scaling ${item.code}`}
               </span>
               {item.status !== "resolved" && (
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${assumed ? "bg-amber-200 text-amber-950 dark:bg-amber-900/70 dark:text-amber-100" : "bg-rose-200 text-rose-950 dark:bg-rose-900/70 dark:text-rose-100"}`}>
+                <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase ${assumed ? "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200" : "bg-rose-100 text-rose-900 dark:bg-rose-900/70 dark:text-rose-100"}`}>
                   {item.status}
                 </span>
               )}
             </div>
-            {item.reason && <p className="mt-1 text-[11px] leading-4 text-zinc-700 dark:text-zinc-300">
+            {item.reason && <p className="mt-1 text-[11px] leading-4 text-[var(--ink-1)]/90">
               {assumed && item.code === 30 ? "Using the maximum effect value because Fan Love data is unavailable." : item.reason}
             </p>}
             {visibleInputs.length > 0 && <>
-              <p className="mt-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 text-[10px] font-medium text-[var(--ink-2)]">
                 {assumed ? "Assumed scaling inputs:" : "Inputs needed to calculate the race-specific value:"}
               </p>
-              <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11px] leading-4 text-zinc-700 dark:text-zinc-300">
+              <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11px] leading-4 text-[var(--ink-1)]/90">
                 {visibleInputs.map(need => <li key={need}>{need}</li>)}
               </ul>
             </>}

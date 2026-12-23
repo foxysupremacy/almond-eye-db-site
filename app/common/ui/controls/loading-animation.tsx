@@ -194,7 +194,7 @@ export function LoadingAnimation({
             className={`col-start-1 row-start-1 w-auto max-w-full ${CLIP_HEIGHT[resolvedSize]} ${phase === "exit" ? "" : "hidden"}`}
           />
         </div>
-        {resting ? <p className="text-xs text-zinc-400">{label}</p> : null}
+        {resting ? <p className="text-xs text-[var(--ink-3)]">{label}</p> : null}
       </div>
     </div>
   );
@@ -241,7 +241,7 @@ function StaticMark({
           aria-hidden="true"
           className={`w-auto max-w-full ${CLIP_HEIGHT[size]}`}
         />
-        <p className="text-xs text-zinc-400">{label}</p>
+        <p className="text-xs text-[var(--ink-3)]">{label}</p>
       </div>
     </div>
   );
@@ -259,9 +259,9 @@ function DefaultSpinner({
   fill: boolean;
 }) {
   const spinner = (
-    <span className={`animate-spin rounded-full border-emerald-500 border-t-transparent ${SPINNER_SIZE[size]}`} />
+    <span className={`animate-spin rounded-full border-[var(--turf)] border-t-transparent ${SPINNER_SIZE[size]}`} />
   );
-  const text = <span className="text-xs text-zinc-400">{label}</span>;
+  const text = <span className="text-xs text-[var(--ink-3)]">{label}</span>;
   if (variant === "inline") {
     return (
       <span role="status" className="inline-flex items-center gap-2">

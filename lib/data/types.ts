@@ -453,3 +453,10 @@ export interface CardMeta {
   type: string | null;
   urlName: string;
 }
+
+export interface SuccessionEvoEntry {
+  parentCardId: number;
+  baseSkillId: number;
+  skillId: number;
+  startDate?: number;
+}

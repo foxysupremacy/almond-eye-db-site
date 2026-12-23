@@ -3,12 +3,22 @@
 import { Button } from "react-aria-components/Button";
 
 import { type CharacterIndexEntry, getCharacterImageUrl } from "@/lib/api";
+import { getAptitudeGradeStyle } from "@/app/common/ui/primitives/aptitude-grade-grid";
 
 interface CharacterItemProps {
   character: CharacterIndexEntry;
   details: [number, number] | undefined;
   onSelect: (character: CharacterIndexEntry) => void;
 }
+
+const COMPACT_APTITUDE_SLOTS = [
+  { idx: 0, label: "Turf" },
+  { idx: 1, label: "Dirt" },
+  { idx: 2, label: "Sht" },
+  { idx: 3, label: "Mil" },
+  { idx: 4, label: "Med" },
+  { idx: 5, label: "Lng" },
+] as const;
 
 export function CharacterItem({
   character,
@@ -17,52 +27,73 @@ export function CharacterItem({
 }: CharacterItemProps) {
   const isOwned = details !== undefined;
   const [currentStars, currentTalent] = details || [character.rarity, 1];
+  const topAptitudes = COMPACT_APTITUDE_SLOTS.filter((slot) => {
+    const g = (character.aptitude?.[slot.idx] || "").toUpperCase();
+    return g === "S" || g === "A";
+  }).slice(0, 3);
 
   return (
     <Button
       onPress={() => onSelect(character)}
-      className={`group text-left outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 flex flex-col justify-between rounded-2xl border p-2 sm:p-2.5 transition-all cursor-pointer select-none bg-white dark:bg-zinc-900/90 active:scale-[0.98] ${
-        isOwned
-          ? currentStars === 5
-            ? "border-sky-500/50 shadow-xs ring-1 ring-sky-500/20 hover:border-sky-500 hover:shadow-md"
-            : "border-zinc-200 dark:border-zinc-800 shadow-2xs hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-md"
-        : "border-zinc-200 dark:border-zinc-800 shadow-2xs hover:border-emerald-500/50 hover:shadow-md"
+      className={`group flex cursor-pointer select-none flex-col justify-between rounded-xl border bg-[var(--bg-panel)] p-2 text-left shadow-[var(--card-shadow)] outline-none transition-[border-color,background-color,box-shadow,transform] duration-150 hover:border-[var(--sakura)] hover:bg-[var(--bg-raised)] hover:shadow-[var(--card-shadow-hover)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 active:scale-[0.98] sm:p-2.5 ${
+        isOwned && currentStars === 5
+          ? "border-[var(--gold)]/75 ring-1 ring-[var(--gold)]/25"
+          : "border-[var(--line)]"
       }`}
     >
       <div>
-        {/* Avatar from CDN with True Frame Alignment */}
-        <div className="relative aspect-square w-full mb-1 overflow-hidden rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+        {/* Avatar from CDN with unified 8px radius */}
+        <div className="relative mb-1.5 aspect-square w-full overflow-hidden rounded-lg bg-[var(--bg-subtle)]">
           <img
             src={character.imgUrl}
             alt={character.nameEn}
             loading="lazy"
-            className="h-full w-full object-contain filter drop-shadow-xs group-hover:scale-105 transition-transform duration-200 ease-out-expo"
+            className="h-full w-full object-contain filter drop-shadow-xs transition-transform duration-200 ease-out-expo group-hover:scale-105"
             onError={(e) => {
               // Fallback if avatar is not yet cached
               e.currentTarget.src = getCharacterImageUrl(character.charId, character.id, "01");
             }}
           />
-
         </div>
 
         {/* Name & Costume Title */}
-        <div className="mb-0.5 text-[10px] font-bold tracking-wide text-amber-500 dark:text-amber-400">
-          {"★".repeat(isOwned ? currentStars : character.rarity)}
+        <div className="mb-0.5 flex items-center justify-between gap-1">
+          <span className="text-[10px] font-bold tracking-wide text-[var(--gold-dark)] dark:text-[var(--gold)]">
+            {"★".repeat(isOwned ? currentStars : character.rarity)}
+          </span>
+          {topAptitudes.length > 0 && (
+            <div className="flex items-center gap-0.5">
+              {topAptitudes.map((slot) => {
+                const grade = (character.aptitude?.[slot.idx] || "A").toUpperCase();
+                const style = getAptitudeGradeStyle(grade);
+                return (
+                  <span
+                    key={slot.label}
+                    style={{ backgroundColor: style.bgVar }}
+                    className={`rounded-md px-1 py-0.5 text-[9px] font-bold leading-none ${style.textClass}`}
+                    title={`${slot.label}: ${grade}`}
+                  >
+                    {slot.label}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
-        <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+        <h4 className="line-clamp-1 text-xs font-semibold text-[var(--ink-1)] transition-colors group-hover:text-[var(--turf-ink)]">
           {character.nameEn}
         </h4>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-1">
+        <p className="line-clamp-1 text-[11px] text-[var(--ink-2)]">
           {character.titleEn || character.titleJp || character.nameJp}
         </p>
       </div>
 
       {/* Bottom Inspection Indicator */}
-      <div className="mt-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-        <span className="text-[10px] font-medium">
-          {isOwned ? `${currentStars}★ · Lv ${currentTalent}` : "Tap to inspect"}
+      <div className="mt-2 flex items-center justify-between border-t border-[var(--divider)] pt-2 text-[11px] text-[var(--ink-3)] transition-colors group-hover:text-[var(--turf-ink)]">
+        <span className="font-mono text-[10px] font-medium tabular-nums">
+          {isOwned ? `${currentStars}★ · Lv ${currentTalent}` : "Inspect"}
         </span>
-        <span className="text-xs font-bold opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+        <span className="text-xs font-semibold opacity-80 transition-[transform,opacity] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100">
           Skills ↗
         </span>
       </div>

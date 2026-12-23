@@ -376,10 +376,14 @@ phrase("is_goodstart", "==", 1, "a good start");
 phrase("is_lastspurt", "==", 1, "during the last spurt");
 lookup("lastspurt", { 0: "can't finish", 1: "above base stamina", 2: "full last spurt" });
 phrase("run_at_full_speed_random", "==", 1, "a random point at Zenkai Spurt");
+phrase("is_run_at_full_speed", "==", 1, "Zenkai Spurt has already started");
 
 // --- skill interaction -----------------------------------------------------
 phrase("is_activate_any_skill", "==", 1, "any skill activated");
+phrase("is_activate_other_skill_detail", "==", 0, "this skill has not activated yet");
 phrase("is_activate_other_skill_detail", "==", 1, "this skill already activated once");
+phrase("is_activate_other_skill_detail", "==", 2, "this skill already activated twice");
+phraseByOp("is_activate_other_skill_detail", "==", (v) => `this skill already activated ${v} times`);
 phrase("is_activate_heal_skill", "==", 1, "just recovered stamina");
 phraseByOp("is_other_character_activate_advantage_skill", "==", (v) => `another character activated an advantage skill (type ${v})`);
 phraseByOp("is_popularity_top_character_activate_advantage_skill", "==", (v) => `the top-popularity character activated an advantage skill (type ${v})`);
@@ -704,7 +708,7 @@ export const EFFECT_LABELS: Record<number, { label: string; unit: string; scale:
   27: { label: "Target Speed", unit: "m/s", scale: 10000 },
   28: { label: "Lane Movement Speed", unit: "CW/s", scale: 10000, precision: 3 },
   31: { label: "Acceleration", unit: "m/s²", scale: 10000 },
-  48: { label: "Zenkai Spurt Acceleration", unit: "m/s²", scale: 10000 },
+  48: { label: "Zenkai Spurt Power", unit: "", scale: 0.1 }, // AddExPower: value x 100000 Power in the Zenkai accel
   22: { label: "Current Speed", unit: "m/s", scale: 10000 },
   21: { label: "Current Speed", unit: "m/s", scale: 10000 },
   9:  { label: "HP", unit: "%", scale: 100 },

@@ -39,7 +39,7 @@ export default function SkillIcon({
         aria-hidden="true"
         title={name}
         style={size ? { width: size, height: size } : undefined}
-        className={`inline-block rounded-md bg-zinc-200/80 dark:bg-zinc-700/60 ${className}`}
+        className={`inline-block rounded-md border border-[var(--line)] bg-[var(--bg-subtle)] ${className}`}
       />
     );
   }

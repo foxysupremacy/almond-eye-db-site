@@ -1,3 +1,4 @@
+import { witLimitBreakEligible } from "../mechanics/wit-limit-break";
 import { getParser } from '../skill-engine/parser';
 import { Conditions } from '../skill-engine/conditions';
 import { Region, RegionList } from '../skill-engine/region';
@@ -71,7 +72,7 @@ const GEOMETRY = new Set([
   'is_tight_track', 'is_dirtgrade', 'is_abroad',
 ]);
 const DYNAMIC_GEOMETRY = new Set(['change_order_up_end_after', 'change_order_up_finalcorner_after', 'change_order_up_middle', 'compete_fight_count', 'activate_count_end_after', 'activate_count_later_half', 'activate_count_middle', 'activate_count_start']);
-const INTRINSIC = new Set(['hp_per', 'is_hp_empty_onetime', 'accumulatetime', 'is_lastspurt', 'lastspurt', 'is_fullspeed', 'run_at_full_speed_random']);
+const INTRINSIC = new Set(['hp_per', 'is_hp_empty_onetime', 'accumulatetime', 'is_lastspurt', 'lastspurt', 'is_fullspeed', 'run_at_full_speed_random', 'is_run_at_full_speed']);
 // Parameters are from the local reference ActivationConditions.ts. Its
 // distribution-random policies approximate opponent dynamics, not telemetry.
 const ERLANG: Record<string, { shape: number; rate: number }> = Object.fromEntries([
@@ -128,7 +129,7 @@ function analyzeBranch(clauses: Clause[], source: AssumedClause['source'], trigg
     }
     if (clause.name === 'is_activate_other_skill_detail') {
       assume(clause, 'prerequisite', 'Requires the preceding detail activation state');
-      if (clause.comparator !== '==' || (clause.value !== 0 && clause.value !== 1)) result.partial.push(`Unsupported detail dependency ${text(clause)}`);
+      if (clause.comparator !== '==' || !Number.isInteger(clause.value) || clause.value < 0) result.partial.push(`Unsupported detail dependency ${text(clause)}`);
       if (triggerIndex > 0 && clause.comparator === '==' && clause.value === 0) result.partial.push('Negative detail dependency excludes paths that already activated; exclusion is not modeled');
       continue;
     }
@@ -145,12 +146,12 @@ function analyzeBranch(clauses: Clause[], source: AssumedClause['source'], trigg
       continue;
     }
     if (source === 'precondition' && INTRINSIC.has(clause.name)) result.partial.push(`Intrinsic prerequisite ${text(clause)} is assumed satisfied at an earlier race state`);
-    if (clause.name === 'run_at_full_speed_random') {
+    if (clause.name === 'run_at_full_speed_random' || clause.name === 'is_run_at_full_speed') {
       if (clause.comparator === '==' && clause.value === 1) {
         if (context.profile.stats.speed <= 2000) result.impossible = true;
         const start = context.course?.spurtStart?.meters ?? context.course!.phases?.find(phase => phase.id === 2)?.start ?? course.length * 2 / 3;
         result.regions = result.regions.rmap(region => region.intersect(new Region(start, course.length)));
-      } else result.partial.push(`Unsupported zenkai random comparison ${text(clause)}`);
+      } else result.partial.push(`Unsupported zenkai comparison ${text(clause)}`);
     }
     if (GEOMETRY.has(clause.name) || DYNAMIC_GEOMETRY.has(clause.name)) {
       const methods = { '==': 'filterEq', '!=': 'filterNeq', '<': 'filterLt', '<=': 'filterLte', '>': 'filterGt', '>=': 'filterGte' } as const;
@@ -213,6 +214,8 @@ function branchesDisjoint(left: Clause[], right: Clause[]): boolean {
 }
 
 /** Analyze static eligibility and conditional activation paths without scoring. */
+export { witLimitBreakEligible };
+
 export function analyzeSkill(request: RatingRequest, context: RatingContext, environment: RatingEnvironment): SkillAnalysis {
   const variant = request.variant ?? 'original';
   const modelVersion = context.modelVersion ?? RATING_MODEL_VERSION;
@@ -235,12 +238,13 @@ export function analyzeSkill(request: RatingRequest, context: RatingContext, env
       const earliest = Math.min(...pre.regions.map(region => region.start));
       const regions = cond.regions.rmap(region => region.intersect(new Region(earliest, context.course!.length))).filter(region => region.end > region.start);
       if (!regions.length) continue;
-      const dependency = [...preClauses, ...condClauses].some(clause => clause.name === 'is_activate_other_skill_detail' && clause.comparator === '==' && clause.value === 1);
+      const detailDependencies = [...preClauses, ...condClauses].filter(clause => clause.name === 'is_activate_other_skill_detail' && clause.comparator === '==' && Number.isInteger(clause.value) && clause.value >= 1);
+      const dependencyCount = detailDependencies.length ? Math.max(...detailDependencies.map(clause => clause.value)) : 0;
       // A detail continuation cannot become a standalone root if its earlier
       // detail was filtered by track/style/rank conditions. Keep references to
       // source groups, not only to groups that happened to survive this course.
       const previous = Array.from({ length: triggerIndex }, (_, index) => index);
-      if (dependency && previous.length === 0) continue;
+      if (dependencyCount > 0 && previous.length < dependencyCount) continue;
       // A prerequisite may refer to another skill outside this payload. Keep it
       // as an explicit conditional assumption instead of declaring no activation.
       const effectDuration = duration(group, context.course.length);
@@ -256,10 +260,13 @@ export function analyzeSkill(request: RatingRequest, context: RatingContext, env
       const path: TriggerPath = {
         triggerIndex, regions: regions.map(region => ({ start: region.start, end: region.end })),
         rarity: skill.rarity,
+        witLimitBreak: witLimitBreakEligible(skill.rarity) && environment.isInheritedSkill?.(skill.id) !== true,
         sampling: cond.sampling, ...(cond.distribution ? { distribution: cond.distribution } : {}),
         assumptions: [...pre.assumptions, ...cond.assumptions], rankSet: cond.ranks,
         condition: condClauses.map(text).join('&'), precondition: preClauses.map(text).join('&'),
-        dependsOn: dependency ? previous : [], cooldownSeconds: group.cd != null && group.cd >= 0 ? group.cd / 10_000 : null,
+        dependsOn: dependencyCount > 0 ? previous : [],
+        ...(dependencyCount > 1 ? { dependsOnCount: dependencyCount } : {}),
+        cooldownSeconds: group.cd != null && group.cd >= 0 ? group.cd / 10_000 : null,
         intrinsicClauses: condClauses.filter(modeledIntrinsic).map(clause => ({ key: clause.name, comparator: clause.comparator, value: clause.value })),
         additionalActivations, duration: effectDuration, effects: scaled.effects, effectScalings: scaled.resolutions, partialReasons, warnings: [...pre.warnings, ...cond.warnings],
       };
@@ -273,7 +280,11 @@ export function analyzeSkill(request: RatingRequest, context: RatingContext, env
     for (const triggerIndex of unique(entries.filter(entry => entry.path.dependsOn.length).map(entry => entry.path.triggerIndex))) {
       const children = entries.filter(entry => entry.path.triggerIndex === triggerIndex);
       combinations = combinations.flatMap(paths => {
-        const applicable = children.filter(child => child.path.dependsOn.some(index => paths.some(path => path.triggerIndex === index)));
+        const applicable = children.filter(child => {
+          const required = child.path.dependsOnCount ?? 1;
+          const matched = child.path.dependsOn.filter(index => paths.some(path => path.triggerIndex === index)).length;
+          return matched >= required;
+        });
         return applicable.length ? applicable.map(child => [...paths, child.path]) : [paths];
       });
       if (combinations.length > MAX_BRANCHES) { combinations = combinations.slice(0, MAX_BRANCHES); base.partialReasons.push('Trigger scenarios exceed the supported branch budget'); }

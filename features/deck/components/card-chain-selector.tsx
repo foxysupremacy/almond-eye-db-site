@@ -193,20 +193,20 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
                 className="w-full"
               >
                 <div
-                  className={`flex items-center gap-1 sm:gap-1.5 rounded-lg border px-1.5 sm:px-2 py-1 text-xs transition-colors min-w-0 ${
+                  className={`flex min-w-0 items-center gap-1 rounded-lg border px-1.5 py-1 text-xs transition-colors sm:gap-1.5 sm:px-2 ${
                     item.isGold && mode !== "parent"
-                      ? "border-amber-300 dark:border-amber-700/80 bg-amber-50/80 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 font-medium"
-                      : "border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-800/60 text-zinc-800 dark:text-zinc-200 hover:border-emerald-400 dark:hover:border-emerald-600"
+                      ? "border-[var(--gold)]/45 bg-[var(--gold-soft)] font-medium text-[var(--gold-dark)]"
+                      : "border-[var(--line)] bg-[var(--bg-subtle)] text-[var(--ink-1)] hover:border-[var(--sakura)]"
                   }`}
                 >
                   {/* Chain Level Badge (Lv 1, Lv 2, Lv 3) or Event/Hint */}
                   <span
-                    className={`shrink-0 rounded px-1 sm:px-1.5 py-0.2 text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider ${
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${
                       item.isChain
                         ? item.isClimax
-                          ? "bg-amber-500 text-white dark:bg-amber-600"
-                          : "bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200"
-                        : "bg-zinc-200/80 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 font-semibold"
+                          ? "bg-[var(--gold)] text-[#2E1F08]"
+                          : "bg-[var(--bg-panel)] text-[var(--ink-2)] border border-[var(--line)]"
+                        : "bg-[var(--bg-panel)] text-[var(--ink-2)] border border-[var(--line)] font-semibold"
                     }`}
                   >
                     {item.badgeLabel}
@@ -214,13 +214,13 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
                   <SkillIcon
                     iconId={item.iconId}
                     name={item.name}
-                    className="h-3.5 w-3.5 object-contain flex-none"
+                    className="h-3.5 w-3.5 flex-none object-contain"
                   />
-                  <span className="truncate flex-1 text-left text-[10.5px] sm:text-[11px]">
+                  <span className="flex-1 truncate text-left text-[10.5px] sm:text-[11px]">
                     {item.name}
                   </span>
                   {item.isGold && (
-                    <span className="text-[8.5px] sm:text-[9px] font-bold text-amber-600 dark:text-amber-400 flex-none">
+                    <span className="flex-none text-[9px] font-bold text-[var(--gold-dark)]">
                       {mode === "parent" ? "Inherits" : "★ Gold"}
                     </span>
                   )}
@@ -237,32 +237,32 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
               e.stopPropagation();
               setIsOpen(true);
             }}
-            className={`w-full flex items-center justify-between gap-1 sm:gap-1.5 rounded-lg border px-1.5 sm:px-2 py-1 sm:py-1.5 text-left transition-all ease-out-quart duration-150 cursor-pointer group active:scale-[0.98] shadow-2xs ${
+            className={`group flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border px-1.5 py-1 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] sm:gap-1.5 sm:px-2 sm:py-1.5 ${
               isGoldOutcome
-                ? "border-amber-400 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-950 dark:text-amber-100 hover:border-amber-500 dark:hover:border-amber-600"
+                ? "border-[var(--gold)]/55 bg-[var(--gold-soft)] text-[var(--gold-dark)] hover:border-[var(--gold)]"
                 : mode === "parent"
-                  ? "border-emerald-200/90 dark:border-emerald-800/80 bg-white dark:bg-zinc-900 hover:border-emerald-400 dark:hover:border-emerald-600 text-emerald-950 dark:text-emerald-200"
-                  : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-400 dark:hover:border-emerald-600 text-zinc-900 dark:text-zinc-100"
+                  ? "border-[var(--turf-line)] bg-[var(--bg-panel)] text-[var(--turf-ink)] hover:border-[var(--turf)]"
+                  : "border-[var(--line)] bg-[var(--bg-panel)] text-[var(--ink-1)] hover:border-[var(--sakura)]"
             }`}
             title="Configure continuous event chain choices (opens path selector)"
           >
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex min-w-0 items-center gap-1.5">
               <ChainArrowIcon
                 step={chainEvents.length}
                 size="sm"
-                className={isGoldOutcome ? "text-amber-600 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"}
+                className={isGoldOutcome ? "text-[var(--gold-dark)]" : "text-[var(--turf-ink)]"}
               />
               <div className="min-w-0">
-                <span className="block text-[9px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 leading-none">
-                  Chain Path
+                <span className="block text-[10px] font-semibold leading-none text-[var(--ink-3)]">
+                  Chain path
                 </span>
-                <span className={`block truncate text-[11px] font-semibold mt-0.5 ${isGoldOutcome ? "text-amber-950 dark:text-amber-100" : "text-zinc-800 dark:text-zinc-200"}`}>
+                <span className={`mt-0.5 block truncate text-[11px] font-semibold ${isGoldOutcome ? "text-[var(--gold-dark)]" : "text-[var(--ink-1)]"}`}>
                   {triggerSummary}
                 </span>
               </div>
             </div>
             <span
-              className="shrink-0 rounded p-1 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 group-hover:bg-black/5 dark:group-hover:bg-white/5 transition-colors"
+              className="shrink-0 rounded-md p-1 text-[var(--ink-3)] transition-colors group-hover:bg-[var(--bg-hover)] group-hover:text-[var(--ink-1)]"
               aria-hidden="true"
             >
               <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -272,14 +272,14 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
           </button>
         ) : (
           <div
-            className="flex w-full min-h-[38px] items-center justify-between gap-1.5 rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 px-2 py-1 select-none"
+            className="flex min-h-[38px] w-full select-none items-center justify-between gap-1.5 rounded-lg border border-dashed border-[var(--line)] bg-[var(--bg-subtle)]/60 px-2 py-1"
             aria-hidden="true"
           >
             <div className="min-w-0">
-              <span className="block text-[9px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 leading-none">
-                Chain Path
+              <span className="block text-[10px] font-medium leading-none text-[var(--ink-3)]">
+                Chain path
               </span>
-              <span className="block truncate text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+              <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]">
                 None (Single events)
               </span>
             </div>
@@ -297,16 +297,16 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
         overlayLayer="picker"
         className="max-h-[88dvh] max-w-lg text-left overscroll-contain touch-pan-y"
         header={
-          <div className="flex shrink-0 items-start justify-between border-b border-zinc-100 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex shrink-0 items-start justify-between border-b border-[var(--divider)] bg-[var(--bg-panel)] p-4">
             <div className="flex min-w-0 items-center gap-3">
-              <img src={card.portraitUrl || card.imgUrl} alt="" className="h-11 w-11 shrink-0 border border-zinc-200 bg-zinc-50/70 object-cover dark:border-zinc-700 dark:bg-zinc-800/40" />
+              <img src={card.portraitUrl || card.imgUrl} alt="" className="h-11 w-11 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-subtle)] object-cover" />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="rounded border border-amber-400/80 bg-amber-200/90 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">SSR</span>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Continuous Event Chain</span>
+                  <span className="rounded-md border border-[var(--gold)]/50 bg-[var(--gold-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--gold-dark)]">SSR</span>
+                  <span className="text-xs font-semibold text-[var(--ink-2)]">Continuous event chain</span>
                 </div>
-                <h3 className="mt-0.5 truncate text-sm font-bold text-zinc-900 dark:text-zinc-100" title={cardTitle}>{cardTitle}</h3>
-                <p className="truncate text-[11px] text-zinc-400 dark:text-zinc-500">{card.nameJp}</p>
+                <h3 className="mt-0.5 truncate text-sm font-bold text-[var(--ink-1)]" title={cardTitle}>{cardTitle}</h3>
+                <p lang="ja" className="truncate text-[11px] text-[var(--ink-3)]">{card.nameJp}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -318,12 +318,12 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
         bodyClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         footer={
           <div className="flex items-center justify-between gap-3">
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Active path updates deck skills instantly</div>
+            <div className="text-[11px] text-[var(--ink-2)]">Active path updates deck skills instantly</div>
             <AppButton variant="primary" onPress={() => setIsOpen(false)}>Done</AppButton>
           </div>
         }
       >
-            <div className="divide-y divide-zinc-100 px-4 dark:divide-zinc-800">
+            <div className="divide-y divide-[var(--divider)] px-4">
               {chainEvents.map((ev) => {
                 const defaultChoice = getDefaultChoiceIndex(ev, (id) => {
                   const sk = cardSkills?.eventSkills.find((s) => s.id === id);
@@ -337,19 +337,19 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
                   <section key={ev.eventId} className="py-4 first:pt-3 last:pb-3">
                     {/* Step Title Header */}
                     <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex min-w-0 items-center gap-2">
                         <ChainStepBadge step={stepNumber} isClimax={isClimaxStep} />
-                        <span className="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200" title={`${ev.nameEn} (${ev.nameJp})`}>
+                        <span className="truncate text-xs font-semibold text-[var(--ink-1)]" title={`${ev.nameEn} (${ev.nameJp})`}>
                           {ev.nameEn || ev.nameJp}
                         </span>
                       </div>
-                      <span className="text-[10px] text-zinc-400 dark:text-zinc-500 shrink-0 font-medium">
+                      <span className="shrink-0 text-[11px] font-medium text-[var(--ink-3)]">
                         {ev.choices.length} {ev.choices.length === 1 ? "option" : "options"}
                       </span>
                     </div>
 
                     {/* Choices share this one flat step surface; selection is conveyed by tint, not nested cards. */}
-                    <RadioGroup aria-label={`Choices for ${ev.nameEn || ev.nameJp}`} value={String(selectedChoice)} onChange={(value) => setChainChoice(mode, card.id, ev.eventId, Number(value))} className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    <RadioGroup aria-label={`Choices for ${ev.nameEn || ev.nameJp}`} value={String(selectedChoice)} onChange={(value) => setChainChoice(mode, card.id, ev.eventId, Number(value))} className="divide-y divide-[var(--divider)]">
                       {ev.choices.map((ch) => {
                         const isSelected = selectedChoice === ch.index;
 
@@ -363,37 +363,37 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
                           <Radio
                             key={ch.index}
                             value={String(ch.index)}
-                            className={`w-full flex items-start gap-3 px-2 py-2.5 text-left transition-colors ease-out-quart duration-150 cursor-pointer ${
+                            className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-left transition-colors duration-150 ${
                               isSelected
-                                ? "bg-emerald-50/70 dark:bg-emerald-950/40"
-                              : hasGoldSkill
-                                  ? "bg-amber-50/50 dark:bg-amber-950/30 hover:bg-amber-50 dark:hover:bg-amber-950/45"
-                                  : "hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50"
+                                ? "bg-[var(--turf-soft)]"
+                                : hasGoldSkill
+                                  ? "bg-[var(--gold-soft)]/50 hover:bg-[var(--gold-soft)]"
+                                  : "hover:bg-[var(--bg-raised)]"
                             }`}
                           >
                             {/* Radio Circle Indicator */}
                             <div className="mt-0.5 shrink-0">
                               <div
-                                className={`flex h-4 w-4 items-center justify-center rounded-full border transition-all ${
+                                className={`flex h-4 w-4 items-center justify-center rounded-md border transition-colors ${
                                   isSelected
-                                    ? "border-emerald-700 dark:border-emerald-500 bg-emerald-700 dark:bg-emerald-600 text-white"
-                                    : "border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800"
+                                    ? "border-[var(--turf-fill)] bg-[var(--turf-fill)] text-white"
+                                    : "border-[var(--line-strong)] bg-[var(--bg-panel)]"
                                 }`}
                               >
                                 {isSelected && (
-                                  <div className="h-1.5 w-1.5 rounded-full bg-white" />
+                                  <div className="h-1.5 w-1.5 rounded-sm bg-white" />
                                 )}
                               </div>
                             </div>
 
                             {/* Choice Content */}
-                            <div className="flex-1 min-w-0">
+                            <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                                <span className="text-xs font-semibold text-[var(--ink-1)]">
                                   Option {ch.index}: {ch.textEn || ch.textJp || `Choice ${ch.index}`}
                                 </span>
                                 {ch.textJp && ch.textEn && (
-                                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500 italic">
+                                  <span lang="ja" className="text-[11px] italic text-[var(--ink-3)]">
                                     {ch.textJp}
                                   </span>
                                 )}
@@ -411,16 +411,16 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
                                       cardName={cardTitle}
                                     >
                                       <span
-                                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold border cursor-help transition-all hover:ring-2 ${
+                                        className={`inline-flex cursor-help items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                                           isGold
-                                            ? "border-amber-400 dark:border-amber-700 bg-amber-200/90 dark:bg-amber-950 text-amber-950 dark:text-amber-100 shadow-2xs hover:ring-amber-300/80 font-bold"
-                                            : "border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:ring-zinc-300/80"
+                                            ? "border-[var(--gold)]/55 bg-[var(--gold-soft)] font-bold text-[var(--gold-dark)] hover:border-[var(--gold)]"
+                                            : "border-[var(--line)] bg-[var(--bg-subtle)] text-[var(--ink-1)] hover:border-[var(--line-strong)]"
                                         }`}
                                       >
-                                        <SkillIcon iconId={sk.iconId} name={sk.nameEn} className="h-3.5 w-3.5 object-contain flex-none" />
-                                        {isGold && <span className="text-amber-800 dark:text-amber-300 font-bold">★</span>}
+                                        <SkillIcon iconId={sk.iconId} name={sk.nameEn} className="h-3.5 w-3.5 flex-none object-contain" />
+                                        {isGold && <span className="font-bold text-[var(--gold-dark)]">★</span>}
                                         <span>{sk.nameEn || sk.nameJp}</span>
-                                        <span className="text-[9px] font-normal opacity-70">
+                                        <span className="text-[10px] font-normal opacity-75">
                                           ({isGold ? "Gold" : "White"})
                                         </span>
                                       </span>
@@ -429,14 +429,14 @@ export default function CardChainSelector({ card, mode }: CardChainSelectorProps
                                 })}
 
                                 {ch.statSummary && (
-                                  <span className="inline-flex items-center gap-1.5 rounded-md border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 px-2 py-0.5 text-[10px] font-medium text-sky-900 dark:text-sky-300">
+                                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#549EE0]/35 bg-[#EAF3FC] px-2 py-0.5 text-[10px] font-medium text-[#245F94] dark:bg-[#549EE0]/20 dark:text-[#9FD0F8]">
                                     <ZapIcon className="h-3 w-3 flex-none" />
                                     <span>{ch.statSummary}</span>
                                   </span>
                                 )}
 
                                 {grantedSkills.length === 0 && !ch.statSummary && (
-                                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500 italic">
+                                  <span className="text-[11px] italic text-[var(--ink-3)]">
                                     No direct skill reward
                                   </span>
                                 )}

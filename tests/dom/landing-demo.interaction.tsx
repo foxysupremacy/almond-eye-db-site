@@ -3,12 +3,11 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SkillZoneDemo } from "@/features/landing/components/skill-zone-demo";
 import { loadLandingData } from "@/features/landing/load-landing-data";
-import { renderCourse } from "@/features/visualizer/rendering";
 
-afterEach(() => cleanup());
+afterEach(cleanup);
 
 describe("landing skill-zone demo", () => {
-  test("switches the real SVG zones and live summary without changing saved data", async () => {
+  test("switches the real 2D course diagram zones and live summary without changing saved data", async () => {
     const data = await loadLandingData();
     const user = userEvent.setup();
     const keys = ["presets.v2", "visualizer.v1", "almondeye_parenting_setup", "almondeye_owned_cards"];
@@ -18,28 +17,28 @@ describe("landing skill-zone demo", () => {
     try {
       render(<SkillZoneDemo data={data.demo} />);
       const initial = screen.getByRole("img", { name: "Corner Adept ○ activation zones on Tokyo Turf 2000m" });
-      expect(initial.querySelectorAll(".skillZones rect")).toHaveLength(3);
-      expect(initial.querySelector(".skillZones rect")?.getAttribute("stroke-dasharray")).toBe("3 3");
+      expect(initial.getAttribute("data-courseid")).toBe("10604");
+      expect(initial.querySelectorAll("[data-zone-region='true']")).toHaveLength(3);
+      expect(initial.querySelector("[data-zone-region='true']")?.getAttribute("data-random")).toBe("true");
       expect(screen.getByText("Possible activation zones: 200-400m, 950-1225m, 1225-1475m")).toBeTruthy();
 
       await user.click(screen.getByRole("radio", { name: "Show Straight Adept activation zones" }));
       const straight = screen.getByRole("img", { name: "Straight Adept activation zones on Tokyo Turf 2000m" });
-      const bands = [...straight.querySelectorAll(".skillZones rect")];
+      const bands = [...straight.querySelectorAll("[data-zone-region='true']")];
       expect(bands).toHaveLength(2);
-      expect(parseFloat(bands[0].getAttribute("x")!)).toBeCloseTo(20);
-      expect(parseFloat(bands[0].getAttribute("width")!)).toBeCloseTo(27.5);
-      expect(parseFloat(bands[1].getAttribute("x")!)).toBeCloseTo(73.75);
+      expect(parseFloat(bands[0].getAttribute("data-start-pct")!)).toBeCloseTo(20);
+      expect(parseFloat(bands[0].getAttribute("data-width-pct")!)).toBeCloseTo(27.5);
+      expect(parseFloat(bands[1].getAttribute("data-start-pct")!)).toBeCloseTo(73.75);
       expect(screen.getByText("Possible activation zones: 400-950m, 1475-2000m")).toBeTruthy();
 
       await user.click(screen.getByRole("radio", { name: "Show Carrying dreams activation zones" }));
       const finish = screen.getByRole("img", { name: "Carrying dreams activation zones on Tokyo Turf 2000m" });
-      expect(finish.querySelectorAll(".skillZones rect")).toHaveLength(1);
-      expect(finish.querySelector(".skillZones rect")?.getAttribute("stroke-dasharray")).toBe("");
+      expect(finish.querySelectorAll("[data-zone-region='true']")).toHaveLength(1);
+      expect(finish.querySelector("[data-zone-region='true']")?.getAttribute("data-random")).toBe("false");
       expect(screen.getByText("Deterministic trigger location")).toBeTruthy();
       expect(screen.getByText("Possible activation zones: 1475-2000m")).toBeTruthy();
       expect(screen.getByRole("radio", { name: "Show Carrying dreams activation zones" }).getAttribute("aria-checked")).toBe("true");
       expect(keys.map((key) => window.localStorage.getItem(key))).toEqual(saved);
-      expect(finish.querySelector(".speedLane")).toBeNull();
     } finally {
       keys.forEach((key, index) => previous[index] === null ? window.localStorage.removeItem(key) : window.localStorage.setItem(key, previous[index]!));
     }
@@ -58,7 +57,7 @@ describe("landing skill-zone demo", () => {
   test("missing demo data presents an accessible fallback and a working tool link", () => {
     render(<SkillZoneDemo data={null} />);
     expect(screen.getByRole("status").textContent).toContain("The sample course is unavailable");
-    expect(screen.getByRole("link", { name: "Open the full visualizer" }).getAttribute("href")).toBe("/#visualizer");
+    expect(screen.getByRole("link", { name: "Open the full visualizer" }).getAttribute("href")).toBe("/race-lab");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -92,13 +91,5 @@ describe("landing skill-zone demo", () => {
     await user.click(screen.getByRole("radio", { name: "Show Straight Adept activation zones" }));
     expect(screen.getByRole("img", { name: "Straight Adept activation zones on Tokyo Turf 2000m" })).toBeTruthy();
     expect(screen.queryByText("This skill's timeline is unavailable. Try another skill or open the full visualizer.")).toBeNull();
-  });
-
-  test("the existing renderer still includes its speed lane by default", async () => {
-    const data = await loadLandingData();
-    const host = document.createElement("div");
-    const svg = renderCourse(host, data.demo!.course);
-    expect(svg.querySelector(".speedLane")).not.toBeNull();
-    expect(svg.getAttribute("data-courseid")).toBe("10604");
   });
 });

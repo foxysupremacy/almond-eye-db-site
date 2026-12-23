@@ -102,7 +102,7 @@ describe("umasim oracle (spec 7.3)", () => {
     for (const t of tracks) { const r = t.courses.find((c) => c.id === fx.courseId); if (r) course = flattenCourse(r); }
     const profile = { ...defaultRaceImpactProfile(), stats: fx.stats };
     // The fixtures ran with umasim's randomness fixed and downhill accel mode off.
-    const input = { ...simulationInputFor(course as never, profile, fx.style), downhillMode: false };
+    const input = { ...simulationInputFor(course as never, profile, fx.style), downhillMode: false, zenkai: null };
     const base = simulateRun(input, null, 0, NO_EFFECT);
     oracleCheck(file, "baseline", "baseline finish within +-0.05 s", () => {
       const delta = base.finishTime - fx.baselineFinishSeconds;

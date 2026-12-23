@@ -1,5 +1,25 @@
 # Wit Limit Break — bàn giao nghiên cứu ngày 2026-10-20
 
+## Cập nhật 2026-12-16 — đã áp dụng theo tài liệu mới (ebiten0533)
+
+Tài liệu mới (`docs/references/Uma Musume Race Mechanics (ebiten0533).md`, bản local,
+không commit) trả lời các câu hỏi về quy tắc bên dưới. Đã sửa `lib/skill-rating`
+theo tài liệu; bằng chứng trực tiếp từ bundle (mục 1–4 bên dưới) vẫn chưa có.
+
+| Câu hỏi | Tài liệu mới nói | Code sau khi sửa |
+|---|---|---|
+| Phép tra ngưỡng | Ngưỡng đầu tiên **lớn hơn hẳn** EffectiveWiz − 1200 (ví dụ 125 → hàng 141 → 0.14) | `witLimitBreakMultiplier`: không đổi, vì `Math.ceil` cũ cho đúng cùng kết quả. Test khóa các mốc: 1600 → 0.80, 1601 → 0.81, 3101+ → 1.12 |
+| Wit dùng để tra | Base + (Raw − Halved) + Skill: có motivation và skill, không có strategy proficiency | Raw + skill modifier (model dùng motivation trung tính nên trùng công thức) |
+| Rarity áp dụng | Rarity 2–6; trừ skill kế thừa (rarity 1, và 3 skill rarity 6 có `unique_skill_id_1` ≠ 0: 91101351, 91101411, 92111091) | Trước là `[2,3,5,6]`, **sót rarity 4** (22 unique ★3). Nay là 2–6, trừ skill kế thừa qua `RatingEnvironment.isInheritedSkill` (lấy từ `unique-inherit-map`) |
+| Hệ số phase | Theo phase của trận 0–3; cột "Last Spurt" là phase 3 (section 21–24), khác cơ chế last spurt | Trước lấy cột 3 khi cơ chế spurt bật. Nay theo phase 0–3 |
+| Qua ranh giới phase | Skill đang chạy được tính lại theo hệ số phase mới | Target speed (27) được nhân lại mỗi frame theo phase hiện tại. Current speed (22) vẫn tính một lần lúc kích hoạt |
+| CourseDistanceCoef | 1.0 cho mọi cự ly | Không mô hình hóa (bằng 1) |
+
+Chưa làm:
+- `lib/race-impact` (engine của Rankings) không áp dụng Wit Limit Break. Profile mặc định
+  có Wit 1200, nên buff bằng 0 ở chỉ số mặc định.
+- Nghiên cứu bundle bên dưới vẫn mở, nếu cần xác nhận từ game thay vì từ tài liệu cộng đồng.
+
 ## Mục tiêu phiên tiếp theo
 
 Tìm bằng chứng trực tiếp từ game JP cho bảng Wit Limit Break, đặc biệt cách xử lý

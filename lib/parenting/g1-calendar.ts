@@ -1,4 +1,4 @@
-import { g1Calendar } from "../data/registry";
+import { g1Calendar, getHydrationGeneration } from "../data/store-state";
 import type { CalendarG1Race, G1CalendarData } from "../data/types";
 import type { AptitudeProjection, FarmAptitude, FarmRank } from "./loop-planner";
 
@@ -19,12 +19,18 @@ export interface G1CalendarAssessment {
   unknown: boolean;
 }
 const RANKS = ["G", "F", "E", "D", "C", "B", "A", "S"];
+let cachedCalendarGeneration = -1;
 const cache = new Map<string, G1CalendarAssessment>();
 
 /** Assess ordinary-calendar opportunities, not a promise of fan counts or wins.
  * A goal omitted for an aptitude marks races that need it as excluded. */
 export function evaluateG1Calendar(charId: number | undefined, projections: AptitudeProjection[], goals: Partial<Record<FarmAptitude, FarmRank>>, data: G1CalendarData = g1Calendar): G1CalendarAssessment {
   if (charId == null) return { races: [], eligibleCount: 0, schedulableCount: 0, scheduledSaddles: [], unknown: true };
+  const gen = getHydrationGeneration();
+  if (cachedCalendarGeneration !== gen) {
+    cache.clear();
+    cachedCalendarGeneration = gen;
+  }
   const cacheKey = data === g1Calendar ? `${charId}:${["Turf", "Dirt", "Sprint", "Mile", "Medium", "Long"].map((aptitude) => {
     const entry = projections.find((projection) => projection.aptitude === aptitude);
     return `${entry?.projected ?? "?"}/${entry?.confidence === "unknown" ? "?" : "k"}/${goals[aptitude as FarmAptitude]}`;

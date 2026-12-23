@@ -97,7 +97,7 @@ export function activationLabel(
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h3 className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{children}</h3>;
+  return <h3 className="mb-2 text-xs font-semibold text-[var(--ink-2)]">{children}</h3>;
 }
 
 function RailOptionLabel({ option, descId }: { option: RailOption; descId: string }) {
@@ -107,12 +107,12 @@ function RailOptionLabel({ option, descId }: { option: RailOption; descId: strin
     <span className="flex min-w-0 items-center gap-2">
       <SkillIcon iconId={option.iconId} name={primary} className="h-6 w-6 flex-none shrink-0 object-contain" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">{primary}</span>
-        {secondary ? <span className="mt-0.5 truncate text-[10px] text-zinc-400 dark:text-zinc-500">{secondary}</span> : null}
-        {option.badge ? <span id={`${descId}-badge`} className="mt-0.5 truncate text-[10px] text-amber-700 dark:text-amber-400">{option.badge}</span> : null}
+        <span className="truncate text-xs font-semibold text-[var(--ink-1)]">{primary}</span>
+        {secondary ? <span lang="ja" className="mt-0.5 truncate text-[11px] text-[var(--ink-2)]">{secondary}</span> : null}
+        {option.badge ? <span id={`${descId}-badge`} className="mt-0.5 truncate text-[10px] text-[var(--gold-dark)] dark:text-amber-300">{option.badge}</span> : null}
       </span>
-      <span id={`${descId}-gain`} className="flex-none text-[11px] tabular-nums text-zinc-600 dark:text-zinc-300">
-        {fmtBashin(option.bashin)}{option.best ? <span className="ml-1 text-emerald-700 dark:text-emerald-400">Best</span> : null}
+      <span id={`${descId}-gain`} className="flex-none font-mono text-[11px] tabular-nums text-[var(--ink-2)]">
+        {fmtBashin(option.bashin)}{option.best ? <span className="ml-1 font-semibold text-[var(--turf-ink)]">Best</span> : null}
       </span>
     </span>
   );
@@ -128,7 +128,7 @@ function RailButton({ option, pressed, onSelect }: { option: RailOption; pressed
       aria-label={option.nameEn || option.nameJp}
       aria-describedby={describedBy}
       onClick={() => onSelect(option.skillId)}
-      className={`w-full rounded-md px-1.5 py-1.5 text-left transition-colors duration-150 ${pressed ? "bg-emerald-50 dark:bg-emerald-950/40" : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+      className={`w-full rounded-lg px-2 py-1.5 text-left transition-colors duration-150 cursor-pointer ${pressed ? "bg-[var(--turf-soft)]" : "hover:bg-[var(--bg-hover)]"}`}
     >
       <RailOptionLabel option={option} descId={descId} />
     </button>
@@ -137,19 +137,19 @@ function RailButton({ option, pressed, onSelect }: { option: RailOption; pressed
 
 function Rail({ rail, focused, onSelect }: { rail: SkillEffectRail; focused: number; onSelect(id: number): void }) {
   return (
-    <aside aria-label="Skill choices" className="min-h-0 overflow-y-auto overscroll-contain border-zinc-100 px-3 py-4 sm:border-r dark:border-zinc-800">
+    <aside aria-label="Skill choices" className="min-h-0 overflow-y-auto overscroll-contain border-[var(--divider)] bg-[var(--bg-subtle)]/50 px-3 py-4 sm:border-r">
       <div className="flex items-center gap-2 pb-3">
-        {rail.portraitUrl ? <img src={rail.portraitUrl} alt="" className="h-10 w-10 flex-none shrink-0 rounded-full object-cover" /> : null}
-        <span className="min-w-0 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{rail.characterName}</span>
+        {rail.portraitUrl ? <img src={rail.portraitUrl} alt="" className="h-10 w-10 flex-none shrink-0 rounded-lg border border-[var(--line)] object-cover" /> : null}
+        <span className="min-w-0 truncate text-sm font-semibold text-[var(--ink-1)]">{rail.characterName}</span>
       </div>
-      <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+      <div className="divide-y divide-[var(--divider)]">
         {rail.slots.map((slot) => (
           <section key={slot.label} aria-label={slot.label} className="py-2">
-            <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{slot.label}</h3>
+            <h3 className="mb-1 text-xs font-semibold text-[var(--ink-2)]">{slot.label}</h3>
             {slot.options.length === 0 ? (
-              <p className="text-[11px] text-zinc-400 dark:text-zinc-500">No options</p>
+              <p className="text-[11px] text-[var(--ink-3)]">No options</p>
             ) : (
-              <ul className="flex flex-col">
+              <ul className="flex flex-col gap-0.5">
                 {slot.options.map((option) => (
                   <li key={option.skillId}>
                     <RailButton option={option} pressed={option.skillId === focused} onSelect={onSelect} />
@@ -167,7 +167,7 @@ function Rail({ rail, focused, onSelect }: { rail: SkillEffectRail; focused: num
 function ChipRow({ rail, focused, onSelect }: { rail: SkillEffectRail; focused: number; onSelect(id: number): void }) {
   const options = rail.slots.flatMap((slot) => slot.options.map((option) => ({ slot: slot.label, option })));
   return (
-    <ul aria-label="Skill options" className="sticky top-0 z-10 flex gap-2 overflow-x-auto border-b border-zinc-100 bg-white px-4 py-2 dark:border-zinc-800 dark:bg-zinc-950">
+    <ul aria-label="Skill options" className="sticky top-0 z-10 flex gap-2 overflow-x-auto border-b border-[var(--divider)] bg-[var(--bg-panel)] px-4 py-2">
       {options.map(({ slot, option }) => (
         <li key={`${slot}-${option.skillId}`} className="flex-none">
           <button
@@ -175,11 +175,15 @@ function ChipRow({ rail, focused, onSelect }: { rail: SkillEffectRail; focused: 
             aria-pressed={option.skillId === focused}
             aria-label={option.nameEn || option.nameJp}
             onClick={() => onSelect(option.skillId)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 ${option.skillId === focused ? "border-emerald-500 text-emerald-800 dark:text-emerald-300" : "border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+              option.skillId === focused
+                ? "border-[var(--turf-line)] bg-[var(--turf-soft)] text-[var(--turf-ink)]"
+                : "border-[var(--line)] bg-[var(--bg-canvas)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink-1)]"
+            }`}
           >
-            <span className="text-[10px] font-normal text-zinc-400 dark:text-zinc-500">{slot}</span>
+            <span className="text-[10px] font-normal text-[var(--ink-3)]">{slot}</span>
             <span className="max-w-40 truncate">{option.nameEn || option.nameJp}</span>
-            <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{fmtBashin(option.bashin)}</span>
+            <span className="font-mono tabular-nums text-[var(--ink-2)]">{fmtBashin(option.bashin)}</span>
           </button>
         </li>
       ))}
@@ -190,10 +194,10 @@ function ChipRow({ rail, focused, onSelect }: { rail: SkillEffectRail; focused: 
 function SkeletonBlocks() {
   return (
     <div aria-busy="true" aria-label="Loading skill effect" className="flex flex-col gap-4">
-      <div className="h-40 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
-      <div className="h-36 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
-      <div className="h-6 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
-      <div className="h-20 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
+      <div className="h-40 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
+      <div className="h-36 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
+      <div className="h-6 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
+      <div className="h-20 animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
     </div>
   );
 }
@@ -254,7 +258,7 @@ export function SkillEffectDetailsModal(props: SkillEffectDetailsModalProps) {
   if (effect.status === "error") {
     content = (
       <div role="alert" className="flex flex-col items-start gap-2 py-6">
-        <p className="text-sm text-zinc-600 dark:text-zinc-300">{effect.errorMessage}</p>
+        <p className="text-sm text-[var(--ink-2)]">{effect.errorMessage}</p>
         {effect.errorKind === "fetch" ? <AppButton variant="secondary" onPress={effect.retry}>Retry</AppButton> : null}
       </div>
     );
@@ -264,9 +268,9 @@ export function SkillEffectDetailsModal(props: SkillEffectDetailsModalProps) {
     content = null;
   } else {
     content = (
-      <div className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/80 [&>section]:py-4 [&>section:first-child]:pt-0">
+      <div className="flex flex-col divide-y divide-[var(--divider)] [&>section]:py-4 [&>section:first-child]:pt-0">
         <section aria-label="Charts" className="flex flex-col gap-4">
-          {trace ? <SpeedTimeChart trace={trace} /> : <p className="py-6 text-center text-xs text-zinc-400 dark:text-zinc-500">No modeled effect on this course</p>}
+          {trace ? <SpeedTimeChart trace={trace} /> : <p className="py-6 text-center text-xs text-[var(--ink-3)]">No modeled effect on this course</p>}
           <GainPositionChart courseLength={course.length} samples={gainSamples} bands={bands} bestMeter={bestMeter} />
           <ActivationStrip courseLength={course.length} samples={activationSamples} bands={bands} />
         </section>
@@ -275,20 +279,20 @@ export function SkillEffectDetailsModal(props: SkillEffectDetailsModalProps) {
           <div className="flex items-center gap-3">
             <SkillIcon iconId={skill.iconId} name={skill.nameEn} className="h-10 w-10 flex-none shrink-0 object-contain" />
             <div className="flex min-w-0 flex-1 flex-col justify-center">
-              <span className="truncate text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{skill.nameEn || skill.nameJp}</span>
+              <span className="truncate text-base font-semibold leading-tight text-[var(--ink-1)]">{skill.nameEn || skill.nameJp}</span>
               {skill.nameJp && skill.nameJp !== skill.nameEn ? (
-                <span className="mt-0.5 truncate text-xs leading-tight text-zinc-400 dark:text-zinc-500">{skill.nameJp}</span>
+                <span lang="ja" className="mt-0.5 truncate text-xs leading-tight text-[var(--ink-2)]">{skill.nameJp}</span>
               ) : null}
             </div>
           </div>
-          {ownerName ? <p className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">{ownerName}</p> : null}
-          {skill.descEn ? <p className="mt-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">{skill.descEn}</p> : null}
+          {ownerName ? <p className="mt-2 text-[11px] text-[var(--ink-2)]">{ownerName}</p> : null}
+          {skill.descEn ? <p className="mt-2 text-xs leading-relaxed text-[var(--ink-1)]/90">{skill.descEn}</p> : null}
         </section>
 
         <section aria-label="Summary">
           <SectionTitle>Summary</SectionTitle>
           {score ? (
-            <dl className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+            <dl className="divide-y divide-[var(--divider)]">
               <SummaryRow label="Expected gain" value={`${fmtBashin(score.expectedBashin)} Bashin`} />
               <SummaryRow label="Gain when it fires" value={`${fmtBashin(score.meanBashin)} Bashin`} />
               <SummaryRow label="Range" value={`${score.minBashin.toFixed(2)} – ${score.maxBashin.toFixed(2)} Bashin`} />
@@ -305,7 +309,7 @@ export function SkillEffectDetailsModal(props: SkillEffectDetailsModalProps) {
         {rail ? (
           <section aria-label="Overall performance">
             <SectionTitle>Overall performance</SectionTitle>
-            <dl className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+            <dl className="divide-y divide-[var(--divider)]">
               <SummaryRow label="Unique" value={`${fmtBashin(rail.totals.unique)} Bashin`} />
               <SummaryRow label="Evolution 1" value={`${fmtBashin(rail.totals.slot1)} Bashin`} />
               <SummaryRow label="Evolution 2" value={`${fmtBashin(rail.totals.slot2)} Bashin`} />
@@ -334,7 +338,7 @@ export function SkillEffectDetailsModal(props: SkillEffectDetailsModalProps) {
         ) : null}
 
         <section aria-label="Assumptions">
-          <AppDisclosure title={<span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Assumptions</span>}>
+          <AppDisclosure title={<span className="text-xs font-semibold text-[var(--ink-2)]">Assumptions</span>}>
             <div className="mt-2 flex flex-col gap-3">
               <ModelAssumptions profile={profile} racerCount={racerCount} />
               <RaceImpactProfilePanel embedded profile={profile} dynamicKeys={dynamicKeys} onChange={onProfileChange} />

@@ -25,7 +25,8 @@ import {
   type LegacyCandidate,
   type SlotRecommendations,
 } from "@/lib/parenting";
-import { type PickerRecommendations, createCharacterVeteranTemplate } from "@/features/veterans";
+import type { PickerRecommendations } from "@/features/veterans/pickers";
+import { createCharacterVeteranTemplate } from "@/features/veterans/model/character-template";
 import type { ParticipantSlot } from "@/lib/parenting/types";
 import { resolveGrandparentSlot, buildParticipantsList, resolveTargetCharacter } from "@/lib/parenting/pedigree-resolvers";
 import { resolveMinmaxPedigree } from "@/lib/parenting/minmax-context";
@@ -67,6 +68,8 @@ export interface ParentingViewModelState {
   readonly runningStyle: ReturnType<typeof useDeck>["runningStyle"];
   readonly pickerContextParent: KyumaruVeteranItem | null;
   readonly activeSlotLabel: string;
+  /** The open picker fills Parent 1 or 2 (only direct parents pass an evolved succession unique). */
+  readonly isDirectParentSlot: boolean;
   readonly excludedCharId: number | null;
 }
 
@@ -163,7 +166,11 @@ export function useParentingViewModel({
     void deserializeParentingFromHash(hash, veterans).then((restored) => {
       if (cancelled) return;
       updateSetup(() => restored);
-      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#parenting`);
+      const nextUrl =
+        window.location.pathname === "/"
+          ? `${window.location.pathname}${window.location.search}#parenting`
+          : `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(window.history.state, "", nextUrl);
     }).catch((error) => {
       console.error("Could not restore Parenting share link:", error);
       restoredShareRef.current = null;
@@ -236,7 +243,8 @@ export function useParentingViewModel({
   const handleShare = useCallback(async () => {
     try {
       const hash = await serializeParentingToHash(setup);
-      const url = `${window.location.origin}${window.location.pathname}#${hash}`;
+      const targetPath = window.location.pathname === "/" ? "/parenting" : window.location.pathname;
+      const url = `${window.location.origin}${targetPath}#${hash}`;
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2500);
@@ -301,6 +309,7 @@ export function useParentingViewModel({
       targetCharaId: setup.targetCharaId,
       minmax: { ancestors: minmaxPedigree.ancestors, config: minmaxPedigree.config, target: targetChara, slot: activePickerSlot },
       branchParent,
+      directParent: activePickerSlot === "p1" || activePickerSlot === "p2",
       excludedCharIds,
       course: course ?? null,
       runningStyle: runningStyle ?? null,
@@ -538,6 +547,7 @@ export function useParentingViewModel({
       runningStyle,
       pickerContextParent,
       activeSlotLabel,
+      isDirectParentSlot: activePickerSlot === "p1" || activePickerSlot === "p2",
       excludedCharId,
     },
     commands: {

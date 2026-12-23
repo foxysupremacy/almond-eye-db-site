@@ -19,7 +19,8 @@ import type { RunningStyle } from "@/lib/deck/types";
 import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import SkillHoverCard from "@/app/common/ui/skills/details/skill-hover-card";
 import { ZapIcon, ChevronDownIcon } from "@/app/common/ui/primitives/icons";
-import { Badge } from "@/app/common/ui/primitives/badge";
+import { FilterChip } from "@/app/common/ui/primitives/filter-chip";
+import { AppButton } from "@/app/common/ui/controls/app-button";
 
 const STYLE_IDS = [1, 2, 3, 4, 5] as const;
 
@@ -37,8 +38,10 @@ interface AceSkillEntry {
 
 export default function AceComplementFinder({
   onPickCard,
+  embedded = false,
 }: {
   onPickCard?: (card: CardIndexEntry, slotIndex: number) => void;
+  embedded?: boolean;
 }) {
   const {
     mainSkills,
@@ -123,68 +126,72 @@ export default function AceComplementFinder({
   ]), [mainSkillIdSet, lineageUniqueSkills, bloodlineFactorSkills]);
 
   return (
-    <section className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-xs">
+    <section
+      className={
+        embedded
+          ? "p-3 sm:p-4"
+          : "rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-4 shadow-[var(--card-shadow)] sm:p-5"
+      }
+    >
       {/* Header */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--divider)] pb-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <ZapIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400 flex-none" />
-            <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Ace Complement Finder</h3>
+            <ZapIcon className="h-4 w-4 flex-none text-[var(--turf-ink)]" />
+            <h3 className="text-sm font-semibold text-[var(--ink-1)]">
+              Track &amp; Game Recommendations
+            </h3>
           </div>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 text-xs text-[var(--ink-2)]">
             Skills your ace deck + inherited uniques activate for{" "}
-            <span className="font-semibold text-zinc-800 dark:text-zinc-200">{raceTitle}</span>
+            <span className="font-semibold text-[var(--ink-1)]">{raceTitle}</span>
             {effectiveStyle ? (
               <>
-                {" "}· <span className="font-semibold text-zinc-800 dark:text-zinc-200">{RUNNING_STYLE_LABELS[effectiveStyle as keyof typeof RUNNING_STYLE_LABELS]}</span>
+                {" "}· <span className="font-semibold text-[var(--ink-1)]">{RUNNING_STYLE_LABELS[effectiveStyle as keyof typeof RUNNING_STYLE_LABELS]}</span>
               </>
             ) : null}
-            . Search game-recommended skills or group their sources by support card. Card results omit Ace/lineage duplicates and cards already in Parent.
+            . Search game-recommended skills or group their sources by support card.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsPanelOpen((prev) => !prev)}
-          className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/80 px-2 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 shadow-2xs cursor-pointer transition-all ease-out-quart duration-150 active:scale-[0.98]"
-          aria-expanded={isPanelOpen}
-        >
-          <span>{isPanelOpen ? "Collapse" : "Expand"}</span>
-          <ChevronDownIcon
-            className={`h-3.5 w-3.5 transition-transform duration-200 ease-in-out-cubic ${isPanelOpen ? "rotate-180" : ""}`}
-          />
-        </button>
+        {!embedded && (
+          <AppButton
+            type="button"
+            variant="secondary"
+            onPress={() => setIsPanelOpen((prev) => !prev)}
+            aria-expanded={isPanelOpen}
+          >
+            <span>{isPanelOpen ? "Collapse" : "Expand"}</span>
+            <ChevronDownIcon
+              className={`h-3.5 w-3.5 transition-transform duration-200 ${isPanelOpen ? "rotate-180" : ""}`}
+            />
+          </AppButton>
+        )}
       </div>
 
-      {isPanelOpen && (
-        <div className="animate-in fade-in duration-200 ease-out-quart">
+      {(embedded || isPanelOpen) && (
+        <div>
           {/* Style override selector */}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">Style:</span>
-            <button
-              type="button"
+            <span className="text-[11px] font-medium text-[var(--ink-3)]">Style:</span>
+            <FilterChip
+              active={styleOverride === null}
+              tone="sakura"
               onClick={() => setStyleOverride(null)}
-              className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                styleOverride === null
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold"
-                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
+              className="px-2.5 text-[11px]"
             >
               Deck{runningStyle ? ` (${RUNNING_STYLE_LABELS[runningStyle]})` : ""}
-            </button>
+            </FilterChip>
             {STYLE_IDS.map((id) => (
-              <button
+              <FilterChip
                 key={id}
-                type="button"
+                active={styleOverride === id}
+                tone="turf"
                 onClick={() => setStyleOverride(id)}
-                className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                  styleOverride === id
-                    ? "bg-emerald-700 dark:bg-emerald-600 text-white font-semibold"
-                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                }`}
+                className="px-2.5 text-[11px]"
               >
                 {RUNNING_STYLE_LABELS[id]}
-              </button>
+              </FilterChip>
             ))}
           </div>
 
@@ -204,11 +211,11 @@ export default function AceComplementFinder({
           />
 
           {!course ? (
-            <p className="mt-4 text-xs text-zinc-400 dark:text-zinc-500 italic">
+            <p className="mt-4 text-xs italic text-[var(--ink-3)]">
               Pick a race (CM/LOH preset or any course) in the bar above to evaluate skill activation.
             </p>
           ) : !hasAceData ? (
-            <p className="mt-4 text-xs text-zinc-400 dark:text-zinc-500 italic">
+            <p className="mt-4 text-xs italic text-[var(--ink-3)]">
               Build your Main Deck (ace) and set Parent lineage in the Parenting tab to compute activating skills.
             </p>
           ) : (
@@ -218,21 +225,21 @@ export default function AceComplementFinder({
                 <button
                   type="button"
                   onClick={() => setIsSkillListOpen((prev) => !prev)}
-                  className="w-full flex items-center justify-between gap-2 text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1.5 cursor-pointer group"
+                  className="group mb-1.5 flex w-full cursor-pointer items-center justify-between gap-2 text-[11px] font-medium text-[var(--ink-2)]"
                   aria-expanded={isSkillListOpen}
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <ChevronDownIcon
-                      className={`h-3 w-3 flex-none transition-transform duration-200 ease-in-out-cubic ${isSkillListOpen ? "rotate-180" : ""}`}
+                      className={`h-3 w-3 flex-none transition-transform duration-200 ${isSkillListOpen ? "rotate-180" : ""}`}
                     />
-                    <span className="group-hover:text-zinc-800 dark:group-hover:text-zinc-200 transition-colors">
-                      Ace & Inherited Skills — Activating ({firesCount}/{aceSkillEntries.length})
+                    <span className="transition-colors group-hover:text-[var(--ink-1)]">
+                      Ace &amp; Inherited Skills — Activating ({firesCount}/{aceSkillEntries.length})
                     </span>
                   </span>
-                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">green = triggers</span>
+                  <span className="font-semibold text-[var(--turf-ink)]">green = triggers</span>
                 </button>
                 {isSkillListOpen && (
-                  <div className="flex flex-wrap gap-1 animate-in fade-in duration-200 ease-out-quart">
+                  <div className="flex flex-wrap gap-1">
                   {aceSkillEntries.map((s) => (
                     <SkillHoverCard
                       key={`${s.source}-${s.id}`}
@@ -240,33 +247,32 @@ export default function AceComplementFinder({
                       fallbackSkill={{ nameEn: s.nameEn, nameJp: s.nameJp, rarity: s.rarity, iconId: s.iconId }}
                     >
                       <span
-                        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium border cursor-pointer transition-all hover:scale-[1.02] ${
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
                           s.fires === true
-                            ? "border-emerald-400 dark:border-emerald-600 bg-emerald-100/80 dark:bg-emerald-950/80 text-emerald-950 dark:text-emerald-200 font-semibold shadow-2xs"
+                            ? "border-[var(--turf-line)] bg-[var(--turf-soft)] font-semibold text-[var(--turf-ink)]"
                             : s.fires === false
-                              ? "border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 text-zinc-400 dark:text-zinc-500"
-                              : "border-dashed border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
+                              ? "border-[var(--line)] bg-[var(--bg-subtle)] text-[var(--ink-3)]"
+                              : "border-dashed border-[var(--line-strong)] bg-[var(--bg-panel)] text-[var(--ink-2)]"
                         }`}
                         title={`${s.nameEn} — ${s.sourceLabel}${s.fires === true ? " • Activates for this style" : s.fires === false ? " • Does not activate for this style" : " • Activation unknown"}`}
                       >
                         {s.fires === true && (
-                          <ZapIcon className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400 flex-none" />
+                          <ZapIcon className="h-2.5 w-2.5 flex-none text-[var(--turf-ink)]" />
                         )}
-                        <SkillIcon iconId={s.iconId} name={s.nameEn} className="h-3.5 w-3.5 object-contain flex-none" />
-                        <span className="text-[9px] text-zinc-400 dark:text-zinc-500">
+                        <SkillIcon iconId={s.iconId} name={s.nameEn} className="h-3.5 w-3.5 flex-none object-contain" />
+                        <span className="text-[9px] text-[var(--ink-3)]">
                           [{s.source === "card" ? "A" : "U"}]
                         </span>
-                        <span className="truncate max-w-[130px]">{s.nameEn}</span>
+                        <span className="max-w-[130px] truncate">{s.nameEn}</span>
                       </span>
                     </SkillHoverCard>
                   ))}
                   </div>
                 )}
-                <p className="mt-1.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+                <p className="mt-1.5 text-[10px] text-[var(--ink-3)]">
                   [A] = ace deck card skill · [U] = uma-inherited unique · dimmed = does not trigger for this style
                 </p>
               </div>
-
             </>
           )}
         </div>

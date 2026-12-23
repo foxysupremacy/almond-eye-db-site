@@ -29,7 +29,7 @@ export function SupportDetailRoute() {
           <div>
             <AriaLink
               href="/supports"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors w-fit"
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-2)] outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-1)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-8"
             >
               <ChevronLeftIcon className="h-4 w-4" /> Back to Supports
             </AriaLink>
@@ -53,5 +53,18 @@ export function SupportDetailRoute() {
 }
 
 export function NotFoundDetail({ backHref, backLabel, label }: { backHref: string; backLabel: string; label: string }) {
-  return <section className="rounded-2xl border border-zinc-200 bg-white p-10 text-center shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"><h1 className="text-lg font-bold">Unknown {label}</h1><p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">This link does not match an entry in the bundled database.</p><AriaLink href={backHref} className="mt-5 inline-flex rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800">{backLabel}</AriaLink></section>;
+  return (
+    <section className="rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-10 text-center shadow-[var(--card-shadow)]">
+      <h1 className="text-lg font-semibold text-[var(--ink-1)]">Unknown {label}</h1>
+      <p className="mt-2 text-sm text-[var(--ink-2)]">
+        This link does not match an entry in the bundled database.
+      </p>
+      <AriaLink
+        href={backHref}
+        className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-black/15 bg-[var(--turf-fill)] px-4 py-2 text-sm font-semibold text-white shadow-[var(--btn-sheen)] outline-none transition-colors hover:bg-[var(--turf-hover)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)]/75 md:min-h-9"
+      >
+        {backLabel}
+      </AriaLink>
+    </section>
+  );
 }

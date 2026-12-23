@@ -159,6 +159,10 @@ describe("describeCondition", () => {
     expect(describeCondition("change_order_up_finalcorner_after>=2").when).toBe("Passed 2 girls at or after the final corner");
     expect(describeCondition("running_style==4").when).toBe("Running as a Chaser");
     expect(describeCondition("temptation_count==0").when).toBe("Never rushed");
+    expect(describeCondition("is_activate_other_skill_detail==1").when).toBe("This skill already activated once");
+    expect(describeCondition("is_activate_other_skill_detail==2&phase==3").when).toBe("This skill already activated twice and last spurt");
+    expect(describeCondition("is_activate_other_skill_detail==3").when).toBe("This skill already activated 3 times");
+    expect(describeCondition("is_activate_other_skill_detail==0").when).toBe("This skill has not activated yet");
   });
 
   test("track name lookup with fallback", () => {
@@ -244,9 +248,9 @@ describe("formatEffect", () => {
     expect(line).toBe("+0.40 m/s² Acceleration for 2.4 s");
   });
 
-  test("Zenkai spurt acceleration type 48 with duration", () => {
+  test("Zenkai spurt type 48 with duration: value x 100000 Power inside the Zenkai acceleration (mechanics v2)", () => {
     const line = formatEffect([{ type: 48, value: 4000 }], 20000, 2400);
-    expect(line).toBe("+0.40 m/s² Zenkai Spurt Acceleration for 4.8 s");
+    expect(line).toBe("+40000 Zenkai Spurt Power for 4.8 s");
   });
 
   test("negative value", () => {

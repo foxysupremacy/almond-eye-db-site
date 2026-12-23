@@ -1,9 +1,11 @@
+import { witLimitBreakMultiplier, witLimitBreakPhaseCoefficient } from "../mechanics/wit-limit-break";
 import { describeEffect } from '../evaluator/effects';
 import type { RawSkillEffect } from '../data/types';
 import type { RaceEffectTrace } from '../race-impact/types';
 import type { EffectFamily, RatingContext, SimulationResult, TriggerPath } from './types';
 import { RATING_MODEL_VERSION } from './types';
 import { intrinsicMatch, supportsIntrinsicClause } from './intrinsic-conditions';
+import { witLimitBreakEligible } from './conditions';
 import { adjustedStat, raceBaseSpeed, effectiveStats, baseTargetSpeed, maxSpurtSpeed, maxHP as computeMaxHP, hpPerSecond, minimumSpeed, staminaLimitBreak } from './hp-physics';
 import { planLastSpurt, type SpurtPlan } from './last-spurt';
 import { createCompetitionState, updateCompetition, competitionSpeed, competitionCost } from './competition';
@@ -12,6 +14,8 @@ export { adjustedStat, raceBaseSpeed } from './hp-physics';
 
 export const SIMULATOR_PROVENANCE = [
   'docs/references/Uma Musume Race Mechanics.md snapshot sha256 b50009114debf9b820b2cdd6d252c2d2e5b506d1dda4938ec163fa747a97107a',
+  'docs/references/Uma Musume Race Mechanics (ebiten0533).md (local, mechanics v2): Zenkai gate RawSpeed >= 2001; Ability 48 adds value x 100000 Power inside the Zenkai acceleration',
+  'Wit Limit Break (mechanics v2): rarity 2-6 except inherited skills; multiplier of the first threshold above Wit - 1200; phase coefficient by race phase 0-3; target speed rescaled each frame (phase changes recalculate), current speed (22) at activation',
   'uma-tools reference solver revision 40c263ef46f5fbfcdda023127c4d16e0c665f1ea (HP and lifecycle cross-check)',
   `${RATING_MODEL_VERSION}: deterministic one-Uma model, A aptitudes, neutral motivation; conditional best feasible spurt, no Wisdom acceptance roll`,
   'Spurt planning starts at phase 2 following the reference solver and the detailed mechanics paragraph; the document introduction also mentions mid-race. Budget excludes final 60m; integration includes the goal.',
@@ -76,6 +80,16 @@ export function effectTarget(effect: RawSkillEffect): 'self' | 'opponent' | 'unk
   const target = describeEffect(effect).target;
   return target === 'self' ? 'self' : target === 'opponents' ? 'opponent' : 'unknown';
 }
+/**
+ * Zenkai Spurt target-speed growth rate r (m/s per second), mechanics v2:
+ * a = sqrt((Power + Ability48 x 100000) x 500) x BaseAccel, r = 0.068 x a / (L/1000)^1.5.
+ * Ability 48 (AddExPower) only raises the Power inside `a`; proficiency and strategy-phase
+ * accel coefficients are not modelled here (as before).
+ */
+export function zenkaiTargetSpeedRate(power: number, length: number, ability48: number): number {
+  const a = .0006*Math.sqrt(500*Math.max(1,power+ability48*100000));
+  return .068*a/Math.pow(length/1000,1.5);
+}
 export function coursePhase(context: RatingContext, meter: number): number {
   const course = context.course!;
   const phase = course.phases?.find(p => meter >= p.start && meter < p.end);
@@ -94,7 +108,8 @@ export function runTimeline(context: RatingContext, events: TimelineEvent[], tar
   const modifiers = {speed:0,stamina:0,power:0,guts:0,wisdom:0};
   let stats = effectiveStats(raw,modifiers);
   const pending = events.map(e => ({ ...e, fires: 0, fireTime: -Infinity, fired: false }));
-  const active: Array<{ effect: RawSkillEffect; end: number }> = [];
+  /** wlb: Wit Limit Break multiplier for a target-speed effect, applied with the current phase coefficient each frame. */
+  const active: Array<{ effect: RawSkillEffect; end: number; wlb?: number }> = [];
   const fired = new Map<number, number>();
   const points: Point[] | undefined = trace ? [] : undefined;
   const log: HPEvent[] | undefined = trace ? [] : undefined;
@@ -132,7 +147,10 @@ export function runTimeline(context: RatingContext, events: TimelineEvent[], tar
     }
     for (const event of pending) {
       if (event.fired || meter + 1e-8 < event.meter) continue;
-      if (event.path.dependsOn.length && !event.path.dependsOn.some(id=>fired.has(id))) continue;
+      if (event.path.dependsOn.length) {
+        const required = event.path.dependsOnCount ?? 1;
+        if (event.path.dependsOn.filter(id => fired.has(id)).length < required) continue;
+      }
       const intrinsicTarget = spurt && plan ? plan.speed : baseTargetSpeed(phase,length,stats,style);
       if (event.path.intrinsicClauses?.some(c=>!intrinsicMatch(c,{hp,maxHP,time,spurt,zenkai,velocity,target:intrinsicTarget}))) continue;
       if (!event.path.regions.some(r=>meter>=r.start-1e-8&&meter<r.end)) {
@@ -147,7 +165,10 @@ export function runTimeline(context: RatingContext, events: TimelineEvent[], tar
         if (effectTarget(e)!==target) continue;
         firstFire ??= time; firstFireMeter ??= meter;
         record('activation',`Trigger ${event.path.triggerIndex+1}, effect ${e.type}`);
-        if ([2,3,5,6].includes(event.path.rarity??1) && (e.type===27||e.type===22)) e.value=(e.value??0)*(1+wisdomMultiplier(raw.wisdom+modifiers.wisdom)*wisdomPhaseCoefficient(style,phase,spurt));
+        // Doc §Wiz Limit Break Buff: target speed (27) is rescaled by the phase coefficient each frame, so a phase change
+        // while active recalculates it; current speed (22) applies once, with the activation phase's coefficient.
+        const wlb=(event.path.witLimitBreak ?? witLimitBreakEligible(event.path.rarity)) && (e.type===27||e.type===22) ? witLimitBreakMultiplier(raw.wisdom+modifiers.wisdom) : 0;
+        if (wlb>0 && e.type===22) e.value=(e.value??0)*(1+wlb*witLimitBreakPhaseCoefficient(style,phase));
         const value=(e.value??0)/10000;
         if (e.type===9) {
           const before=hp, nominal=maxHP*value;
@@ -177,7 +198,7 @@ export function runTimeline(context: RatingContext, events: TimelineEvent[], tar
           }
           if(seconds>0) active.push({effect:e,end:time+seconds});
         }
-        else if(seconds>0)active.push({effect:e,end:time+seconds});
+        else if(seconds>0)active.push({effect:e,end:time+seconds,...(wlb>0&&e.type===27?{wlb}:{})});
         else if(event.path.duration.kind==='instant'&&(e.type===21||e.type===22))velocity+=value;
       }
       if(event.fires>event.path.additionalActivations||event.path.cooldownSeconds==null)event.fired=true;
@@ -208,21 +229,21 @@ export function runTimeline(context: RatingContext, events: TimelineEvent[], tar
     let targetSpeed=spurt&&plan ? plan.speed-(plan.maximum&&!limitBreakActive?limitBuff:0) : baseTargetSpeed(phase,length,stats,style)+(limitBreakActive?limitBuff:0);
     let targetBonus=competitionBonus,currentBonus=0,accelBonus=0,zenkaiBonus=0;
     let laneSkillModifier=0;
-    for(const {effect:e} of active) {
+    for(const {effect:e,wlb} of active) {
       const value=(e.value??0)/10000;
-      if(e.type===27)targetBonus+=value;
+      if(e.type===27)targetBonus+=value*(wlb?1+wlb*witLimitBreakPhaseCoefficient(style,phase):1);
       if(e.type===21||e.type===22)currentBonus+=value;
       if(e.type===31)accelBonus+=value;
       if(e.type===28)laneSkillModifier+=value;
-      if(e.type===48)zenkaiBonus+=value*.1;
+      if(e.type===48)zenkaiBonus+=value;
     }
     const slope=course.slopes.find(s=>meter>=s.start&&meter<s.end)?.slope??0;
     if(slope>0)targetSpeed-=(slope/10000)*200/Math.max(1,stats.power);
     targetSpeed+=targetBonus;
     targetSpeed += laneMoveTargetSpeedBonus(laneDodge,stats.power,laneSkillModifier !== 0);
     const powerAccel=.0006*Math.sqrt(500*Math.max(1,stats.power));
-    if(spurt&&plan?.maximum&&raw.speed+modifiers.speed>2000&&hp>0&&velocity>=maximum-.02)zenkai=true;
-    if(zenkai&&hp>0) {zenkaiVelocity+=(.068*powerAccel/Math.pow(length/1000,1.5)+zenkaiBonus)*DT;targetSpeed+=zenkaiVelocity;}
+    if(spurt&&plan?.maximum&&raw.speed>=2001&&hp>0&&velocity>=maximum-.02)zenkai=true;
+    if(zenkai&&hp>0) {zenkaiVelocity+=zenkaiTargetSpeedRate(stats.power,length,zenkaiBonus)*DT;targetSpeed+=zenkaiVelocity;}
     if(hp<=0) {
       depletedAt??=meter;
       if(zenkai)velocity=minimumSpeed(length,stats.guts);
@@ -284,15 +305,4 @@ function makeTrace(context: RatingContext, base: Run, skill: Run, result: Simula
     activationMeter:skill.firstFireMeter,effectEndMeter:skill.lastEndMeter??(skill.firstFire==null?null:context.course!.length),activationTimeSeconds:skill.firstFire??0,effectEndTimeSeconds:skill.lastEnd??skill.finish,totalTimeSeconds:base.finish,timeGainSeconds:result.timeGainSeconds,distanceGainMeters:result.benefit,bashinGain:result.benefit/2.5,physicsStatus:result.status==='partial'?'partial':'provisional' };
 }
 
-function wisdomMultiplier(wisdom: number): number {
-  const delta=Math.max(0,wisdom-1200);
-  if(delta===0)return 0;
-  if(delta<=200)return Math.ceil(delta/20)*.02;
-  if(delta<=400)return .2+Math.ceil((delta-200)/20)*.06;
-  if(delta<=800)return .8+Math.ceil((delta-400)/20)*.01;
-  return Math.min(1.12,1+Math.ceil((delta-800)/100)*.01);
-}
-function wisdomPhaseCoefficient(style:number,phase:number,spurt:boolean):number {
-  const coefficients:Record<number,number[]>={1:[.26,.23,.19,.16],2:[.21,.21,.21,.21],3:[.19,.18,.23,.24],4:[.15,.17,.25,.27],5:[.26,.23,.19,.16]};
-  return (coefficients[style]??coefficients[2])[spurt?3:Math.min(2,phase)];
-}
+export { witLimitBreakMultiplier, witLimitBreakPhaseCoefficient };

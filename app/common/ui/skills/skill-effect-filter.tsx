@@ -20,8 +20,8 @@ export function SkillEffectFilter({
   ariaLabel = "Filter skills by effect",
 }: SkillEffectFilterProps) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <span className="mr-0.5 text-[10px] font-medium text-zinc-400 dark:text-zinc-500">Effect:</span>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs font-medium text-[var(--ink-3)]">Effect</span>
       <ToggleButtonGroup
         aria-label={ariaLabel}
         selectionMode="multiple"
@@ -32,7 +32,7 @@ export function SkillEffectFilter({
             if (selectedEffects.includes(category.id) !== next.has(category.id)) onToggle(category.id);
           }
         }}
-        className="flex flex-wrap items-center gap-1"
+        className="flex flex-wrap items-center gap-1.5"
       >
       {EFFECT_CATEGORIES.map((category) => {
         const active = selectedEffects.includes(category.id);
@@ -42,9 +42,13 @@ export function SkillEffectFilter({
             id={category.id}
             aria-label={category.label}
             aria-description={category.description}
-            className={`inline-flex min-h-11 items-center gap-1 rounded border px-1.5 text-[10px] font-medium transition-colors md:min-h-8 data-[selected]:font-semibold ${active ? category.badge : "border-zinc-200 bg-white text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--turf)] md:min-h-8 data-[selected]:font-semibold ${
+              active
+                ? category.badge
+                : "border-[var(--line)] bg-[var(--bg-panel)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--ink-1)]"
+            }`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${category.dotColor} ${active ? "" : "opacity-50"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${category.dotColor} ${active ? "" : "opacity-55"}`} />
             {category.label}
           </ToggleButton>
         );
@@ -55,7 +59,7 @@ export function SkillEffectFilter({
           variant="quiet"
           size="sm"
           onPress={onClear}
-          className="px-1.5 text-[10px] font-medium text-zinc-500 dark:text-zinc-400"
+          className="px-2 text-xs font-medium text-[var(--ink-2)]"
         >
           Clear
         </AppButton>
