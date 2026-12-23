@@ -2,6 +2,7 @@ import type { RunningStyle } from "../deck/types";
 import type { SkillDetailInput } from "../evaluator/types";
 import { isInheritedSkillIdPattern } from "../mechanics/wit-limit-break";
 import type { Course, RaceParameters } from "../skill-engine/types";
+import { tierForScore } from "../skill-rating/policy";
 import { scoreSkill, type CallerZone } from "./score";
 import type { RaceImpactProfile } from "./types";
 
@@ -44,6 +45,20 @@ export function gradeBashin(bashin: number, courseLength: number, scale: GradeSc
   return { score: Math.round(score * 10) / 10, tier, stars };
 }
 
+/**
+ * Healing on a speed skill: a small bonus (5.5% HP = 11 points, under half a grade), and none up to 2000 m, where healing-only
+ * skills earn nothing either. A product choice: skills are picked for their race gain, so healing mostly breaks ties.
+ */
+const HEALING_POINTS_PER_HP_PERCENT = 2;
+const HEALING_MIN_LENGTH = 2_000;
+
+function withHealing(grade: BashinGrade, hpPercent: number | null, courseLength: number): BashinGrade & { recoveryPoints?: number } {
+  if (!hpPercent || hpPercent <= 0 || courseLength <= HEALING_MIN_LENGTH) return grade;
+  const recoveryPoints = Math.round(hpPercent * HEALING_POINTS_PER_HP_PERCENT * 10) / 10;
+  const score = Math.round((grade.score + recoveryPoints) * 10) / 10;
+  return { score, ...tierForScore(score), recoveryPoints };
+}
+
 export interface RaceGrade extends BashinGrade {
   /** The graded skill (the inherited version in parent mode). */
   skillId: number;
@@ -53,8 +68,10 @@ export interface RaceGrade extends BashinGrade {
   style: RunningStyle;
   /** The caller gave no style: `style` is the best of the four. */
   bestOfStyles: boolean;
-  /** HP (%) the skill also restores (or costs, negative). Shown beside the grade, not part of it. */
+  /** HP (%) the skill also restores (or costs, negative). Never part of the Bashin. */
   recoveryHpPercent: number | null;
+  /** Points for the healing, included in score / tier / stars; absent when it earns none. HP costs are only reported. */
+  recoveryPoints?: number;
   /** Includes Zenkai Spurt effects, which are not checked against recorded races. */
   provisional: boolean;
 }
@@ -108,7 +125,7 @@ export function gradeSkillByRace(input: RaceGradeInput): RaceGrade | null {
     if (score.physicsStatus !== "modeled" && score.physicsStatus !== "provisional") return null;
     if (best && score.expectedBashin <= best.bashin) continue;
     best = {
-      ...gradeBashin(score.expectedBashin, course.length, scale), skillId: skill.id, bashin: score.expectedBashin, scale, style, bestOfStyles: !input.style,
+      ...withHealing(gradeBashin(score.expectedBashin, course.length, scale), score.recoveryHpPercent, course.length), skillId: skill.id, bashin: score.expectedBashin, scale, style, bestOfStyles: !input.style,
       fires: score.groupIndex != null, recoveryHpPercent: score.recoveryHpPercent, provisional: score.physicsStatus === "provisional",
     };
   }

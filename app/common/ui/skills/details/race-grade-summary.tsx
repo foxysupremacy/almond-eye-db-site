@@ -30,7 +30,12 @@ export function RaceGradeSummary({ grade, compact = false }: { grade: RaceGrade;
       {!grade.fires && <p className="mt-1.5 text-[var(--ink-2)]">Does not activate on this course with this style.</p>}
       {grade.recoveryHpPercent != null && (
         <p className="mt-1.5 text-[var(--ink-2)]">
-          Also {grade.recoveryHpPercent > 0 ? "restores" : "costs"} {number(Math.abs(grade.recoveryHpPercent), 2)}% HP, which is not part of this grade.
+          Also {grade.recoveryHpPercent > 0 ? "restores" : "costs"} {number(Math.abs(grade.recoveryHpPercent), 2)}% HP
+          {grade.recoveryPoints
+            ? `, which adds ${number(grade.recoveryPoints, 1)} pts to this grade.`
+            : grade.recoveryHpPercent > 0
+              ? ", which earns no points here (healing counts only above 2,000 m)."
+              : ", which is not part of this grade."}
         </p>
       )}
       {grade.provisional && (

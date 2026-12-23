@@ -104,7 +104,7 @@ export function evaluateSkillForTrack(
   const steps = result.calculationBreakdown.steps.map((step) => step.title.startsWith("5. ")
     ? {
         ...step,
-        formula: `Verdict: ${grade.tier ?? "Unrated"} Tier${grade.stars ? ` (${grade.stars}★)` : ""} · ${raceGrade ? `${raceGrade.bashin.toFixed(2)} Bashin` : `${grade.score.toFixed(1)} rating pts`}`,
+        formula: `Verdict: ${grade.tier ?? "Unrated"} Tier${grade.stars ? ` (${grade.stars}★)` : ""} · ${raceGrade ? `${raceGrade.bashin.toFixed(2)} Bashin${raceGrade.recoveryPoints ? ` + ${raceGrade.recoveryPoints} healing pts` : ""}` : `${grade.score.toFixed(1)} rating pts`}`,
         badgeType: (grade.stars ?? 0) >= 4 ? "optimal" as const : grade.stars === 3 ? "warning" as const : grade.stars ? "error" as const : "neutral" as const,
       }
     : step);

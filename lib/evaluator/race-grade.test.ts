@@ -10,11 +10,12 @@ import { evaluateSkillForTrack } from "./evaluator";
 
 const tracks = await loadRacetracks();
 const kyoto2200 = flattenCourse(tracks.find((track) => track.id === 10008)!.courses.find((row) => row.id === 10808)!);
+const tokyo1600 = flattenCourse(tracks.find((track) => track.id === 10006)!.courses.find((row) => row.length === 1600 && row.terrain === 1)!);
 const profile = defaultRaceImpactProfile();
 
-function evaluate(skillId: number, style: 1 | 2 | 3 | 4 = 3, parent = false) {
+function evaluate(skillId: number, style: 1 | 2 | 3 | 4 = 3, parent = false, course = kyoto2200) {
   const skill = skillsById.get(skillId)!;
-  return evaluateSkillForTrack(skill, kyoto2200, style, 9, parent, computeZonesForSkill(skill, kyoto2200, style), undefined, { skipRaceImpact: true });
+  return evaluateSkillForTrack(skill, course, style, 9, parent, computeZonesForSkill(skill, course, style), undefined, { skipRaceImpact: true });
 }
 
 describe("gradeBashin", () => {
@@ -72,9 +73,28 @@ describe("speed and acceleration skills are graded by the Rankings engine", () =
     expect(result.raceGrade?.scale).toBe("inherited");
   });
 
-  test("healing on a speed skill is reported, not counted; Gamester's random cost is about 1% HP, not 100%", () => {
+  test("healing on a speed skill is a small bonus, 2 points per 1% HP; Bashin is unchanged", () => {
+    const rose = evaluate(110301); // Drain for Rose: speed + 5.5% HP
+    const speedOnly = gradeBashin(rose.raceGrade!.bashin, 2200, "own");
+    expect(rose.raceGrade?.recoveryHpPercent).toBeCloseTo(5.5, 6);
+    expect(rose.raceGrade?.recoveryPoints).toBe(11);
+    expect(rose.score).toBeCloseTo(speedOnly.score + 11, 6);
+    expect([rose.raceGrade?.score, rose.raceGrade?.tier, rose.raceGrade?.stars]).toEqual([rose.score, rose.tier, rose.stars]);
+    expect(rose.tier).not.toBe("S"); // a heal alone must not make a skill S
+    expect(rose.raceGrade?.bashin).toBe(scoreSkill({ skill: skillsById.get(110301)!, course: kyoto2200, raceParams: {}, style: 3, racerCount: 9, profile }).expectedBashin);
+  });
+
+  test("healing earns nothing up to 2000 m", () => {
+    const rose = evaluate(110301, 3, false, tokyo1600);
+    expect(rose.raceGrade?.fires).toBe(true);
+    expect(rose.raceGrade?.recoveryPoints ?? 0).toBe(0);
+    expect(rose.score).toBe(gradeBashin(rose.raceGrade!.bashin, 1600, "own").score);
+  });
+
+  test("an HP cost is reported, not counted; Gamester's random cost is about 1% HP, not 100%", () => {
     const gamester = evaluate(202031);
     expect(gamester.raceGrade?.recoveryHpPercent).toBeCloseTo(-1, 6);
+    expect(gamester.raceGrade?.recoveryPoints).toBeUndefined();
     expect(gamester.score).toBeGreaterThan(0);
   });
 
