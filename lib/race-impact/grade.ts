@@ -62,6 +62,8 @@ export interface RaceGrade extends BashinGrade {
 export interface RaceGradeInput {
   skill: SkillDetailInput; course: Course; style: RunningStyle | null | undefined; racerCount: number;
   raceParams?: Partial<RaceParameters>; profile: RaceImpactProfile; uniqueLevel?: number; zones?: ReadonlyArray<CallerZone>;
+  /** See ScoreSkillInput.maxRandomSamples. */
+  maxRandomSamples?: number;
 }
 
 // The parent picker and Recommended grade the same few hundred skills again for every slot and tab (~3 ms each).
@@ -70,11 +72,11 @@ const GRADE_CACHE_LIMIT = 4_000;
 const gradeCache = new Map<string, RaceGrade | null>();
 const courseKeys = new WeakMap<Course, string>();
 
-function gradeKey({ skill, course, style, racerCount, raceParams, profile, uniqueLevel, zones }: RaceGradeInput): string {
+function gradeKey({ skill, course, style, racerCount, raceParams, profile, uniqueLevel, zones, maxRandomSamples }: RaceGradeInput): string {
   let courseKey = courseKeys.get(course);
   if (!courseKey) courseKeys.set(course, (courseKey = JSON.stringify(course)));
   const zoneKey = zones?.map((z) => `${z.isRandom ? 1 : 0}:${Array.from(z.regions, (r) => `${r.start}-${r.end}`).join(",")}`) ?? null;
-  return `${JSON.stringify([skill.id, skill.rarity, skill.conditionGroups, style ?? null, racerCount, raceParams ?? null, profile, uniqueLevel ?? 1, zoneKey])}${courseKey}`;
+  return `${JSON.stringify([skill.id, skill.rarity, skill.conditionGroups, style ?? null, racerCount, raceParams ?? null, profile, uniqueLevel ?? 1, zoneKey, maxRandomSamples ?? null])}${courseKey}`;
 }
 
 /** gradeSkillByRace, remembered per skill, course, style, conditions and stat profile. */
@@ -93,13 +95,13 @@ export function cachedRaceGrade(input: RaceGradeInput): RaceGrade | null {
  * the skill (healing, stamina, debuffs, utility) or cannot read one of its conditions: use the rating engine then.
  */
 export function gradeSkillByRace(input: RaceGradeInput): RaceGrade | null {
-  const { skill, course, racerCount, profile, uniqueLevel, zones } = input;
+  const { skill, course, racerCount, profile, uniqueLevel, zones, maxRandomSamples } = input;
   const scale: GradeScale = isInheritedSkillIdPattern(skill.id) || skill.rarity === 1 ? "inherited" : "own";
   let best: RaceGrade | null = null;
   for (const style of input.style ? [input.style] : ([1, 2, 3, 4] as RunningStyle[])) {
     let score;
     try {
-      score = scoreSkill({ skill, course, raceParams: input.raceParams ?? {}, style, racerCount, profile, uniqueLevel, zones: input.style ? zones : undefined });
+      score = scoreSkill({ skill, course, raceParams: input.raceParams ?? {}, style, racerCount, profile, uniqueLevel, zones: input.style ? zones : undefined, maxRandomSamples });
     } catch {
       return null;
     }

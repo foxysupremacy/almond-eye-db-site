@@ -7,6 +7,9 @@ import {
   skillMetaMap,
 } from "./engine";
 import type { Course } from "../skill-engine/types";
+import { skillsById } from "../data/store-state";
+import { scoreSkillValues } from "../parent-autopick/values";
+import { defaultRaceImpactProfile } from "../race-impact";
 
 // Kyoto 2200m Outer — spurt line at 1467m, corner 3 spans 1300–1550m
 const KYOTO_2200M_COURSE: Course = {
@@ -302,7 +305,7 @@ describe("recommendation-engine", () => {
       distances: [],
       surfaces: [],
       isGeneric: true,
-      conditions: [{ condition: "season==3" }],
+      conditions: [{ condition: "season==3&phase==1", base_time: 30000, effects: [{ type: 27, value: 1500 }] }],
     };
     (cardMetaMap as any)[testCardId] = {
       nameEn: "Test Autumn Card",
@@ -471,7 +474,7 @@ describe("recommendation-engine", () => {
     }
   });
 
-  it("penalizes cards with running style traps", () => {
+  it("gives no credit for running style traps", () => {
     const betweenerOnlySkillId = 888003;
     const testCardId = 888103;
 
@@ -508,7 +511,7 @@ describe("recommendation-engine", () => {
     };
 
     try {
-      // Evaluating for Runner (1) with Betweener requirement should trigger style trap penalty (-12)
+      // Evaluating for Runner (1) with Betweener requirement should not credit the card
       const recs = recommendCardsForParent({
         mainDeckSkillIds: new Set(),
         course,
@@ -518,8 +521,8 @@ describe("recommendation-engine", () => {
 
       const trapCard = recs.find((r) => r.cardId === testCardId);
       expect(Boolean(trapCard)).toBe(true);
-      // Score should be heavily penalized (negative score)
-      expect(trapCard!.score).toBeLessThan(0);
+      // A skill that cannot trigger adds nothing
+      expect(trapCard!.score).toBe(0);
     } finally {
       delete (skillMetaMap as any)[betweenerOnlySkillId];
       delete (cardMetaMap as any)[testCardId];
@@ -611,7 +614,7 @@ describe("recommendation-engine", () => {
     }
   });
 
-  it("recommends Position Accel skills with a moderate bonus", () => {
+  it("labels Position Accel skills but gives no credit when they gain nothing in the race", () => {
     const positionAccelSkillId = 888006;
     const testCardId = 888106;
 
@@ -650,7 +653,8 @@ describe("recommendation-engine", () => {
       const skill = card!.newMatchingSkills.find((s) => s.id === positionAccelSkillId);
       expect(skill?.tacticalCategory).toBe("position_accel");
       expect(skill?.evalTier).toBe("B");
-      expect(card!.score).toBeGreaterThan(0);
+      // Mid-race the Runner already holds its target speed here, so extra acceleration is worth 0 Bashin.
+      expect(card!.score).toBe(0);
     } finally {
       delete (skillMetaMap as any)[positionAccelSkillId];
       delete (cardMetaMap as any)[testCardId];
@@ -668,7 +672,7 @@ describe("recommendation-engine", () => {
     expect(recs.length <= 16).toBe(true);
   });
 
-  it("penalizes and marks banned debuff skills with BANNED badge when noDebuffs is active", () => {
+  it("gives no credit for and marks banned debuff skills with BANNED badge when noDebuffs is active", () => {
     const testCardId = 999998;
     const debuffSkillId = 201152; // 束縛 (Binding Chains), banned debuff
 
@@ -720,9 +724,82 @@ describe("recommendation-engine", () => {
       const bannedSkill = bannedCard!.newMatchingSkills.find((s) => s.id === debuffSkillId);
       expect(bannedSkill?.tacticalLabel).toBe("BANNED");
       expect(bannedSkill?.firesOnCourse).toBe(false);
-      expect(bannedCard!.score).toBeLessThan(0);
+      expect(bannedCard!.score).toBe(0);
     } finally {
       delete (cardMetaMap as any)[testCardId];
     }
+  });
+
+  describe("Bashin score (course selected)", () => {
+    // White skills with a real gain on Kyoto 2200 for a Runner, picked from the data so the test survives refreshes.
+    const profile = defaultRaceImpactProfile();
+    const bashinOf = (ids: number[], raceParams = {}, stats = profile) => scoreSkillValues({
+      key: "t", skillIds: ids, skills: Object.fromEntries(ids.map((id) => [id, skillsById.get(id)!])),
+      course: KYOTO_2200M_COURSE, raceParams, style: 1, racerCount: 9, profile: stats,
+    });
+    const usable = [...skillsById.values()]
+      .filter((s) => s.rarity === 1 && s.id >= 200000 && s.id < 300000 && skillMetaMap[s.id] && isSkillMatchingFilter(s.id, 1, 3, 1).matches)
+      .slice(0, 150).map((s) => s.id);
+    const values = bashinOf(usable);
+    const BANNED = 201152;
+
+    const withCards = (defs: Record<number, { hints?: number[]; choice?: number[] }>, run: () => void) => {
+      for (const [id, d] of Object.entries(defs)) {
+        (cardMetaMap as any)[id] = {
+          nameEn: `Card ${id}`, nameJp: "", rarity: 3, type: "speed", urlName: "", hints: d.hints ?? [], events: d.choice ?? [],
+          eventDetails: d.choice ? [{ eventId: 1, nameEn: "E", nameJp: "E", choices: [{ index: 1, textEn: "", textJp: "", skillIds: d.choice }] }] : [],
+        };
+      }
+      try { run(); } finally { for (const id of Object.keys(defs)) delete (cardMetaMap as any)[id]; }
+    };
+    const recommend = (extra: Partial<Parameters<typeof recommendCardsForParent>[0]> = {}) => {
+      const recs = recommendCardsForParent({ mainDeckSkillIds: new Set(), course: KYOTO_2200M_COURSE, style: 1, limit: 2000, ...extra });
+      return (id: number) => recs.find((r) => r.cardId === id);
+    };
+    // Skills the picker keeps (not a style or rank trap), best gain first.
+    let good: number[] = [];
+    withCards({ 990000: { hints: usable } }, () => {
+      const kept = new Set(recommend()(990000)!.newMatchingSkills.map((s) => s.id));
+      good = usable.filter((id) => kept.has(id) && values[id].bashin > 0.1).sort((a, b) => values[b].bashin - values[a].bashin);
+    });
+
+    it("scores a card by the summed Bashin Auto Pick gives its skills", () => {
+      const [a, b] = good;
+      withCards({ 990001: { hints: [a, b] } }, () => {
+        // Random triggers use fewer start points here, so allow a small difference.
+        expect(recommend()(990001)!.score).toBeCloseTo(values[a].bashin + values[b].bashin, 1);
+      });
+    });
+
+    it("values a skill the same from a hint or an event, and once per event choice", () => {
+      const [a] = good;
+      withCards({ 990001: { hints: [a] }, 990002: { choice: [a] }, 990003: { choice: [a, a] } }, () => {
+        const get = recommend();
+        expect(get(990002)!.score).toBeCloseTo(get(990001)!.score, 5);
+        expect(get(990003)!.score).toBeCloseTo(get(990001)!.score, 5);
+      });
+    });
+
+    it("counts a banned debuff as zero instead of sinking the card", () => {
+      const [a] = good;
+      withCards({ 990001: { hints: [a] }, 990002: { hints: [a, BANNED] } }, () => {
+        const get = recommend({ raceParams: { noDebuffs: true } });
+        expect(get(990001)!.score).toBeGreaterThan(0);
+        expect(get(990002)!.score).toBeCloseTo(get(990001)!.score, 5);
+      });
+    });
+
+    it("follows the user's stat profile and racer count", () => {
+      const slow = { ...profile, stats: { ...profile.stats, power: 600 } };
+      const moved = good.find((id) => Math.abs(bashinOf([id], {}, slow)[id].bashin - values[id].bashin) > 0.1)!;
+      withCards({ 990001: { hints: [moved] } }, () => {
+        expect(recommend({ profile: slow, racerCount: 9 })(990001)!.score).toBeCloseTo(bashinOf([moved], {}, slow)[moved].bashin, 1);
+      });
+    });
+
+    it("never scores a card below zero", () => {
+      const recs = recommendCardsForParent({ mainDeckSkillIds: new Set(), course: KYOTO_2200M_COURSE, style: 1, limit: 2000, raceParams: { noDebuffs: true } });
+      expect(Math.min(...recs.map((r) => r.score))).toBeGreaterThanOrEqual(0);
+    });
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { loadRacetracks, skillsById } from "../data/registry";
 import { flattenCourse } from "../api/course-format";
 import { defaultRaceImpactProfile } from "./profile";
-import { scoreSkill, simulateBaseline } from "./score";
+import { scoreSkill, simulateBaseline, thinPositions } from "./score";
 import { baselineCacheStats, cachedBaselineRun, clearBaselineCache, computeGainDistribution, generateRaceTrace, simulationInputFor, triggerValues } from "./trace";
 
 async function course(id: number) {
@@ -183,4 +183,14 @@ describe("scoreSkill", () => {
     const evolved = triggerValues({ ...unique, rarity: 6 }, 0, 2000, 6).values;
     expect(evolved.target).toBeCloseTo(0.35, 10);
   });
+});
+
+test("maxRandomSamples groups start points: weights are kept and short lists are untouched", () => {
+  const points = Array.from({ length: 125 }, (_, i) => ({ meter: 400 + i * 10, weight: 1 / 125 }));
+  const thinned = thinPositions(points, 16);
+  expect(thinned.length).toBeLessThanOrEqual(16);
+  expect(thinned.reduce((t, p) => t + p.weight, 0)).toBeCloseTo(1, 9);
+  expect(thinned.reduce((t, p) => t + p.weight * p.meter, 0)).toBeCloseTo(1020, -1);
+  expect(thinPositions(points.slice(0, 16), 16)).toHaveLength(16);
+  expect(thinPositions(points.slice(0, 3), 16)).toEqual(points.slice(0, 3));
 });

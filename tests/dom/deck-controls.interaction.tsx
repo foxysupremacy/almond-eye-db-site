@@ -89,7 +89,7 @@ describe("Deck React Aria controls", () => {
       const items = within(dialog).getAllByRole("listitem");
       expect(items.length).toBeGreaterThan(0);
       return items;
-    });
+    }, { timeout: 10_000 }); // the first Recommended pass simulates every candidate skill (inline here, a worker in the browser)
     expect(rows.length).toBeLessThanOrEqual(48);
 
     // Each card row exposes strictly 2 buttons (1 primary pick button + 1 Skills ↗ button)
@@ -102,5 +102,5 @@ describe("Deck React Aria controls", () => {
     const recsTab = within(dialog).getByRole("tab", { name: /Track & Game Recs/ });
     await user.click(recsTab);
     await waitFor(() => expect(within(dialog).getByText("Track & Game Recommendations")).toBeTruthy());
-  });
+  }, 20_000);
 });

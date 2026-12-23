@@ -15,6 +15,9 @@ import {
 } from "../evaluator";
 import { computePvpSkillZones } from "../pvp/skill-zones";
 import { BANNED_DEBUFF_SKILL_IDS } from "../pvp/events";
+import { cachedRaceGrade } from "../race-impact/grade";
+import { defaultRaceImpactProfile } from "../race-impact/profile";
+import type { RaceImpactProfile } from "../race-impact/types";
 import { matchSkillFilter } from "./skill-filter";
 
 // Dataset types (SkillMeta/CardMeta) and lookup maps live in lib/data —
@@ -53,6 +56,10 @@ export interface CardRecommendation {
   rarity: number;
   /** Card training type; null while a card awaits its first GameTora crawl. */
   type: string | null;
+  /**
+   * With a course: summed Bashin of the new skills (the values Auto Pick and Rankings use), never negative.
+   * Without one there is nothing to simulate: a small per-skill count weighted by hint source and specialization.
+   */
   score: number;
   /** Skills provided by this card that are NOT in the Main Deck and match filters */
   newMatchingSkills: NewSkillMatch[];
@@ -135,6 +142,25 @@ export const SPEED_TACTICAL_CATEGORIES: readonly SkillTacticalCategory[] = [
   "early_speed",
 ];
 
+/** Start points per random trigger: enough to rank cards, a fraction of the full simulation time. */
+const RANKING_RANDOM_SAMPLES = 16;
+
+interface SkillAssessment {
+  sid: number;
+  meta: SkillMeta;
+  filterCheck: { matches: boolean; isSpecialized: boolean };
+  originalGoldName?: string;
+  firesOnCourse?: boolean;
+  tacticalCategory?: SkillTacticalCategory;
+  evalTier?: "S" | "A" | "B" | "C" | "D" | "F";
+  evalStars?: 1 | 2 | 3 | 4 | 5;
+  tacticalLabel?: string;
+  tacticalBadgeClass?: string;
+  evalScore?: number;
+  /** Simulated gain; unset when no course is selected. */
+  bashin?: number;
+}
+
 export function recommendCardsForParent({
   mainDeckSkillIds,
   equippedParentCardIds = [],
@@ -144,6 +170,8 @@ export function recommendCardsForParent({
   surface = null,
   limit = 16,
   raceParams,
+  racerCount = raceParams?.numUmas ?? 9,
+  profile = defaultRaceImpactProfile(),
   excludeSkillIds,
   tacticalCategories,
   requireFiresOnCourse,
@@ -157,6 +185,9 @@ export function recommendCardsForParent({
   surface?: number | null;
   limit?: number;
   raceParams?: Partial<RaceParameters>;
+  racerCount?: number;
+  /** Stats the Bashin values are simulated with. */
+  profile?: RaceImpactProfile;
   /** Extra skill ids to treat as already-owned (e.g. uma-inherited uniques) */
   excludeSkillIds?: Set<number>;
   /** When set, only keep skills whose tactical category is in this list.
@@ -177,6 +208,107 @@ export function recommendCardsForParent({
   const effDistance = course ? (course.distance as number) : distance;
   const effSurface = course ? (course.terrain as number) : surface;
 
+  // Many cards share the same skills, so each skill is assessed once per call (null = not a candidate).
+  const assessments = new Map<number, SkillAssessment | null>();
+  const assessSkill = (rawSid: number): SkillAssessment | null => {
+    let assessed = assessments.get(rawSid);
+    if (assessed === undefined) assessments.set(rawSid, (assessed = computeAssessment(rawSid)));
+    return assessed;
+  };
+
+  const computeAssessment = (rawSid: number): SkillAssessment | null => {
+    const rawMeta = skillMetaMap[rawSid];
+    let sid = rawSid;
+    let originalGoldName: string | undefined;
+
+    if (rawMeta?.rarity === 2) {
+      const mapped = getInheritableSkillForGold(rawSid);
+      if (!mapped) return null;
+      sid = mapped.whiteId;
+      originalGoldName = skillsById.get(rawSid)?.nameEn || rawMeta.nameEn || mapped.goldNameEn;
+    }
+
+    if (combinedExclusions.has(sid)) return null;
+    const filterCheck = isSkillMatchingFilter(sid, style, effDistance, effSurface);
+    if (!filterCheck.matches) return null;
+
+    const rawMetaResolved = skillMetaMap[sid] || rawMeta;
+    if (!rawMetaResolved) return null;
+
+    const rawSkill = skillsById.get(sid) || skillsById.get(rawSid);
+    const meta: SkillMeta = { ...rawMetaResolved, nameEn: rawSkill?.nameEn || rawMetaResolved.nameEn };
+    const base = { sid, meta, filterCheck, originalGoldName };
+    // Opt-in hard gates need a course: the data comes from track evaluation.
+    if (!course) return requireFiresOnCourse || tacticalCategories ? null : base;
+
+    const horse = style ? horseForStrategy(style) : undefined;
+    const condGroups = (rawSkill?.conditionGroups ?? meta.conditions ?? []).map((group) => ({
+      condition: group.condition ?? "",
+      precondition: group.precondition ?? null,
+      base_time: group.base_time ?? 0,
+      effects: group.effects ?? [],
+    }));
+    const isBanned = Boolean(raceParams?.noDebuffs && BANNED_DEBUFF_SKILL_IDS.has(sid));
+
+    let zones: EvaluatorZoneInput[] = [];
+    try {
+      zones = isBanned ? [] : computePvpSkillZones(course, condGroups, horse, { ...raceParams, skillId: String(sid) });
+    } catch {
+      zones = [];
+    }
+
+    const skillInput = rawSkill ?? {
+      id: sid,
+      rarity: meta.rarity,
+      nameEn: meta.nameEn,
+      nameJp: meta.nameJp,
+      descEn: meta.descEn,
+      conditionGroups: condGroups,
+    };
+
+    const evalResult = evaluateSkillForTrack(
+      skillInput,
+      course,
+      style == null ? undefined : (style as RunningStyle),
+      racerCount,
+      true, // isParentMode = true
+      zones,
+      undefined,
+      // Only the category, badge and trap checks are read here; the card's value is the Bashin below.
+      { skipRaceImpact: true, skipCanonicalRating: true }
+    );
+
+    const hasZones = zones.some((z) => z.regions.length > 0);
+    // Style/rank traps are dropped outright (parity with evaluateSkillActivation): a skill that can never trigger
+    // under the trainee's style or rank envelope is dead weight, not a low pick.
+    const isTrap = evalResult.specialEffects.some((e) => e.id === "style_mismatch" || e.id === "rank_mismatch");
+    if (isTrap && !isBanned) return null;
+    const firesOnCourse = hasZones && evalResult.category !== "invalid" && !isBanned && !isTrap;
+
+    if (requireFiresOnCourse && !firesOnCourse) return null;
+    if (tacticalCategories && !tacticalCategories.includes(evalResult.category)) return null;
+
+    // Banned, non-firing and healing-only skills add nothing; they never count against the card.
+    const bashin = isBanned ? 0 : cachedRaceGrade({
+      skill: { id: skillInput.id, rarity: skillInput.rarity, conditionGroups: skillInput.conditionGroups },
+      course, style: style as RunningStyle | null, racerCount, raceParams, profile, maxRandomSamples: RANKING_RANDOM_SAMPLES,
+    })?.bashin ?? 0;
+
+    return {
+      ...base,
+      firesOnCourse,
+      tacticalCategory: evalResult.category,
+      evalTier: evalResult.tier ?? undefined,
+      evalStars: evalResult.stars ?? undefined,
+      tacticalLabel: isBanned ? "BANNED" : evalResult.primaryBadge.label,
+      tacticalBadgeClass: isBanned
+        ? "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+        : evalResult.primaryBadge.badgeClass,
+      evalScore: evalResult.score,
+      bashin: Math.max(0, bashin),
+    };
+  };
+
   for (const [idStr, card] of Object.entries(cardMetaMap)) {
     const cardId = Number(idStr);
     if (equippedSet.has(cardId)) continue; // Skip cards already in parent slots
@@ -187,188 +319,12 @@ export function recommendCardsForParent({
     let newHintCount = 0;
     let newEventCount = 0;
 
-    // Helper to evaluate a candidate skill for parent recommendations
-    const evaluateCandidateSkill = (
-      rawSid: number,
-      source: "hint" | "event"
-    ): {
-      sid: number;
-      meta: SkillMeta;
-      filterCheck: { matches: boolean; isSpecialized: boolean };
-      originalGoldName?: string;
-      firesOnCourse?: boolean;
-      tacticalCategory?: SkillTacticalCategory;
-      evalTier?: "S" | "A" | "B" | "C" | "D" | "F";
-      evalStars?: 1 | 2 | 3 | 4 | 5;
-      tacticalLabel?: string;
-      tacticalBadgeClass?: string;
-      evalScore?: number;
-      score: number;
-    } | null => {
-      const rawMeta = skillMetaMap[rawSid];
-      let sid = rawSid;
-      let originalGoldName: string | undefined = undefined;
-
-      if (rawMeta?.rarity === 2) {
-        const mapped = getInheritableSkillForGold(rawSid);
-        if (!mapped) return null;
-        sid = mapped.whiteId;
-        originalGoldName = skillsById.get(rawSid)?.nameEn || rawMeta.nameEn || mapped.goldNameEn;
-      }
-
-      if (combinedExclusions.has(sid) || seenSkillIds.has(sid)) return null;
-      const filterCheck = isSkillMatchingFilter(sid, style, effDistance, effSurface);
-      if (!filterCheck.matches) return null;
-
-      const rawMetaResolved = skillMetaMap[sid] || rawMeta;
-      if (!rawMetaResolved) return null;
-
-      const rawSkill = skillsById.get(sid) || skillsById.get(rawSid);
-      const meta: SkillMeta = {
-        ...rawMetaResolved,
-        nameEn: rawSkill?.nameEn || rawMetaResolved.nameEn,
-      };
-      let firesOnCourse: boolean | undefined = undefined;
-      let tacticalCategory: SkillTacticalCategory | undefined = undefined;
-      let evalTier: "S" | "A" | "B" | "C" | "D" | "F" | undefined = undefined;
-      let evalStars: (1 | 2 | 3 | 4 | 5) | undefined = undefined;
-      let tacticalLabel: string | undefined = undefined;
-      let tacticalBadgeClass: string | undefined = undefined;
-      let evalScore: number | undefined = undefined;
-      let tacticalBonus = 0;
-
-      if (course) {
-        const horse = style ? horseForStrategy(style) : undefined;
-        let zones: EvaluatorZoneInput[] = [];
-        const sourceGroups = rawSkill?.conditionGroups ?? meta.conditions ?? [];
-        const condGroups = sourceGroups.map((group) => ({
-          condition: group.condition ?? "",
-          precondition: group.precondition ?? null,
-          base_time: group.base_time ?? 0,
-          effects: group.effects ?? [],
-        }));
-
-        const isBanned = Boolean(raceParams?.noDebuffs && BANNED_DEBUFF_SKILL_IDS.has(sid));
-
-        try {
-          zones = isBanned ? [] : computePvpSkillZones(course, condGroups, horse, { ...raceParams, skillId: String(sid) });
-        } catch {
-          zones = [];
-        }
-
-        const skillInput = rawSkill ?? {
-          id: sid,
-          rarity: meta.rarity,
-          nameEn: meta.nameEn,
-          nameJp: meta.nameJp,
-          descEn: meta.descEn,
-          conditionGroups: condGroups,
-        };
-
-        const evalResult = evaluateSkillForTrack(
-          skillInput,
-          course,
-          style == null ? undefined : (style as RunningStyle),
-          raceParams?.numUmas ?? 9,
-          true, // isParentMode = true
-          zones,
-          undefined,
-          // Card ranking uses the tactical category and heuristic score; it rates hundreds of skills,
-          // so it skips the slower canonical grade (not shown in the card picker).
-          { skipRaceImpact: true, skipCanonicalRating: true }
-        );
-
-        const hasZones = zones.some((z) => z.regions.length > 0);
-        const isStyleMismatch = evalResult.specialEffects.some((e) => e.id === "style_mismatch");
-        const isRankMismatch = evalResult.specialEffects.some((e) => e.id === "rank_mismatch");
-        firesOnCourse = hasZones && evalResult.category !== "invalid" && !isBanned && !isStyleMismatch && !isRankMismatch;
-        tacticalCategory = evalResult.category;
-        evalTier = evalResult.tier ?? undefined;
-        evalStars = evalResult.stars ?? undefined;
-        tacticalLabel = evalResult.primaryBadge.label;
-        tacticalBadgeClass = evalResult.primaryBadge.badgeClass;
-        evalScore = evalResult.score;
-
-        if (isBanned) {
-          tacticalBonus = -50;
-          tacticalLabel = "BANNED";
-          tacticalBadgeClass = "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border-rose-300 dark:border-rose-800";
-        } else {
-          // Style/rank traps are dropped outright (parity with
-          // evaluateSkillActivation): a skill that can never trigger under the
-          // trainee's style or rank envelope is dead weight, not a low pick.
-          if (isStyleMismatch || isRankMismatch) return null;
-
-          switch (evalResult.category) {
-            case "fastest_accel":
-              tacticalBonus = source === "hint" ? 18 : 14;
-              break;
-            case "carry_over":
-              tacticalBonus = source === "hint" ? 12 : 10;
-              break;
-            case "current_speed":
-              tacticalBonus = source === "hint" ? 8 : 6;
-              break;
-            case "late_speed":
-            case "mid_speed":
-              tacticalBonus = source === "hint" ? 5 : 4;
-              break;
-            case "position_accel":
-            case "start_accel":
-              tacticalBonus = source === "hint" ? 4 : 3;
-              break;
-            case "recovery":
-            case "passive":
-              tacticalBonus = source === "hint" ? 3 : 2.5;
-              break;
-            case "delayed_accel":
-              tacticalBonus = source === "hint" ? 1 : 0.5;
-              break;
-            case "dead_accel":
-              tacticalBonus = -6;
-              break;
-            case "invalid":
-              tacticalBonus = -4;
-              break;
-            default:
-              tacticalBonus = hasZones ? (source === "hint" ? 2 : 1) : -3;
-              break;
-          }
-
-          // Graded position-overlap penalties (mirror the evaluator's rank_weak)
-          const rankWeak = evalResult.specialEffects.find((e) => e.id === "rank_weak");
-          if (rankWeak) {
-            tacticalBonus -= rankWeak.type === "warning" ? 6 : 3;
-          }
-        }
-      }
-
-      // Opt-in hard gates (both need a course: the data comes from track evaluation)
-      if (requireFiresOnCourse && !firesOnCourse) return null;
-      if (tacticalCategories && (tacticalCategory === undefined || !tacticalCategories.includes(tacticalCategory))) {
-        return null;
-      }
-
-      const baseScore = source === "hint"
-        ? (filterCheck.isSpecialized ? 3 : 1)
-        : (filterCheck.isSpecialized ? 2 : 0.5);
-
-      const skillScore = baseScore + tacticalBonus;
-
-      return {
-        sid,
-        meta,
-        filterCheck,
-        originalGoldName,
-        firesOnCourse,
-        tacticalCategory,
-        evalTier,
-        evalStars,
-        tacticalLabel,
-        tacticalBadgeClass,
-        evalScore,
-        score: skillScore,
-      };
+    const evaluateCandidateSkill = (rawSid: number, source: "hint" | "event") => {
+      const assessed = assessSkill(rawSid);
+      if (!assessed || seenSkillIds.has(assessed.sid)) return null;
+      const { isSpecialized } = assessed.filterCheck;
+      const countScore = source === "hint" ? (isSpecialized ? 3 : 1) : (isSpecialized ? 2 : 0.5);
+      return { ...assessed, score: assessed.bashin ?? countScore };
     };
 
     // Check hint skills (primary in parent farming)
@@ -422,11 +378,14 @@ export function recommendCardsForParent({
         for (const ch of ev.choices) {
           const choiceSkills: EvaluatedChoice["skills"] = [];
           let choiceScore = 0;
+          // A gold and its white (or a repeat) resolve to one skill: count it once per choice.
+          const choiceSkillIds = new Set<number>();
 
           for (const rawSid of ch.skillIds) {
             handledEventSkillIds.add(rawSid);
             const res = evaluateCandidateSkill(rawSid, "event");
-            if (res) {
+            if (res && !choiceSkillIds.has(res.sid)) {
+              choiceSkillIds.add(res.sid);
               const eventMeta: EventSkillMetadata = {
                 eventId: ev.eventId,
                 eventNameEn: ev.nameEn,

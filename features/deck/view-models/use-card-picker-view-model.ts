@@ -9,6 +9,7 @@ import {
 } from "@/lib/api";
 import { useDeck } from "@/features/deck/state";
 import { useOwnedCards } from "@/app/common/hooks/use-owned-cards";
+import { useRaceImpactProfile } from "@/app/common/hooks/use-race-impact-profile";
 import { useParentingSetup } from "@/features/parenting/hooks";
 import { cardCharacterKey } from "@/lib/deck/card-constraints";
 import { resolveTargetCharacter } from "@/lib/parenting/pedigree-resolvers";
@@ -102,7 +103,9 @@ export function useCardPickerViewModel({
     surface,
     activeRaceParameters,
     activePreset,
+    racerCount,
   } = useDeck();
+  const [profile] = useRaceImpactProfile();
 
   const { state: pickerState, view, dispatch } = usePickerController(cardPickerAdapter, mode);
 
@@ -192,6 +195,8 @@ export function useCardPickerViewModel({
         distance,
         surface,
         raceParams,
+        racerCount,
+        profile,
         chainChoicesMap: (isParent ? activePreset.parentChainChoices : activePreset.mainChainChoices) ?? {},
         parentChainChoices: activePreset.parentChainChoices ?? {},
       },
@@ -229,6 +234,8 @@ export function useCardPickerViewModel({
     distance,
     surface,
     raceParams,
+    racerCount,
+    profile,
     activePreset.parentChainChoices,
     activePreset.mainChainChoices,
     targetChara,

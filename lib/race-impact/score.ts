@@ -36,6 +36,11 @@ export interface ScoreSkillInput {
   baseline?: BaselineRun;
   withSamples?: boolean;
   /**
+   * Simulate at most this many start points for a random trigger, each standing for its neighbours (default: every
+   * 10 m). For ranking hundreds of skills at once; the average moves by about 1%.
+   */
+  maxRandomSamples?: number;
+  /**
    * Optional zones already computed by the caller, one per condition group in order (the Visualizer passes the
    * zones it draws). Used only when aligned with `skill.conditionGroups`; otherwise zones are resolved from the
    * course geometry. Same selection rule either way (placedTriggerIndices).
@@ -126,6 +131,18 @@ function activationPositions(regions: { start: number; end: number }[], isRandom
   return out;
 }
 
+/** Merge evenly spaced start points into at most `max` groups, each at its middle point with the group's weight. */
+export function thinPositions(positions: { meter: number; weight: number }[], max: number): { meter: number; weight: number }[] {
+  if (positions.length <= max) return positions;
+  const size = Math.ceil(positions.length / Math.max(1, max));
+  const out: { meter: number; weight: number }[] = [];
+  for (let i = 0; i < positions.length; i += size) {
+    const group = positions.slice(i, i + size);
+    out.push({ meter: group[Math.floor((group.length - 1) / 2)].meter, weight: group.reduce((t, p) => t + p.weight, 0) });
+  }
+  return out;
+}
+
 function weightedMedian(samples: SkillScoreSample[]): number {
   const sorted = [...samples].sort((a, b) => a.bashin - b.bashin);
   const half = sorted.reduce((t, s) => t + s.weight, 0) / 2;
@@ -142,7 +159,7 @@ type Placed = { meter: number; weight: number; groupIndex?: number };
  */
 function placeTriggers(
   skill: SkillDetailInput, triggers: ReadonlyArray<ScoredTrigger>, course: Course, raceParams: Partial<RaceParameters>, style: RunningStyle,
-  timeline: BaselineTimeline, finishTime: number,
+  timeline: BaselineTimeline, finishTime: number, maxRandomSamples = Infinity,
 ): Placed[] {
   const [first] = triggers;
   const dynamic = hasTimedStateTerm(skill.conditionGroups?.[first.index]?.condition)
@@ -153,7 +170,7 @@ function placeTriggers(
       course, { ...raceParams, skillId: String(skill.id) }, style, timeline, finishTime,
     )
     : null;
-  return dynamic ?? activationPositions([...first.zones.regions], first.zones.isRandom);
+  return dynamic ?? thinPositions(activationPositions([...first.zones.regions], first.zones.isRandom), maxRandomSamples);
 }
 
 export function scoreSkill(input: ScoreSkillInput): SkillScore {
@@ -197,7 +214,7 @@ export function scoreSkill(input: ScoreSkillInput): SkillScore {
   // fitted to umasim results) first makes it hold (the placed group and its alternatives compete); otherwise R7.5 / uniform random sampling.
   // R31: own-activation count terms pass through the zone engine as random conditions, so such a group is sampled
   // uniformly across its eligible zone (10 m steps), as U-tools does; its rate is the activate_count key (R7.4).
-  const placed = placeTriggers(skill, [firstTrigger, ...resolved.alternatives], course, raceParams, style, timeline, baseline.finishTime);
+  const placed = placeTriggers(skill, [firstTrigger, ...resolved.alternatives], course, raceParams, style, timeline, baseline.finishTime, input.maxRandomSamples);
   // Where the normal trigger would come only after Zenkai has started, the "while Zenkai runs" group fires at its start.
   const positions = resolved.whileZenkai == null || zenkaiStart == null ? placed : placed.map((p) =>
     p.meter < zenkaiStart ? p : { meter: zenkaiStart, weight: p.weight, groupIndex: resolved.whileZenkai! });

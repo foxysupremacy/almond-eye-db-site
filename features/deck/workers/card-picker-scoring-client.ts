@@ -8,6 +8,7 @@ import {
 import { getHydrationGeneration } from "@/lib/data/store-state";
 import type { DistanceType, RunningStyle, SurfaceType } from "@/lib/deck/types";
 import { recommendCardsForParent, type CardRecommendation } from "@/lib/recommendation/engine";
+import type { RaceImpactProfile } from "@/lib/race-impact";
 import type { Course, RaceParameters } from "@/lib/skill-engine/types";
 import type { EvaluatedTargetSkill, PickerMode } from "../pickers/model/card-filter";
 import { computeParentCardTargetSkills } from "../pickers/model/target-skills";
@@ -27,6 +28,8 @@ export interface CardPickerScoringParams {
   distance: DistanceType | null;
   surface: SurfaceType | null;
   raceParams: Partial<RaceParameters>;
+  racerCount: number;
+  profile: RaceImpactProfile;
   chainChoicesMap: Record<string, number>;
   parentChainChoices: Record<string, number>;
 }
@@ -125,6 +128,8 @@ export function queryCardPickerScoring(
               surface: params.surface,
               limit: 600,
               raceParams: params.raceParams,
+              racerCount: params.racerCount,
+              profile: params.profile,
               chainChoicesMap: params.chainChoicesMap,
             })
           : null;
