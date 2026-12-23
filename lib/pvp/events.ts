@@ -198,27 +198,6 @@ export const PVP_EVENTS: PvpEvent[] = [
     durationDays: 6,
   },
   {
-    id: "cm-long-2026-12",
-    name: "December Champions Meeting LONG",
-    shortName: "Dec CM (Long)",
-    trackId: 10005, // Nakayama
-    courseId: 10506, // 2500m Turf, Right-handed, Inner
-    racerCount: 9,
-    season: "Winter",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_03.png",
-    seasonNum: 4, // 4: Winter
-    weather: "Sunny",
-    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.png",
-    weatherNum: 1, // 1: Sunny
-    ground: "Good",
-    groundNum: 1, // 1: Good/Firm
-    time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
-    timeNum: 2, // 2: Daytime
-    gradeNum: 100, // 100: G1
-    // The December event's exact start date has not been announced yet.
-  },
-  {
     id: "cm-classic-2027-01",
     name: "January Champions Meeting CLASSIC",
     shortName: "Jan CM (Classic)",
@@ -237,9 +216,92 @@ export const PVP_EVENTS: PvpEvent[] = [
     timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
-    // Late January 2027; the exact start date has not been announced yet.
+    startDate: "2027-01-07T12:00:00+09:00",
+    durationDays: 6,
+  },
+  {
+    id: "cm-long-2027-01",
+    name: "January Champions Meeting LONG",
+    shortName: "Jan CM (Long)",
+    trackId: 10005, // Nakayama
+    courseId: 10506, // 2500m Turf, Right-handed, Inner
+    racerCount: 9,
+    season: "Winter",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_03.png",
+    seasonNum: 4, // 4: Winter
+    weather: "Sunny",
+    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.png",
+    weatherNum: 1, // 1: Sunny
+    ground: "Good",
+    groundNum: 1, // 1: Good/Firm
+    time: "Daytime",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeNum: 2, // 2: Daytime
+    gradeNum: 100, // 100: G1
+    startDate: "2027-01-26T12:00:00+09:00",
+    durationDays: 6,
+  },
+  {
+    id: "league-heroes-2027-02",
+    name: "February League of Heroes",
+    shortName: "Feb LoH",
+    trackId: 10104, // Funabashi
+    courseId: 11404, // 2400m Dirt, Left-handed
+    racerCount: 12,
+    season: "Winter",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_03.png",
+    seasonNum: 4, // 4: Winter
+    weather: null,
+    weatherIcon: null,
+    weatherNum: null, // Not announced
+    ground: null,
+    groundNum: null, // Not announced
+    time: "Daytime",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeNum: 2, // 2: Daytime
+    gradeNum: 100, // 100: G1
+    // Marks the event as LoH; the game has not published its recommendations yet.
+    recommendationEventType: 2,
+    startDate: "2027-02-17T12:00:00+09:00",
+    // Same length as the November 2026 LoH in the game's event data.
+    durationDays: 9,
   },
 ];
+
+/** An announced event whose venue is unknown, so it cannot be applied as a race. */
+export interface PvpEventPreview {
+  id: string;
+  mode: "cm" | "loh";
+  label: string;
+  /** The preview is dropped from this moment on. */
+  hiddenFrom: string;
+}
+
+/** Move an entry into PVP_EVENTS once its course is announced. */
+const PVP_EVENT_PREVIEWS: readonly PvpEventPreview[] = [
+  {
+    id: "cm-mile-2027-03",
+    mode: "cm",
+    label: "Late Mar CM (Turf Mile, No Debuffs)",
+    hiddenFrom: "2027-04-01T00:00:00+09:00",
+  },
+  {
+    id: "cm-classic-2027-04",
+    mode: "cm",
+    label: "Late Apr CM (Classic, Turf Medium)",
+    hiddenFrom: "2027-05-01T00:00:00+09:00",
+  },
+  {
+    id: "league-heroes-2027-05",
+    mode: "loh",
+    label: "Late May LoH (Turf Long)",
+    hiddenFrom: "2027-06-01T00:00:00+09:00",
+  },
+];
+
+export function getUpcomingPvpPreviews(now: Date = new Date()): PvpEventPreview[] {
+  return PVP_EVENT_PREVIEWS.filter((preview) => now.getTime() < new Date(preview.hiddenFrom).getTime());
+}
 
 export function getPvpEventById(id: string | null | undefined): PvpEvent | null {
   if (!id) return null;

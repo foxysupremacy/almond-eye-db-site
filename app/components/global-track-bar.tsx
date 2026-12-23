@@ -10,7 +10,7 @@ import { RUNNING_STYLE_OPTIONS } from "@/lib/deck/constants";
 import { G1_RACES, matchingG1Races } from "@/lib/deck/g1-races";
 import { normalizeRaceConditions } from "@/lib/deck/race-conditions";
 import type { RunningStyle } from "@/lib/deck/types";
-import { getActivePvpEvents } from "@/lib/pvp/events";
+import { getActivePvpEvents, getUpcomingPvpPreviews } from "@/lib/pvp/events";
 
 export interface GlobalRaceControlsProps {
   /** `ribbon` renders a structured responsive desktop bar; `stacked` is for mobile/tablet sheets. */
@@ -184,7 +184,12 @@ export function GlobalRaceControls({ layout = "stacked", ribbonActions }: Global
           className={layout === "ribbon" ? "w-auto max-w-[260px]" : "w-full md:w-auto md:max-w-[18rem]"}
           triggerLabel="Event"
           label="Event"
-          options={modeEvents.map((event) => ({ value: event.id, label: event.shortName }))}
+          options={[
+            ...modeEvents.map((event) => ({ value: event.id, label: event.shortName })),
+            ...getUpcomingPvpPreviews()
+              .filter((preview) => preview.mode === raceMode)
+              .map((preview) => ({ value: preview.id, label: preview.label, disabled: true, group: "Venue not announced" })),
+          ]}
         />
       )}
       {raceMode === "master" && (

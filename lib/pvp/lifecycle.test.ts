@@ -72,6 +72,6 @@ describe("PVP Event Lifecycle", () => {
     const now = new Date("2026-12-15T12:00:00+09:00");
 
     expect(getPvpEventStage(undatedEvent, now)).toBe("upcoming");
-    expect(getActivePvpEvents(now).some((event) => event.id === "cm-long-2026-12")).toBe(true);
+    expect(isPvpEventEnded(undatedEvent, now)).toBe(false);
   });
 });
