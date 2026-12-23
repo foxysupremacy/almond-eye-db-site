@@ -58,6 +58,11 @@ function findPublicDataDir(fs: FsLike, path: PathLike): string | null {
   return null;
 }
 
+function hasLocalData(): boolean {
+  const mods = getNodeModules();
+  return mods !== null && findPublicDataDir(mods.fs, mods.path) !== null;
+}
+
 export function normalizeManifestUrl(raw?: string | null): string {
   const trimmed = (raw ?? "").trim();
   if (!trimmed) return "/data/manifest.json";
@@ -72,8 +77,9 @@ export function getManifestUrl(): string {
     (typeof process !== "undefined" ? process.env?.NEXT_PUBLIC_DATA_CDN_URL : undefined) ||
     (globalThis as { __NEXT_PUBLIC_DATA_CDN_URL__?: string }).__NEXT_PUBLIC_DATA_CDN_URL__;
   const url = normalizeManifestUrl(configured);
-  // In serverless Workers (no `window`, no `node:fs`), relative URLs cannot be fetched.
-  if (typeof window === "undefined" && url.startsWith("/") && !getNodeModules()) {
+  // A server cannot fetch a relative URL, so without the files on disk it uses the CDN.
+  // Workers does expose `node:fs`; only the missing data directory tells it apart.
+  if (typeof window === "undefined" && url.startsWith("/") && !hasLocalData()) {
     return PROD_FALLBACK_MANIFEST_URL;
   }
   return url;
@@ -201,7 +207,9 @@ export async function loadShard<T>(name: ShardName): Promise<T> {
       }
     }
 
-    const res = await activeFetch()(shardUrl, { cache: "force-cache" });
+    // Workers throws on "force-cache"; shard names are content-hashed, so the default is safe there.
+    const init: RequestInit | undefined = typeof window === "undefined" ? undefined : { cache: "force-cache" };
+    const res = await activeFetch()(shardUrl, init);
     if (!res.ok) {
       throw new Error(`Failed to fetch shard "${name}" (${res.status}) from ${shardUrl}`);
     }

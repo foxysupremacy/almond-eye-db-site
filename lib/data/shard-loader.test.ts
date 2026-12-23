@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   getManifestUrl,
@@ -128,6 +129,33 @@ describe("shard-loader URL resolution & Cache API", () => {
       expect(deletedKeys).toContain("https://cdn.example.test/data/core.0123abcd99.json");
     } finally {
       (globalThis as { caches?: CacheStorage }).caches = prevCaches;
+    }
+  });
+
+  // Cloudflare's runtime exposes `node:fs`, but the project files are not on its disk.
+  test("server without local data files loads from the CDN with cache modes Workers accept", async () => {
+    const cwd = process.cwd();
+    const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), "almond-worker-"));
+    const prevFetch = globalThis.fetch;
+    const requested: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input)).href; // throws on relative URLs, as Workers does
+      if (init?.cache === "force-cache") throw new TypeError("Unsupported cache mode: force-cache");
+      requested.push(url);
+      return new Response(fs.readFileSync(path.join(PUBLIC_DATA_DIR, url.split("/").pop()!), "utf8"));
+    }) as typeof fetch;
+    process.chdir(emptyDir);
+    resetShardLoaderCache();
+    try {
+      expect(getManifestUrl()).toBe("https://cdn.almond-eye.tech/data/manifest.json");
+      const core = await loadShard<Record<string, unknown>>("core");
+      expect(Object.keys(core).length).toBeGreaterThan(0);
+      expect(requested.every((url) => url.startsWith("https://cdn.almond-eye.tech/data/"))).toBe(true);
+    } finally {
+      process.chdir(cwd);
+      globalThis.fetch = prevFetch;
+      fs.rmdirSync(emptyDir);
+      resetShardLoaderCache();
     }
   });
 
