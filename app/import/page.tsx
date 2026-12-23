@@ -14,6 +14,7 @@ import {
   ChevronLeftIcon,
   DownloadIcon,
 } from "@/app/common/ui/primitives/icons";
+import PaletteToggle from "@/app/components/palette-toggle";
 import ThemeToggle from "@/app/components/theme-toggle";
 import {
   ingestKyumaruData,
@@ -119,26 +120,29 @@ export default function ImportPage() {
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-1)]">
       {/* Turf Green Top Bar */}
-      <header className="sticky top-0 z-30 border-b-2 border-[var(--topbar-border)] bg-[var(--topbar-bg)] text-white">
+      <header className="sticky top-0 z-30 border-b-2 border-[var(--topbar-border)] bg-[var(--topbar-bg)] text-[var(--topbar-ink)]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/deck"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/14 hover:text-white md:min-h-8"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--topbar-ink)]/90 transition-colors hover:bg-[var(--topbar-wash)]/14 hover:text-[var(--topbar-ink)] md:min-h-8"
             >
               <ChevronLeftIcon className="h-4 w-4" />
               <span>Back to Deck</span>
             </Link>
-            <span className="h-4 w-px bg-white/25" aria-hidden="true" />
+            <span className="h-4 w-px bg-[var(--topbar-wash)]/25" aria-hidden="true" />
             <div className="flex min-w-0 items-center gap-2">
               <BrandMark className="h-6 w-6 lg:h-6 lg:w-6" />
-              <span className="truncate text-xs font-bold text-white">
+              <span className="truncate text-xs font-bold text-[var(--topbar-ink)]">
                 Kyumaru Sync
               </span>
             </div>
           </div>
 
-          <ThemeToggle tone="topbar" />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <PaletteToggle tone="topbar" />
+            <ThemeToggle tone="topbar" />
+          </div>
         </div>
       </header>
 
@@ -169,7 +173,7 @@ export default function ImportPage() {
               variant="quiet"
               size="sm"
               onPress={() => setIsResetConfirmOpen(true)}
-              className="text-xs font-semibold text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] dark:text-[#F9A8C4]"
+              className="text-xs font-semibold text-[var(--danger-dark)] hover:bg-[var(--danger-soft)] dark:text-[var(--danger-ink)]"
             >
               Reset Data
             </AppButton>
@@ -264,8 +268,8 @@ export default function ImportPage() {
         )}
 
         {status === "error" && (
-          <div className="mb-8 rounded-xl border border-[var(--sakura-line)] bg-[var(--sakura-soft)] p-6 text-left shadow-[var(--card-shadow)]">
-            <div className="mb-1 flex items-center gap-2 text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+          <div className="mb-8 rounded-xl border border-[var(--danger-line)] bg-[var(--danger-soft)] p-6 text-left shadow-[var(--card-shadow)]">
+            <div className="mb-1 flex items-center gap-2 text-[var(--danger-dark)] dark:text-[var(--danger-ink)]">
               <AlertTriangleIcon className="h-4 w-4" />
               <h2 className="text-base font-bold">Import Failed</h2>
             </div>

@@ -28,7 +28,7 @@ export function MobileFilters({
           <FilterIcon className="h-4 w-4 text-[var(--ink-2)]" />
           <span>Filters</span>
           {count > 0 && (
-            <span className="rounded-md bg-[var(--sakura-soft)] px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+            <span className="rounded-md bg-[var(--sakura-soft)] px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--sakura-dark)] dark:text-[var(--sakura-ink)]">
               {count}
             </span>
           )}

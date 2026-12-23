@@ -183,7 +183,7 @@ export function ParentAutoPickPreview({ state, commands }: ParentAutoPickViewPro
         )}
 
         {status === "error" && errorMessage && (
-          <p role="alert" className="px-5 py-4 text-sm text-[var(--sakura-dark)] dark:text-[#F9A8C4]">{errorMessage}</p>
+          <p role="alert" className="px-5 py-4 text-sm text-[var(--danger-dark)] dark:text-[var(--danger-ink)]">{errorMessage}</p>
         )}
 
         {ready && (

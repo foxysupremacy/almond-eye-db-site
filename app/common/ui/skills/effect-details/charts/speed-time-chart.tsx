@@ -51,9 +51,9 @@ export function SpeedTimeChart({ trace, height = 160 }: { trace: RaceEffectTrace
         className="w-full touch-none rounded-lg border border-[var(--line)] bg-[var(--bg-canvas)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf)]"
       >
         {trace.activationMeter != null && <line x1={x(trace.activationTimeSeconds)} x2={x(trace.activationTimeSeconds)} y1={0} y2={height} stroke="var(--gold)" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
-        {trace.activationMeter != null && <line x1={x(trace.effectEndTimeSeconds)} x2={x(trace.effectEndTimeSeconds)} y1={0} y2={height} stroke="var(--sakura)" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />}
+        {trace.activationMeter != null && <line x1={x(trace.effectEndTimeSeconds)} x2={x(trace.effectEndTimeSeconds)} y1={0} y2={height} stroke="var(--game-pink)" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />}
         <path d={line("baselineSpeed")} fill="none" stroke="var(--ink-3)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-        <path d={line("skillSpeed")} fill="none" stroke="var(--turf)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        <path d={line("skillSpeed")} fill="none" stroke="var(--game-green)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
         {active && <line x1={x(active.timeSeconds)} x2={x(active.timeSeconds)} y1={0} y2={height} stroke="var(--ink-2)" vectorEffect="non-scaling-stroke" />}
         <rect
           x={0} y={0} width={W} height={height} fill="transparent"

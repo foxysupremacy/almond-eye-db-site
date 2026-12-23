@@ -36,7 +36,7 @@ export function GeneticDetails({ assessment, context, onNavigate }: { assessment
     <p className="text-[var(--ink-3)]">{context.ancestors[assessment.slot]?.name && <>{context.ancestors[assessment.slot]?.name} · </>}{ancestorLabel(assessment.slot).location}</p>
     {assessment.useActual && <div className="border-b border-[var(--divider)] pb-2">
       <p className="font-semibold">Use this trained Uma now</p>
-      {assessment.actual.map((gene) => <p key={gene.aptitude} className="text-[var(--sakura-dark)] dark:text-[#F9A8C4]">{gene.aptitude} genetic present · {gene.stars}★</p>)}
+      {assessment.actual.map((gene) => <p key={gene.aptitude} className="text-[var(--sakura-dark)] dark:text-[var(--sakura-ink)]">{gene.aptitude} genetic present · {gene.stars}★</p>)}
       {!assessment.actual.length && <p className="text-[var(--ink-2)]">{assessment.actualKnown ? "No off-target genetics in evaluated groups." : "Imported factors unknown."}</p>}
       {assessment.actual.length > 0 && <p className="mt-1 text-[var(--ink-3)]">Change run or retrain; donor changes cannot remove existing genetics.</p>}
     </div>}

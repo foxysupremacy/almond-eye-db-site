@@ -140,6 +140,8 @@
   --sakura-dark: #A62F59;
   --sakura-soft: #FDEEF4;
   --sakura-line: rgba(232, 93, 139, 0.38);
+  --sakura-ink: #A62F59;
+  --sakura-text: var(--sakura-fill);
 
   --gold: #F2A93B;
   --gold-hover: #E69C2C;
@@ -153,6 +155,36 @@
   --topbar-rail: rgba(0, 0, 0, 0.14);
   --topbar-active-bg: #FFFFFF;
   --topbar-active-ink: #275E15;
+  --topbar-ink: #FFFFFF;
+  --topbar-wash: #FFFFFF;
+  --topbar-key: #F3EBDC;
+  --topbar-key-line: #E4DACB;
+  --topbar-accent: #FFE7B3;
+  --topbar-star: var(--gold);
+  --topbar-cta: var(--gold);
+  --topbar-cta-hover: var(--gold-hover);
+  --topbar-cta-ink: #2E1F08;
+
+  /* Meaning-bearing families. They equal the brand accents in Turf, but other
+     palettes recolour the accents without touching what these stand for. */
+  --danger: var(--sakura);
+  --danger-fill: var(--sakura-fill);
+  --danger-dark: var(--sakura-dark);
+  --danger-soft: var(--sakura-soft);
+  --danger-line: var(--sakura-line);
+  --danger-ink: var(--sakura-ink);
+  --danger-text: var(--sakura-text);
+  --game-pink: var(--sakura);
+  --game-pink-fill: var(--sakura-fill);
+  --game-pink-dark: var(--sakura-dark);
+  --game-pink-soft: var(--sakura-soft);
+  --game-pink-line: var(--sakura-line);
+  --game-pink-ink: var(--sakura-ink);
+  --game-green: var(--turf);
+  --game-green-fill: var(--turf-fill);
+  --game-green-soft: var(--turf-soft);
+  --game-green-ink: var(--turf-ink);
+  --game-green-line: var(--turf-line);
 
   /* Provenance Pills */
   --pill-event-bg: #5B3B8C;
@@ -248,6 +280,7 @@
   --sakura-dark: #A9345E;
   --sakura-soft: rgba(240, 109, 153, 0.16);
   --sakura-line: rgba(240, 109, 153, 0.42);
+  --sakura-ink: #F9A8C4;
 
   --gold: #F0B048;
   --gold-hover: #F5BC5E;
@@ -314,6 +347,164 @@
 
   background: var(--bg-canvas);
   color: var(--ink-1);
+}
+
+/* ============================================================================
+   Almond Eye palette, picked with PaletteToggle (localStorage.almond_palette).
+   Light = Sky dress, dark = Night race. Both blocks must define the same tokens.
+   Data colours (stats, grades, track, sparks) keep their Turf values.
+   ============================================================================ */
+[data-palette="almond"] {
+  --bg-canvas: #F9F8FE;
+  --bg-subtle: #EEEDF9;
+  --bg-panel: #FFFFFF;
+  --bg-raised: #FCFBFF;
+  --bg-hover: rgba(51, 46, 45, 0.045);
+  --line: #DCD9EE;
+  --line-strong: #C5BBDF;
+  --divider: #E9E6F5;
+  --card-shadow: 0 1px 2px rgba(60, 54, 110, 0.06);
+  --card-shadow-hover: 0 4px 12px rgba(60, 54, 110, 0.1);
+  --float-shadow: 0 12px 32px rgba(60, 54, 110, 0.16);
+  --ink-1: #332E2D;
+  --ink-2: #665F6B;
+  --ink-3: #6B6472;
+  --turf: #6478DF;
+  --turf-fill: #4F62C9;
+  --turf-hover: #4354B4;
+  --turf-dark: #3A499E;
+  --turf-soft: #E4EFFC;
+  --turf-ink: #3F50AD;
+  --turf-line: rgba(100, 120, 223, 0.45);
+  --sakura: #7D9FDB;
+  --sakura-fill: #6A5A9C;
+  --sakura-dark: #54467C;
+  --sakura-soft: #E6E1F2;
+  --sakura-line: rgba(125, 159, 219, 0.6);
+  --sakura-ink: #54467C;
+  --sakura-text: #6A5A9C;
+  --danger: #CE3010;
+  --danger-fill: #CE3010;
+  --danger-dark: #B32A0E;
+  --danger-soft: #FDEAE5;
+  --danger-line: rgba(206, 48, 16, 0.38);
+  --danger-ink: #A3260C;
+  --danger-text: #CE3010;
+  --game-pink: #E85D8B;
+  --game-pink-fill: #C23B6A;
+  --game-pink-dark: #A62F59;
+  --game-pink-soft: #FDEEF4;
+  --game-pink-line: rgba(232, 93, 139, 0.38);
+  --game-pink-ink: #A62F59;
+  --game-green: #4CA62E;
+  --game-green-fill: #347B1E;
+  --game-green-soft: #ECF6E7;
+  --game-green-ink: #2B6618;
+  --game-green-line: rgba(76, 166, 46, 0.45);
+  --gold: #E8B277;
+  --gold-hover: #DDA466;
+  --gold-dark: #755139;
+  --gold-soft: #FFE7CB;
+  --topbar-bg: #BDDBF9;
+  --topbar-border: #9CC3EA;
+  --topbar-rail: rgba(255, 255, 255, 0.5);
+  --topbar-active-bg: #FFFFFF;
+  --topbar-active-ink: #3F50AD;
+  --topbar-ink: #332E2D;
+  --topbar-wash: #FFFFFF;
+  --topbar-key: #EEEDF9;
+  --topbar-key-line: #DCD9EE;
+  --topbar-accent: #8F210A;
+  --topbar-star: #755139;
+  --topbar-cta: #CE3010;
+  --topbar-cta-hover: #B32A0E;
+  --topbar-cta-ink: #FFFFFF;
+  --pill-event-bg: #E6E1F2;
+  --pill-event-fg: #54467C;
+  --pill-unique-bg: #CE3010;
+  --pill-unique-fg: #FFFFFF;
+}
+
+.dark[data-palette="almond"] {
+  --bg-canvas: #1B1D2E;
+  --bg-subtle: #202337;
+  --bg-panel: #25283D;
+  --bg-raised: #2C3049;
+  --bg-hover: rgba(249, 248, 254, 0.05);
+  --line: #3A3E5A;
+  --line-strong: #535879;
+  --divider: #323650;
+  --card-shadow: none;
+  --card-shadow-hover: none;
+  --float-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --ink-1: #F9F8FE;
+  --ink-2: #B4B1C9;
+  --ink-3: #A5A2BD;
+  --turf: #8FA4F2;
+  --turf-fill: #5265CC;
+  --turf-hover: #5869CF;
+  --turf-dark: #4354B4;
+  --turf-soft: #2F3A62;
+  --turf-ink: #BDDBF9;
+  --turf-line: rgba(189, 219, 249, 0.42);
+  --sakura: #7D9FDB;
+  --sakura-fill: #7462AD;
+  --sakura-dark: #5F4F95;
+  --sakura-soft: #3D3859;
+  --sakura-line: rgba(125, 159, 219, 0.5);
+  --sakura-ink: #D9D2EE;
+  --sakura-text: #D9D2EE;
+  --danger: #FF8A6E;
+  --danger-fill: #CE3010;
+  --danger-dark: #B32A0E;
+  --danger-soft: rgba(206, 48, 16, 0.22);
+  --danger-line: rgba(255, 138, 110, 0.42);
+  --danger-ink: #FFB09C;
+  --danger-text: #FFB09C;
+  --game-pink: #F06D99;
+  --game-pink-fill: #C84372;
+  --game-pink-dark: #A9345E;
+  --game-pink-soft: rgba(240, 109, 153, 0.16);
+  --game-pink-line: rgba(240, 109, 153, 0.42);
+  --game-pink-ink: #F9A8C4;
+  --game-green: #5BB83B;
+  --game-green-fill: #3D8A24;
+  --game-green-soft: rgba(91, 184, 59, 0.16);
+  --game-green-ink: #8EE06E;
+  --game-green-line: rgba(142, 224, 110, 0.42);
+  --gold: #F0C48F;
+  --gold-hover: #F5D0A2;
+  --gold-dark: #FFE7CB;
+  --gold-soft: #4A3A31;
+  --topbar-bg: #2B3157;
+  --topbar-border: #3A3E5A;
+  --topbar-rail: rgba(0, 0, 0, 0.28);
+  --topbar-active-bg: #BDDBF9;
+  --topbar-active-ink: #262B4D;
+  --topbar-ink: #F9F8FE;
+  --topbar-wash: #F9F8FE;
+  --topbar-key: #EEEDF9;
+  --topbar-key-line: #DCD9EE;
+  --topbar-accent: #FFE7CB;
+  --topbar-star: #FFE7CB;
+  --topbar-cta: #FFE7CB;
+  --topbar-cta-hover: #FFDBB0;
+  --topbar-cta-ink: #4A3222;
+  --pill-event-bg: #3D3859;
+  --pill-event-fg: #D9D2EE;
+  --pill-unique-bg: #CE3010;
+  --pill-unique-fg: #FFFFFF;
+}
+
+/* Black-and-white diamond ribbon from the outfit, under the main top bar. */
+.almond-ribbon {
+  display: none;
+}
+
+[data-palette="almond"] .almond-ribbon {
+  display: block;
+  height: 8px;
+  background: #332E2D url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M8 1l5 3-5 3-5-3z' fill='%23f9f8fe'/%3E%3C/svg%3E") repeat-x;
 }
 
 @layer base {

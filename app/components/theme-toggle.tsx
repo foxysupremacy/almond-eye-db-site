@@ -13,8 +13,8 @@ export interface ThemeToggleProps {
   className?: string;
 }
 
-const TOPBAR_BUTTON_CLASS =
-  "inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/25 bg-white/12 text-white outline-none transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white/80";
+export const TOPBAR_BUTTON_CLASS =
+  "inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/12 text-[var(--topbar-ink)] outline-none transition-[background-color,transform] duration-150 hover:bg-[var(--topbar-wash)]/20 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--topbar-ink)]/80";
 
 /** Light-first Turf Daylight ↔ Warm Plum-Dark ↔ System theme switcher. */
 export default function ThemeToggle({ tone = "default", className = "" }: ThemeToggleProps) {
@@ -79,12 +79,12 @@ export default function ThemeToggle({ tone = "default", className = "" }: ThemeT
       {theme === "light" && <SunIcon className="h-4 w-4" />}
       {theme === "dark" && (
         <MoonIcon
-          className={`h-4 w-4 ${tone === "topbar" ? "text-[#FFE7B3]" : "text-[var(--gold-dark)]"}`}
+          className={`h-4 w-4 ${tone === "topbar" ? "text-[var(--topbar-accent)]" : "text-[var(--gold-dark)]"}`}
         />
       )}
       {theme === "system" && (
         <MonitorIcon
-          className={`h-4 w-4 ${tone === "topbar" ? "text-white" : "text-[var(--turf-ink)]"}`}
+          className={`h-4 w-4 ${tone === "topbar" ? "text-[var(--topbar-ink)]" : "text-[var(--turf-ink)]"}`}
         />
       )}
     </>

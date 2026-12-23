@@ -21,7 +21,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             role="alert"
             className="w-full max-w-md rounded-xl border border-[var(--line)] bg-[var(--bg-panel)] p-6 shadow-[var(--card-shadow)]"
           >
-            <p className="text-xs font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+            <p className="text-xs font-semibold text-[var(--danger-dark)] dark:text-[var(--danger-ink)]">
               Fatal error
             </p>
             <h1 className="mt-2 text-lg font-semibold tracking-tight text-[var(--ink-1)]">

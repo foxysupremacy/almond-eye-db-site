@@ -5,6 +5,7 @@ import { AppButton } from "@/app/common/ui/controls/app-button";
 import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 import { BrandMark } from "@/app/common/ui/primitives/brand-mark";
 import { ChevronLeftIcon, DownloadIcon, LineageIcon, LinkIcon } from "@/app/common/ui/primitives/icons";
+import PaletteToggle from "@/app/components/palette-toggle";
 import ThemeToggle from "@/app/components/theme-toggle";
 import { CharacterPickerModal } from "@/features/parenting";
 import { PartnerCard, PartnerSectionToggles } from "./components/partner-card";
@@ -96,31 +97,34 @@ export default function PartnerView() {
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-1)]">
       {/* Turf Green Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] text-white">
+      <header className="sticky top-0 z-30 border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] text-[var(--topbar-ink)]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <a
               href="/deck"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:bg-white/15 hover:text-white"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-[var(--topbar-ink)]/90 transition-colors hover:bg-[var(--topbar-wash)]/15 hover:text-[var(--topbar-ink)]"
             >
               <ChevronLeftIcon className="h-4 w-4" />
-              <span>AlmondEye <span className="text-[#FFE7B3]">DB</span></span>
+              <span>AlmondEye <span className="text-[var(--topbar-accent)]">DB</span></span>
             </a>
-            <span className="h-4 w-px bg-white/25" aria-hidden="true" />
+            <span className="h-4 w-px bg-[var(--topbar-wash)]/25" aria-hidden="true" />
             <div className="flex min-w-0 items-center gap-2">
               <BrandMark className="h-6 w-6 lg:h-6 lg:w-6" />
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-white">
+                <p className="truncate text-xs font-semibold text-[var(--topbar-ink)]">
                   Partner Card
                 </p>
-                <p className="hidden truncate text-[10px] text-white/75 sm:block">
+                <p className="hidden truncate text-[10px] text-[var(--topbar-ink)]/75 sm:block">
                   Shared trained uma
                 </p>
               </div>
             </div>
           </div>
 
-          <ThemeToggle tone="topbar" />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <PaletteToggle tone="topbar" />
+            <ThemeToggle tone="topbar" />
+          </div>
         </div>
       </header>
 

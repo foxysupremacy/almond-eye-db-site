@@ -114,9 +114,9 @@ export function AptitudeCell({
         genetic
           ? "border-[#7C4DDB] ring-2 ring-[#7C4DDB] z-1"
           : isBoosted
-          ? "border-[var(--sakura)] ring-2 ring-[var(--sakura)] z-1"
+          ? "border-[var(--game-pink)] ring-2 ring-[var(--game-pink)] z-1"
           : isPinkFactor
-          ? "border-[var(--sakura-fill)] ring-1 ring-[var(--sakura-fill)]"
+          ? "border-[var(--game-pink-fill)] ring-1 ring-[var(--game-pink-fill)]"
           : "border-[var(--line)] hover:border-[var(--line-strong)]"
       }`}
       trigger={
@@ -130,7 +130,7 @@ export function AptitudeCell({
             genetic
               ? "border-[var(--gold)] bg-[var(--gold)] text-[#2E1F08]"
               : isBoosted
-              ? "border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+              ? "border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]"
               : "border-[var(--divider)] bg-[var(--bg-subtle)] text-[var(--ink-2)]"
           }`}>
             <span className={`parenting-aptitude-label-full${COMPACT_STYLE_LABEL[aptitude] ? " parenting-aptitude-label-has-compact" : ""}`}>{APTITUDE_LABEL[aptitude]}</span>
@@ -153,10 +153,10 @@ export function AptitudeCell({
               backgroundColor:
                 displayGrade === "-" || displayGrade === "?"
                   ? isPinkFactor
-                    ? "var(--sakura-fill)"
+                    ? "var(--game-pink-fill)"
                     : "var(--bg-panel)"
                   : isPinkFactor
-                    ? "var(--sakura-fill)"
+                    ? "var(--game-pink-fill)"
                     : gradeStyle.bgVar,
             }}
             className={`flex ${compactCell ? "h-5.5 sm:h-6.5" : "h-6 sm:h-7"} w-full items-center justify-center py-0.5`}
@@ -314,8 +314,8 @@ export function WhiteGeneticPicker({ label, targets, assessment, onChange, maxTa
                     !isEligible
                       ? "text-[var(--ink-3)]"
                       : stars >= 12
-                      ? "text-[var(--sakura-dark)] dark:text-[#F9A8C4] font-bold group-data-[selected]:text-white"
-                      : "text-[var(--sakura)] font-semibold group-data-[selected]:text-white"
+                      ? "text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)] font-bold group-data-[selected]:text-white"
+                      : "text-[var(--game-pink)] font-semibold group-data-[selected]:text-white"
                   }`}>
                     {stars}★{isEligible ? stars >= 12 ? " · 100%" : " · ≈40%" : ""}
                   </span>

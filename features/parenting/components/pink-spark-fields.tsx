@@ -36,17 +36,17 @@ export function PinkSparkPicker({ label, value, stars, onChange, compact }: { la
     ? `${value}, ${stars ?? "unknown"} star${stars === 1 ? "" : "s"}`
     : value === null ? "No factor" : "Not set";
   if (compact) {
-    return <ParentingPopover label={`${label} Red factor: ${triggerLabel}`} className="parenting-aptitude-cell flex h-6 min-h-6 w-full min-w-0 items-center justify-center gap-px rounded-md border border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[9px] leading-none font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4] hover:border-[var(--sakura)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)] cursor-pointer" trigger={
+    return <ParentingPopover label={`${label} Red factor: ${triggerLabel}`} className="parenting-aptitude-cell flex h-6 min-h-6 w-full min-w-0 items-center justify-center gap-px rounded-md border border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] text-[9px] leading-none font-semibold text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)] hover:border-[var(--game-pink)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--game-pink-fill)] cursor-pointer" trigger={
       value
-        ? <span aria-hidden="true" className="flex shrink-0 gap-px leading-none">{[1, 2, 3].map((star) => <span key={star} className={star <= (stars ?? 0) ? "text-[var(--sakura)]" : "text-[var(--ink-3)]/40"}>★</span>)}</span>
+        ? <span aria-hidden="true" className="flex shrink-0 gap-px leading-none">{[1, 2, 3].map((star) => <span key={star} className={star <= (stars ?? 0) ? "text-[var(--game-pink)]" : "text-[var(--ink-3)]/40"}>★</span>)}</span>
         : <span className="max-w-full truncate text-[var(--ink-2)]">{value === null ? "None" : "Set"}</span>
     }>
       <PinkSparkFields value={value} stars={stars} onChange={onChange} />
     </ParentingPopover>;
   }
-  return <ParentingPopover label={`${label} Red factor: ${triggerLabel}`} className="parenting-aptitude-cell flex h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-1 text-[9px] font-semibold leading-tight text-[var(--sakura-dark)] dark:text-[#F9A8C4] hover:border-[var(--sakura)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)] cursor-pointer" trigger={<>
+  return <ParentingPopover label={`${label} Red factor: ${triggerLabel}`} className="parenting-aptitude-cell flex h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] px-1 text-[9px] font-semibold leading-tight text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)] hover:border-[var(--game-pink)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--game-pink-fill)] cursor-pointer" trigger={<>
     <span className="max-w-full truncate">{value && <AptitudeName value={value} />}{value === null ? "None" : value === undefined ? "Set" : null}</span>
-    <span aria-hidden="true" className="flex shrink-0 gap-px leading-none">{[1, 2, 3].map((star) => <span key={star} className={value && star <= (stars ?? 0) ? "text-[var(--sakura)]" : "text-[var(--ink-3)]/40"}>★</span>)}</span>
+    <span aria-hidden="true" className="flex shrink-0 gap-px leading-none">{[1, 2, 3].map((star) => <span key={star} className={value && star <= (stars ?? 0) ? "text-[var(--game-pink)]" : "text-[var(--ink-3)]/40"}>★</span>)}</span>
   </>}>
     <PinkSparkFields value={value} stars={stars} onChange={onChange} />
   </ParentingPopover>;

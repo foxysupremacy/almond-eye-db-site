@@ -31,8 +31,8 @@ export const RARITY_STYLES: Record<"white" | "gold" | "unique" | "evolved", Rari
     key: "unique",
     label: "Unique",
     badgeLabel: "Unique",
-    badgeClass: "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-pink-200 font-semibold border border-[var(--sakura-line)]",
-    borderClass: "border-[var(--sakura-line)]",
+    badgeClass: "bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-pink-200 font-semibold border border-[var(--game-pink-line)]",
+    borderClass: "border-[var(--game-pink-line)]",
     bgClass: "skill-surface-unique",
   },
   evolved: {
@@ -55,7 +55,7 @@ export function getSkillRarityStripeClass(rarity?: number): string {
     case "gold":
       return "border-l-amber-500";
     case "unique":
-      return "border-l-[var(--sakura)]";
+      return "border-l-[var(--game-pink)]";
     case "evolved":
       return "border-l-purple-500";
     default:

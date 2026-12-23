@@ -164,11 +164,11 @@ export function FormattedEffectBadges({
         const isHP = e.type === 9;
 
         const badgeTheme = isAccel
-          ? "bg-[var(--turf-soft)] text-[var(--turf-ink)] border-[var(--turf-line)]"
+          ? "bg-[var(--game-green-soft)] text-[var(--game-green-ink)] border-[var(--game-green-line)]"
           : isZenkaiAccel
           ? "bg-teal-100 dark:bg-teal-950/80 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-700"
           : isCurrentSpeed
-          ? "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-pink-200 border-[var(--sakura-line)]"
+          ? "bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-pink-200 border-[var(--game-pink-line)]"
           : isTargetSpeed
           ? "bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-200 border-sky-300 dark:border-sky-700"
           : isHP

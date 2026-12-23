@@ -52,7 +52,7 @@ export function TrackSkillSidebar({
               <span className="font-mono tabular-nums">{displayedSkills.length}</span> of{" "}
               <span className="font-mono tabular-nums">{activeSkills.length}</span> skills ·{" "}
               <span className="font-semibold text-[var(--turf-ink)]">
-                green = triggers
+                highlighted = triggers
               </span>
             </p>
           </div>
@@ -129,8 +129,8 @@ export function TrackSkillSidebar({
             id="unique"
             className={`min-h-10 cursor-pointer rounded-lg border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] md:min-h-7 ${
               rarityFilter === "unique"
-                ? "border-black/15 bg-[var(--sakura-fill)] font-bold text-white shadow-[var(--btn-sheen)]"
-                : "border-[var(--sakura-line)] bg-[var(--sakura-soft)]/70 text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] dark:text-[#F9A8C4]"
+                ? "border-black/15 bg-[var(--game-pink-fill)] font-bold text-white shadow-[var(--btn-sheen)]"
+                : "border-[var(--game-pink-line)] bg-[var(--game-pink-soft)]/70 text-[var(--game-pink-dark)] hover:bg-[var(--game-pink-soft)] dark:text-[var(--game-pink-ink)]"
             }`}
           >
             Unique
@@ -178,7 +178,7 @@ export function TrackSkillSidebar({
                 key={s.id}
                 className={`flex w-full min-w-0 items-center transition-colors duration-150 ${
                   isBanned
-                    ? "bg-[var(--sakura-soft)]/45 opacity-65"
+                    ? "bg-[var(--danger-soft)]/45 opacity-65"
                     : active
                     ? "bg-[var(--turf-soft)]"
                     : "hover:bg-[var(--bg-raised)]"
@@ -208,7 +208,7 @@ export function TrackSkillSidebar({
                     <span
                       className={`mr-0.5 inline-block h-2 w-2 flex-none rounded-sm ${
                         isBanned
-                          ? "bg-[var(--sakura-fill)]"
+                          ? "bg-[var(--danger-fill)]"
                           : fires
                           ? "bg-[var(--turf)]"
                           : "bg-[var(--line-strong)]"

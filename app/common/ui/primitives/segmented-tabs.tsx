@@ -53,7 +53,7 @@ export function SegmentedTabs<T extends string = string>({
           tone === "topbar"
             ? active
               ? "bg-[var(--topbar-active-bg)] text-[var(--topbar-active-ink)] font-semibold"
-              : "text-white/90 hover:bg-white/14 hover:text-white font-medium"
+              : "text-[var(--topbar-ink)]/90 hover:bg-[var(--topbar-wash)]/14 hover:text-[var(--topbar-ink)] font-medium"
             : active
               ? "bg-[var(--bg-panel)] text-[var(--ink-1)] font-semibold shadow-[var(--card-shadow)]"
               : "text-[var(--ink-2)] hover:text-[var(--ink-1)] font-medium";

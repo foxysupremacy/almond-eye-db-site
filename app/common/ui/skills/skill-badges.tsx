@@ -86,8 +86,8 @@ function badgeSize(density: SkillBadgeDensity): BadgeSize {
 
 /** Unique-skill tier chip colors (S+ → F), shared by picker rows and pedigree slots. */
 export const TIER_CHIP_CLASSES: Record<string, string> = {
-  "S+": "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-pink-200 border-[var(--sakura-line)]",
-  S: "bg-[var(--turf-soft)] text-[var(--turf-ink)] border-[var(--turf-line)]",
+  "S+": "bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-pink-200 border-[var(--game-pink-line)]",
+  S: "bg-[var(--game-green-soft)] text-[var(--game-green-ink)] border-[var(--game-green-line)]",
   A: "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200 border-[var(--gold)]/50",
   B: "bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-400/50",
   C: "bg-[var(--bg-subtle)] text-[var(--ink-2)] border-[var(--line)]",
@@ -182,7 +182,7 @@ const INDICATOR_DEFAULTS: Record<SkillIndicatorKind, { label: string; className:
   "no-activation": { label: "No Activation", className: "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800", Icon: AlertTriangleIcon },
   "in-main-deck": { label: "In Main Deck", className: "bg-[var(--gold-soft)] text-[var(--gold-dark)] dark:text-amber-200 border-[var(--gold)]/50", Icon: AlertTriangleIcon },
   "inherit-only": { label: "Inherit Only", className: "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/80" },
-  "evolved-inherit": { label: "Evolved Inherit", className: "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-pink-200 border-[var(--sakura-line)]", Icon: SparklesIcon },
+  "evolved-inherit": { label: "Evolved Inherit", className: "bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-pink-200 border-[var(--game-pink-line)]", Icon: SparklesIcon },
   "evolution-available": { label: "Evol Available", className: "bg-violet-100 dark:bg-violet-950/70 text-violet-800 dark:text-violet-200 border-violet-300 dark:border-violet-800", Icon: SparklesIcon },
   "unselected-choice": { label: "Unselected Choice", className: "bg-[var(--bg-subtle)] text-[var(--ink-3)] border-[var(--line)]" },
 };

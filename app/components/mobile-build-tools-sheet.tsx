@@ -4,6 +4,7 @@ import { AppButton } from "@/app/common/ui/controls/app-button";
 import { MobileSheet } from "@/app/common/ui/controls/mobile-sheet";
 import { DownloadIcon, ScanTextIcon } from "@/app/common/ui/primitives/icons";
 import { GlobalRaceControls } from "@/app/components/global-track-bar";
+import PaletteToggle from "@/app/components/palette-toggle";
 import ThemeToggle from "@/app/components/theme-toggle";
 import { PresetManager } from "@/features/deck";
 
@@ -61,7 +62,10 @@ export function MobileBuildToolsContent({
             <span>Scan skill</span>
           </AppButton>
         </div>
-        <ThemeToggle />
+        <div className="flex gap-2">
+          <PaletteToggle />
+          <ThemeToggle />
+        </div>
       </div>
     </div>
   );

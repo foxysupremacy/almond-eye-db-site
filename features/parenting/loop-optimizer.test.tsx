@@ -220,7 +220,7 @@ test("a selected factor does not highlight aptitude on the same Uma card", () =>
     onOpenPicker={() => {}} updateSetup={() => {}}
   />);
 
-  expect(markup).not.toContain("border-[var(--sakura-fill)]");
+  expect(markup).not.toContain("border-[var(--game-pink-fill)]");
   expect(markup).toContain("P1 GP1 Red factor: Medium");
 });
 
@@ -246,7 +246,7 @@ test("GGGP factor controls show Set and three muted stars until a factor is chos
 
   expect(markup).toContain(">Set</span>");
   expect(markup).toContain(">Dirt</span>");
-  expect(markup).toContain("text-[var(--sakura)]");
+  expect(markup).toContain("text-[var(--game-pink)]");
   expect(markup).toContain("text-[var(--ink-3)]/40");
   expect(markup).not.toContain("border-t border-pink-800/40");
 });
@@ -303,7 +303,7 @@ test("AptitudeCell displays boosted grade and highlights when pink sparks are su
   />);
   expect(sprintMarkup).toContain('data-aptitude-grade="G"');
   expect(sprintMarkup).toContain("var(--gG)");
-  expect(sprintMarkup).not.toContain("ring-[var(--sakura)]");
+  expect(sprintMarkup).not.toContain("ring-[var(--game-pink)]");
   expect(sprintMarkup).toContain("Sprint: Base G");
 });
 

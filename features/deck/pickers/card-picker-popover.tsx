@@ -353,7 +353,7 @@ export default function CardPickerPopover({
                     <button
                       type="button"
                       onClick={commands.clearSkills}
-                      className="cursor-pointer text-[11px] font-semibold text-[var(--ink-2)] transition-colors hover:text-[var(--sakura-fill)]"
+                      className="cursor-pointer text-[11px] font-semibold text-[var(--ink-2)] transition-colors hover:text-[var(--sakura-text)]"
                     >
                       Clear all
                     </button>
@@ -448,7 +448,7 @@ export default function CardPickerPopover({
                     key={c.id}
                     className={`flex items-center gap-2 px-3 py-2.5 transition-colors sm:px-3.5 ${
                       isTraineeBlocked
-                        ? "border-l-2 border-[var(--sakura-fill)] bg-[var(--sakura-soft)]/50 opacity-65"
+                        ? "border-l-2 border-[var(--danger-fill)] bg-[var(--danger-soft)]/50 opacity-65"
                         : isCharConflict
                         ? "opacity-60"
                         : "hover:bg-[var(--bg-raised)]"
@@ -495,7 +495,7 @@ export default function CardPickerPopover({
                               {cardLabel(c)}
                             </span>
                             {isTraineeBlocked && (
-                              <span className="shrink-0 rounded-md border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+                              <span className="shrink-0 rounded-md border border-[var(--danger-line)] bg-[var(--danger-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--danger-dark)] dark:text-[var(--danger-ink)]">
                                 Trainee Card (Prohibited)
                               </span>
                             )}

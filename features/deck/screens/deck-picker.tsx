@@ -100,7 +100,7 @@ function CompactSlotGrid({ isParent, rentalSlot, activeSlots, deckSlots, targetC
           const inMain = Boolean(isParent && card && mainCardIdSet.has(card.id));
           const isRental = rentalSlot === index;
           const border = traineeConflict
-            ? "border-[var(--sakura-fill)] ring-2 ring-[var(--sakura)]/30"
+            ? "border-[var(--danger-fill)] ring-2 ring-[var(--danger)]/30"
             : charConflict
               ? "border-[var(--gold)] ring-2 ring-[var(--gold)]/30"
               : card
@@ -130,7 +130,7 @@ function CompactSlotGrid({ isParent, rentalSlot, activeSlots, deckSlots, targetC
                     )}
                     {isRental && !traineeConflict && !charConflict && <RentalBadge className="absolute bottom-1.5 left-1.5" />}
                     {traineeConflict && (
-                      <span className="absolute inset-x-0 bottom-0 bg-[var(--sakura-fill)] px-1 py-0.5 text-center text-[10px] font-semibold text-white" title="The trainee's own card cannot be used in the Main Deck.">
+                      <span className="absolute inset-x-0 bottom-0 bg-[var(--danger-fill)] px-1 py-0.5 text-center text-[10px] font-semibold text-white" title="The trainee's own card cannot be used in the Main Deck.">
                         Trainee card
                       </span>
                     )}
@@ -150,7 +150,7 @@ function CompactSlotGrid({ isParent, rentalSlot, activeSlots, deckSlots, targetC
                 </>
               ) : (
                 <>
-                  <span className="flex aspect-[4/3] w-full items-center justify-center text-[var(--ink-3)] transition-colors group-hover:text-[var(--sakura-fill)]">
+                  <span className="flex aspect-[4/3] w-full items-center justify-center text-[var(--ink-3)] transition-colors group-hover:text-[var(--sakura-text)]">
                     <span className="grid h-8 w-8 place-items-center rounded-lg border border-dashed border-current text-lg font-light">+</span>
                   </span>
                   <span className="min-w-0 px-2.5 py-1.5">
@@ -241,7 +241,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
               type="button"
               variant="secondary"
               onPress={commands.clearParent}
-              className="text-[var(--ink-2)] hover:border-[var(--sakura-line)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:hover:text-[#F9A8C4]"
+              className="text-[var(--ink-2)] hover:border-[var(--danger-line)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-dark)] dark:hover:text-[var(--danger-ink)]"
             >
               Clear Parent Deck
             </AppButton>
@@ -283,7 +283,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
               }}
               style={{ viewTransitionName: deckSlotTransitionName(index) }}
               className={`relative flex min-h-32 min-w-0 flex-col overflow-hidden rounded-xl border bg-[var(--bg-panel)] text-left shadow-[var(--card-shadow)] transition-colors duration-150 ${
-                conflict ? "border-[var(--sakura-fill)] ring-1 ring-[var(--sakura)]/30" : "border-[var(--line)] hover:border-[var(--sakura)]"
+                conflict ? "border-[var(--danger-fill)] ring-1 ring-[var(--danger)]/30" : "border-[var(--line)] hover:border-[var(--sakura)]"
               }`}
             >
               {card ? (
@@ -293,7 +293,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
                     <span className={`absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${RARITY_META[card.rarity]?.chip}`}>{RARITY_META[card.rarity]?.label}</span>
                     <CardTypeIcon type={card.type} className="absolute right-1.5 top-1.5 h-5 w-5 object-contain" />
                     {rentalSlot === index && !conflict && <RentalBadge className="absolute bottom-1.5 left-1.5" />}
-                    {conflict && <span className="absolute inset-x-0 bottom-0 bg-[var(--sakura-fill)] px-1 py-0.5 text-center text-[10px] font-semibold text-white">Card conflict</span>}
+                    {conflict && <span className="absolute inset-x-0 bottom-0 bg-[var(--danger-fill)] px-1 py-0.5 text-center text-[10px] font-semibold text-white">Card conflict</span>}
                   </div>
                   <div className="w-full min-w-0 p-2">
                     <p className="truncate text-xs font-semibold text-[var(--ink-1)]">{cardLabel(card)}</p>
@@ -328,7 +328,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
               style={{ viewTransitionName: deckSlotTransitionName(slotIndex) }}
               className={`group relative flex w-full max-w-[208px] flex-col overflow-hidden rounded-xl bg-[var(--bg-panel)] shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-150 ${
                 isTraineeConflict
-                  ? "border-2 border-[var(--sakura-fill)] ring-2 ring-[var(--sakura)]/30"
+                  ? "border-2 border-[var(--danger-fill)] ring-2 ring-[var(--danger)]/30"
                   : charConflict
                   ? "border-2 border-[var(--gold)] ring-2 ring-[var(--gold)]/30"
                   : "border border-[var(--line)] hover:border-[var(--sakura)] hover:shadow-[var(--card-shadow-hover)]"
@@ -339,7 +339,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
                   {/* Edge-to-Edge Artwork (zero gaps left & right, natural aspect ratio) */}
                   <div className="relative w-full overflow-hidden rounded-t-xl bg-[var(--bg-subtle)]">
                     {isTraineeConflict && (
-                      <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-center gap-1 bg-[var(--sakura-fill)] text-white text-[10px] font-bold text-center py-0.5 shadow-xs">
+                      <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-center gap-1 bg-[var(--danger-fill)] text-white text-[10px] font-bold text-center py-0.5 shadow-xs">
                         <AlertCircleIcon className="h-3 w-3 shrink-0" />
                         <span>Trainee card prohibited</span>
                       </div>
@@ -415,7 +415,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
                         </button>
                         <button
                           type="button"
-                          className="text-[11px] font-medium text-[var(--ink-3)] hover:text-[var(--sakura-fill)] cursor-pointer transition-colors"
+                          className="text-[11px] font-medium text-[var(--ink-3)] hover:text-[var(--danger-text)] cursor-pointer transition-colors"
                           onClick={() => commands.removeCard(slotIndex)}
                         >
                           remove
@@ -429,7 +429,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
                   <div className="relative w-full">
                     <button
                       type="button"
-                      className="flex w-full flex-col items-center justify-center gap-2 sm:gap-2.5 rounded-xl border border-dashed border-[var(--line-strong)] p-3.5 sm:p-5 text-[var(--ink-3)] hover:border-[var(--sakura)] hover:text-[var(--sakura-fill)] hover:bg-[var(--sakura-soft)]/50 cursor-pointer transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.98]"
+                      className="flex w-full flex-col items-center justify-center gap-2 sm:gap-2.5 rounded-xl border border-dashed border-[var(--line-strong)] p-3.5 sm:p-5 text-[var(--ink-3)] hover:border-[var(--sakura)] hover:text-[var(--sakura-text)] hover:bg-[var(--sakura-soft)]/50 cursor-pointer transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.98]"
                       onClick={() => {
                         setPickerTab("cards");
                         commands.openSlotPicker(slotIndex);
@@ -498,7 +498,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
               type="button"
               variant="quiet"
               size="md"
-              className="w-full text-[var(--sakura-fill)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)]"
+              className="w-full text-[var(--danger-text)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-dark)] dark:hover:text-[var(--danger-ink)]"
               onPress={commands.removeFromMobile}
             >
               Remove from deck

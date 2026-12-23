@@ -395,7 +395,7 @@ export function GlobalRaceControls({ layout = "stacked", ribbonActions }: Global
 
           {activePvpEvent.noDebuffs && (
             <span
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-2 py-0.5 font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-2 py-0.5 font-semibold text-[var(--sakura-dark)] dark:text-[var(--sakura-ink)]"
               title="Special Rule: Debuff skills cannot be used and will not activate (debuff=false)"
             >
               <BanIcon className="h-3.5 w-3.5 shrink-0" />

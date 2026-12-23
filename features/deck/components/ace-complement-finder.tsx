@@ -236,7 +236,7 @@ export default function AceComplementFinder({
                       Ace &amp; Inherited Skills — Activating ({firesCount}/{aceSkillEntries.length})
                     </span>
                   </span>
-                  <span className="font-semibold text-[var(--turf-ink)]">green = triggers</span>
+                  <span className="font-semibold text-[var(--turf-ink)]">highlighted = triggers</span>
                 </button>
                 {isSkillListOpen && (
                   <div className="flex flex-wrap gap-1">

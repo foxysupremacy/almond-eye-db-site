@@ -13,6 +13,7 @@ import {
   TimerIcon,
   TrophyIcon,
 } from "@/app/common/ui/primitives/icons";
+import PaletteToggle from "@/app/components/palette-toggle";
 import ThemeToggle from "@/app/components/theme-toggle";
 import { LandingImage } from "./components/landing-image";
 import { SkillZoneDemo } from "./components/skill-zone-demo";
@@ -149,34 +150,35 @@ export function LandingFeature({ data }: { data: LandingData }) {
       </a>
 
       {/* Signature 56px Turf Green Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] text-white">
+      <header className="sticky top-0 z-40 border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] text-[var(--topbar-ink)]">
         <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
-          <a href="/landing" className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight text-white" aria-label="AlmondEye DB landing page">
+          <a href="/landing" className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight text-[var(--topbar-ink)]" aria-label="AlmondEye DB landing page">
             <BrandMark />
             <span className="text-base sm:text-lg">
-              AlmondEye <span className="font-normal text-[#FFE7B3]">DB</span>
+              AlmondEye <span className="font-normal text-[var(--topbar-accent)]">DB</span>
             </span>
           </a>
 
           <nav aria-label="Landing navigation" className="ml-auto hidden items-center gap-6 md:flex">
-            <a href="#decks" className="text-xs font-medium text-white/85 transition-colors hover:text-white">
+            <a href="#decks" className="text-xs font-medium text-[var(--topbar-ink)]/85 transition-colors hover:text-[var(--topbar-ink)]">
               Decks
             </a>
-            <a href="#parenting" className="text-xs font-medium text-white/85 transition-colors hover:text-white">
+            <a href="#parenting" className="text-xs font-medium text-[var(--topbar-ink)]/85 transition-colors hover:text-[var(--topbar-ink)]">
               Parenting
             </a>
-            <a href="#visualizer" className="text-xs font-medium text-white/85 transition-colors hover:text-white">
+            <a href="#visualizer" className="text-xs font-medium text-[var(--topbar-ink)]/85 transition-colors hover:text-[var(--topbar-ink)]">
               Race Lab
             </a>
-            <a href="#features" className="text-xs font-medium text-white/85 transition-colors hover:text-white">
+            <a href="#features" className="text-xs font-medium text-[var(--topbar-ink)]/85 transition-colors hover:text-[var(--topbar-ink)]">
               Tools
             </a>
-            <a href="#library" className="text-xs font-medium text-white/85 transition-colors hover:text-white">
+            <a href="#library" className="text-xs font-medium text-[var(--topbar-ink)]/85 transition-colors hover:text-[var(--topbar-ink)]">
               Database
             </a>
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <PaletteToggle tone="topbar" />
             <ThemeToggle tone="topbar" />
             <ToolLink href="/deck" variant="topbar">
               Open app

@@ -20,7 +20,7 @@ const variants: Record<AppButtonVariant, string> = {
   quiet:
     "border border-transparent bg-transparent text-[var(--ink-2)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-1)] data-[pressed]:bg-[var(--bg-subtle)] active:scale-[0.98]",
   destructive:
-    "bg-[var(--sakura-fill)] text-white border border-black/15 shadow-[var(--btn-sheen)] hover:bg-[var(--sakura-dark)] data-[pressed]:bg-[var(--sakura-dark)] active:scale-[0.98]",
+    "bg-[var(--danger-fill)] text-white border border-black/15 shadow-[var(--btn-sheen)] hover:bg-[var(--danger-dark)] data-[pressed]:bg-[var(--danger-dark)] active:scale-[0.98]",
 };
 
 /**

@@ -171,7 +171,7 @@ export default function VeteransView() {
           <AppButton
             variant="quiet"
             onPress={handleClear}
-            className="text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+            className="text-[var(--danger-dark)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-dark)] dark:text-[var(--danger-ink)]"
             title="Clear all trained umas"
           >
             Clear Roster

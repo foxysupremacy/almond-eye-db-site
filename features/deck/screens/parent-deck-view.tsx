@@ -111,7 +111,7 @@ export default function ParentDeckView({ onNavigateToParenting }: ParentDeckView
                     )}
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[11px] font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+                    <span className="text-[11px] font-semibold text-[var(--sakura-dark)] dark:text-[var(--sakura-ink)]">
                       Parent 2
                     </span>
                     <p className="max-w-[100px] truncate text-xs font-semibold text-[var(--ink-1)]">

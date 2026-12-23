@@ -294,22 +294,22 @@ export function CharacterDetailSheet({
       header={
         <div className="shrink-0 flex-none bg-[var(--bg-panel)]">
           {/* 1. Solid Turf Hero Banner */}
-          <div className="relative flex min-h-[190px] items-stretch justify-between overflow-hidden border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 py-5 text-white sm:min-h-[220px] sm:px-6 md:min-h-[236px]">
+          <div className="relative flex min-h-[190px] items-stretch justify-between overflow-hidden border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 py-5 text-[var(--topbar-ink)] sm:min-h-[220px] sm:px-6 md:min-h-[236px]">
             {/* Left Column: Character Meta & Names */}
             <div className="relative z-10 flex max-w-[65%] min-w-0 flex-col justify-center sm:max-w-[60%]">
               {(character.titleEn || character.titleJp) && (
-                <div className="mb-0.5 truncate text-xs font-medium text-[#FFE7B3] sm:text-sm">
+                <div className="mb-0.5 truncate text-xs font-medium text-[var(--topbar-accent)] sm:text-sm">
                   [{character.titleEn || character.titleJp}]
                 </div>
               )}
               <h3
                 id="chara-detail-title"
-                className="text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl"
+                className="text-2xl font-bold leading-tight tracking-tight text-[var(--topbar-ink)] sm:text-3xl md:text-4xl"
               >
                 {character.nameEn}
               </h3>
               {character.nameJp && (
-                <p lang="ja" className="mt-1 text-xs font-medium leading-snug text-white/80 sm:text-sm">
+                <p lang="ja" className="mt-1 text-xs font-medium leading-snug text-[var(--topbar-ink)]/80 sm:text-sm">
                   {character.nameJp}
                 </p>
               )}
@@ -319,15 +319,15 @@ export function CharacterDetailSheet({
                 {Array.from({ length: character.rarity || 3 }).map((_, i) => (
                   <StarIcon
                     key={i}
-                    className="h-4 w-4 fill-[var(--gold)] text-[var(--gold)]"
+                    className="h-4 w-4 fill-[var(--topbar-star)] text-[var(--topbar-star)]"
                   />
                 ))}
               </div>
 
               {/* Release date */}
               {character.release && (
-                <p className="text-xs text-white/80">
-                  Release date <span className="ml-1 font-mono font-medium tabular-nums text-white">{character.release}</span>
+                <p className="text-xs text-[var(--topbar-ink)]/80">
+                  Release date <span className="ml-1 font-mono font-medium tabular-nums text-[var(--topbar-ink)]">{character.release}</span>
                 </p>
               )}
             </div>
@@ -354,7 +354,7 @@ export function CharacterDetailSheet({
                 <AppButton
                   variant="quiet"
                   onPress={onClose}
-                  className="cursor-pointer rounded-lg border border-white/20 bg-black/20 p-1.5 text-white hover:bg-black/35 hover:text-white"
+                  className="cursor-pointer rounded-lg border border-[var(--topbar-ink)]/20 bg-black/20 p-1.5 text-[var(--topbar-ink)] hover:bg-black/35 hover:text-[var(--topbar-ink)]"
                   iconOnly
                   aria-label="Close"
                 >
@@ -416,7 +416,7 @@ export function CharacterDetailSheet({
                 <AppButton
                   variant="quiet"
                   onPress={() => onRemoveUma(character.id)}
-                  className="text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+                  className="text-[var(--danger-dark)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-dark)] dark:text-[var(--danger-ink)]"
                 >
                   <XIcon className="h-3.5 w-3.5" /> Remove from Owned
                 </AppButton>
@@ -562,7 +562,7 @@ export function CharacterDetailSheet({
           {/* 1. Unique Skill Section */}
           {character.uniqueSkillId && (
             <div>
-              <div className="flex items-center gap-1.5 bg-[var(--sakura-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+              <div className="flex items-center gap-1.5 bg-[var(--game-pink-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]">
                 <StarIcon className="h-3.5 w-3.5" />
                 <span>Unique Skill (固有スキル)</span>
               </div>

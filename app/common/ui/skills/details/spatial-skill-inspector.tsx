@@ -13,7 +13,7 @@ import { loadCourseShapes } from "@/lib/track-geometry/shape-loader";
 import type { CompactShapeEntry } from "@/lib/track-geometry/types";
 
 const PHASE_COLORS = ["var(--phase-0)", "var(--phase-1)", "var(--phase-2)", "var(--phase-3)"] as const;
-const INSPECTOR_ZONE_COLORS = ["var(--sakura)", "var(--turf)", "var(--gold)", "var(--phase-2)"] as const;
+const INSPECTOR_ZONE_COLORS = ["var(--game-pink)", "var(--game-green)", "var(--gold)", "var(--phase-2)"] as const;
 const PHASE_NAMES = ["Early Leg", "Mid Leg", "Late Leg", "Final Straight"] as const;
 
 function buildSplineSegmentPath(
@@ -197,7 +197,7 @@ function CourseOvalSvg({ course, zones, scrubMeter, activeZoneIndex, onSelectPin
           y1={finishPt.y - finishPt.normalY * 7}
           x2={finishPt.x + finishPt.normalX * 7}
           y2={finishPt.y + finishPt.normalY * 7}
-          stroke="var(--sakura)"
+          stroke="var(--game-pink)"
           strokeWidth={2}
           strokeLinecap="round"
         />
@@ -344,14 +344,14 @@ export function SpatialSkillInspector({
       } ${className}`}
     >
       {/* Clean Solid Turf Hero Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 py-3 text-white">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 py-3 text-[var(--topbar-ink)]">
         <div className="flex min-w-0 items-center gap-2">
-          <PinIcon className="h-4 w-4 shrink-0 text-white/90" />
+          <PinIcon className="h-4 w-4 shrink-0 text-[var(--topbar-ink)]/90" />
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-white">
+            <h2 className="truncate text-sm font-semibold text-[var(--topbar-ink)]">
               Spatial inspector
             </h2>
-            <p className="truncate text-[11px] text-white/80">{venueLabel}</p>
+            <p className="truncate text-[11px] text-[var(--topbar-ink)]/80">{venueLabel}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -361,7 +361,7 @@ export function SpatialSkillInspector({
               onClick={() => openEffectDetails(pinnedTarget.skillId)}
               aria-label="Open physics trace and effect details"
               title="Physics Trace & Profile"
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/25 bg-white/15 px-2 text-[11px] font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/15 px-2 text-[11px] font-medium text-[var(--topbar-ink)] transition-colors hover:bg-[var(--topbar-wash)]/25 cursor-pointer"
             >
               <ChartIcon className="h-3.5 w-3.5" />
               <span>Trace ↗</span>
@@ -377,7 +377,7 @@ export function SpatialSkillInspector({
               className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] transition-colors cursor-pointer ${
                 pinned
                   ? "border-transparent bg-white font-semibold text-[var(--turf-dark)]"
-                  : "border-white/25 bg-white/15 font-medium text-white hover:bg-white/25"
+                  : "border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/15 font-medium text-[var(--topbar-ink)] hover:bg-[var(--topbar-wash)]/25"
               }`}
             >
               <PinIcon className="h-3.5 w-3.5" />
@@ -393,7 +393,7 @@ export function SpatialSkillInspector({
               }}
               aria-label={onClose ? "Close inspector" : "Unpin skill"}
               title={onClose ? "Close" : "Unpin skill"}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/25 bg-white/15 text-white transition-colors hover:bg-white/25 cursor-pointer"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/15 text-[var(--topbar-ink)] transition-colors hover:bg-[var(--topbar-wash)]/25 cursor-pointer"
             >
               <XIcon className="h-3.5 w-3.5" />
             </button>

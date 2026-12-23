@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_BOOTSTRAP_SCRIPT = `(function(){try{var t=localStorage.getItem('almond_theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t==='system'&&d)){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}try{window.addEventListener('error',function(e){if(e&&(e.message==='Script error.'||(!e.error&&!e.filename))){e.stopImmediatePropagation();}},true);window.addEventListener('unhandledrejection',function(e){if(e&&(e.reason==='Script error.'||String(e.reason)==='Script error.')){e.stopImmediatePropagation();}},true);}catch(e){}})()`;
+const THEME_BOOTSTRAP_SCRIPT = `(function(){try{var t=localStorage.getItem('almond_theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t==='system'&&d)){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}if(localStorage.getItem('almond_palette')==='almond'){document.documentElement.setAttribute('data-palette','almond');}}catch(e){}try{window.addEventListener('error',function(e){if(e&&(e.message==='Script error.'||(!e.error&&!e.filename))){e.stopImmediatePropagation();}},true);window.addEventListener('unhandledrejection',function(e){if(e&&(e.reason==='Script error.'||String(e.reason)==='Script error.')){e.stopImmediatePropagation();}},true);}catch(e){}})()`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

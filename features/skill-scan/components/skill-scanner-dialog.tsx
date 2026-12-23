@@ -235,7 +235,7 @@ export function SkillScannerContent({
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-3 py-2 text-xs text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+        <p role="alert" className="rounded-lg border border-[var(--danger-line)] bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger-dark)] dark:text-[var(--danger-ink)]">
           {error}
         </p>
       )}

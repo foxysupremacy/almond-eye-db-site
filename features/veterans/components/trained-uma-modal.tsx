@@ -261,11 +261,11 @@ export default function TrainedUmaModal({
       header={
         <div className="bg-[var(--bg-panel)]">
           {/* Solid Turf Hero Bar */}
-          <div className="border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] p-4 text-white">
+          <div className="border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] p-4 text-[var(--topbar-ink)]">
             <div className="flex items-start justify-between gap-3">
               {/* Uma Identity */}
               <div className="flex min-w-0 items-center gap-3">
-                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/25 bg-white/15 p-0.5">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/15 p-0.5">
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -279,14 +279,14 @@ export default function TrainedUmaModal({
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="truncate text-base font-bold leading-snug text-white">
+                    <h3 className="truncate text-base font-bold leading-snug text-[var(--topbar-ink)]">
                       {nameEn}
                     </h3>
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-[#FFE7B3]">
+                  <p className="mt-0.5 truncate text-xs text-[var(--topbar-accent)]">
                     {titleEn}
                     {nameJp && (
-                      <span lang="ja" className="ml-1.5 text-white/75">
+                      <span lang="ja" className="ml-1.5 text-[var(--topbar-ink)]/75">
                         {nameJp}
                       </span>
                     )}
@@ -301,16 +301,16 @@ export default function TrainedUmaModal({
                         e.currentTarget.style.display = "none";
                       }}
                     />
-                    <span className="font-mono text-xs font-bold tracking-tight tabular-nums text-white">
+                    <span className="font-mono text-xs font-bold tracking-tight tabular-nums text-[var(--topbar-ink)]">
                       {currentRun.rank_score?.toLocaleString()} pts
                     </span>
                     {currentRun.create_time && (
-                      <span className="ml-0.5 font-mono text-[10px] tabular-nums text-white/75">
+                      <span className="ml-0.5 font-mono text-[10px] tabular-nums text-[var(--topbar-ink)]/75">
                         • {currentRun.create_time}
                       </span>
                     )}
                     {runs.length > 1 && (
-                      <span className="ml-1 font-mono text-[11px] font-semibold tabular-nums text-white/85">
+                      <span className="ml-1 font-mono text-[11px] font-semibold tabular-nums text-[var(--topbar-ink)]/85">
                         Run #{activeRunIndex + 1} of {runs.length}
                       </span>
                     )}
@@ -321,7 +321,7 @@ export default function TrainedUmaModal({
               {/* Quick Parenting, Share & Close Buttons */}
               <div className="flex flex-wrap items-center justify-end gap-1.5">
                 {parentNotice && (
-                  <span className="rounded-md border border-white/25 bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white animate-in fade-in duration-150">
+                  <span className="rounded-md border border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--topbar-ink)] animate-in fade-in duration-150">
                     {parentNotice}
                   </span>
                 )}
@@ -333,7 +333,7 @@ export default function TrainedUmaModal({
                     setParentNotice("Assigned Parent 1!");
                     setTimeout(() => setParentNotice(null), 2500);
                   }}
-                  className="rounded-lg border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/25 hover:text-white"
+                  className="rounded-lg border border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/15 px-2.5 py-1 text-xs font-semibold text-[var(--topbar-ink)] hover:bg-[var(--topbar-wash)]/25 hover:text-[var(--topbar-ink)]"
                   title="Assign to Parent 1 in Parenting Hub"
                 >
                   + P1
@@ -345,7 +345,7 @@ export default function TrainedUmaModal({
                     setParentNotice("Assigned Parent 2!");
                     setTimeout(() => setParentNotice(null), 2500);
                   }}
-                  className="rounded-lg border border-white/25 bg-white/15 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/25 hover:text-white"
+                  className="rounded-lg border border-[var(--topbar-ink)]/25 bg-[var(--topbar-wash)]/15 px-2.5 py-1 text-xs font-semibold text-[var(--topbar-ink)] hover:bg-[var(--topbar-wash)]/25 hover:text-[var(--topbar-ink)]"
                   title="Assign to Parent 2 in Parenting Hub"
                 >
                   + P2
@@ -362,7 +362,7 @@ export default function TrainedUmaModal({
                 <AppButton
                   variant="quiet"
                   onPress={onClose}
-                  className="rounded-lg border border-white/20 bg-black/20 p-1.5 text-white hover:bg-black/35 hover:text-white"
+                  className="rounded-lg border border-[var(--topbar-ink)]/20 bg-black/20 p-1.5 text-[var(--topbar-ink)] hover:bg-black/35 hover:text-[var(--topbar-ink)]"
                   iconOnly
                   aria-label="Close"
                 >
@@ -373,8 +373,8 @@ export default function TrainedUmaModal({
 
             {/* Multi-Run Switcher */}
             {runs.length > 1 && (
-              <div className="mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-white/15 pb-0.5 pt-2.5 scrollbar-none">
-                <span className="mr-1 shrink-0 text-[11px] font-medium text-white/80">Runs:</span>
+              <div className="mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-[var(--topbar-ink)]/15 pb-0.5 pt-2.5 scrollbar-none">
+                <span className="mr-1 shrink-0 text-[11px] font-medium text-[var(--topbar-ink)]/80">Runs:</span>
                 {runs.map((r, idx) => (
                   <AppButton
                     key={r.trained_chara_id || idx}
@@ -384,7 +384,7 @@ export default function TrainedUmaModal({
                     className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
                       activeRunIndex === idx
                         ? "bg-[var(--topbar-active-bg)] text-[var(--topbar-active-ink)] hover:bg-[var(--topbar-active-bg)] hover:text-[var(--topbar-active-ink)]"
-                        : "border border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                        : "border border-[var(--topbar-ink)]/20 bg-[var(--topbar-wash)]/10 text-[var(--topbar-ink)] hover:bg-[var(--topbar-wash)]/20 hover:text-[var(--topbar-ink)]"
                     }`}
                   >
                     <span>#{idx + 1}</span>
@@ -645,7 +645,7 @@ export default function TrainedUmaModal({
                                         ? "border-[#549EE0]/35 bg-[var(--pill-inherit-bg)] text-[var(--pill-inherit-fg)]"
                                         : occ.origin === "parent1"
                                           ? "border-[#6C44A8]/35 bg-[#F2ECFA] text-[#5B3B8C] dark:bg-[#6C44A8]/25 dark:text-[#D9C6F7]"
-                                          : "border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+                                          : "border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]"
                                     }`}
                                   >
                                     {occ.originLabel} ({occ.stars}★)
@@ -714,7 +714,7 @@ export default function TrainedUmaModal({
               {factorGroups.pink.length > 0 && (
                 <div>
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[var(--sakura)]" />
+                    <span className="h-2 w-2 rounded-full bg-[var(--game-pink)]" />
                     <h4 className="text-xs font-semibold text-[var(--ink-1)]">
                       Pink aptitude sparks
                     </h4>
@@ -739,7 +739,7 @@ export default function TrainedUmaModal({
                           </p>
                         </div>
 
-                        <Badge size="comfortable" tone="sakura" className="font-bold">
+                        <Badge size="comfortable" tone="pink" className="font-bold">
                           {"★".repeat(f.stars)}
                         </Badge>
                       </div>
@@ -752,7 +752,7 @@ export default function TrainedUmaModal({
               {factorGroups.green.length > 0 && (
                 <div>
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[var(--turf)]" />
+                    <span className="h-2 w-2 rounded-full bg-[var(--game-green)]" />
                     <h4 className="text-xs font-semibold text-[var(--ink-1)]">
                       Green unique sparks
                     </h4>
@@ -794,7 +794,7 @@ export default function TrainedUmaModal({
                               )}
                             </div>
 
-                            <Badge size="comfortable" tone="turf" className="font-bold">
+                            <Badge size="comfortable" tone="emerald" className="font-bold">
                               {"★".repeat(f.stars)}
                             </Badge>
                           </div>

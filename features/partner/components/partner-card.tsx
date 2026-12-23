@@ -21,8 +21,8 @@ export const PARTNER_SECTION_LABELS: Record<PartnerSection, string> = {
 
 const SPARK_TONE: Record<"blue" | "pink" | "green" | "white", string> = {
   blue: "border-[#549EE0]/40 bg-[var(--pill-inherit-bg)] text-[var(--pill-inherit-fg)]",
-  pink: "border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]",
-  green: "border-[var(--turf-line)] bg-[var(--turf-soft)] text-[var(--turf-ink)]",
+  pink: "border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]",
+  green: "border-[var(--game-green-line)] bg-[var(--game-green-soft)] text-[var(--game-green-ink)]",
   white: "border-[var(--line)] bg-[var(--bg-raised)] text-[var(--ink-1)]",
 };
 

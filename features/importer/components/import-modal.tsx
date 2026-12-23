@@ -113,7 +113,7 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
             variant="quiet"
             size="sm"
             onPress={() => setIsResetConfirmOpen(true)}
-            className="text-[11px] font-semibold text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] dark:text-[#F9A8C4]"
+            className="text-[11px] font-semibold text-[var(--danger-dark)] hover:bg-[var(--danger-soft)] dark:text-[var(--danger-ink)]"
           >
             Reset Data
           </AppButton>
@@ -125,7 +125,7 @@ export default function ImportModal({ isOpen, onClose }: { isOpen: boolean; onCl
             className={`mb-4 rounded-xl border p-3 text-xs font-medium ${
               statusMessage.type === "success"
                 ? "border-[var(--turf-line)] bg-[var(--turf-soft)] text-[var(--turf-ink)]"
-                : "border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+                : "border-[var(--danger-line)] bg-[var(--danger-soft)] text-[var(--danger-dark)] dark:text-[var(--danger-ink)]"
             }`}
           >
             {statusMessage.text}

@@ -207,6 +207,7 @@ function AppShellInner({
           activePresetName={activePreset.name}
           presetPopoverContent={<PresetManager />}
         />
+        <div className="almond-ribbon shrink-0" aria-hidden="true" />
 
         {/* Compact Race Context Ribbon + Full-Width Workspace + On-Demand Spatial Drawer */}
         <WorkspaceWithSpatialDrawer

@@ -619,7 +619,7 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                                 key={`${card.id}-${s.id}-${s.source}`}
                                 className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-hover)] ${
                                   isBanned
-                                    ? "opacity-60 bg-[var(--sakura-soft)]/35"
+                                    ? "opacity-60 bg-[var(--danger-soft)]/35"
                                     : !canActivate
                                       ? "opacity-75 bg-[var(--bg-subtle)]/40"
                                       : isDupeInMain
@@ -858,7 +858,7 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                                     key={`${slot.tag}-${s.id}-${s.source}-${idx}`}
                                     className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-hover)] ${
                                       isBanned
-                                        ? "opacity-60 bg-[var(--sakura-soft)]/35"
+                                        ? "opacity-60 bg-[var(--danger-soft)]/35"
                                         : !canActivate
                                           ? "opacity-75 bg-[var(--bg-subtle)]/40"
                                           : isDupeInMain
@@ -953,7 +953,7 @@ export default function ParentSkillList({ onNavigateToParenting }: ParentSkillLi
                   rStyle.borderClass
                 } ${
                   isBanned
-                    ? "opacity-60 bg-[var(--sakura-soft)]/35 border-[var(--sakura-line)]"
+                    ? "opacity-60 bg-[var(--danger-soft)]/35 border-[var(--danger-line)]"
                     : !canActivate
                       ? "opacity-75 bg-[var(--bg-subtle)]/50 border-[var(--line)]"
                       : s.isDuplicateInMain

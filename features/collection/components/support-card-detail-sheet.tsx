@@ -329,13 +329,13 @@ export function SupportCardDetailSheet({
       header={
         <div className="shrink-0 flex-none bg-[var(--bg-panel)]">
           {/* Solid Turf Hero Header */}
-          <div className="relative border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 pb-5 pt-4 text-white sm:px-6">
+          <div className="relative border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-4 pb-5 pt-4 text-[var(--topbar-ink)] sm:px-6">
             {!page && (
               <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
                 <AppButton
                   variant="quiet"
                   onPress={onClose}
-                  className="cursor-pointer rounded-lg border border-white/20 bg-black/20 p-1.5 text-white hover:bg-black/35 hover:text-white"
+                  className="cursor-pointer rounded-lg border border-[var(--topbar-ink)]/20 bg-black/20 p-1.5 text-[var(--topbar-ink)] hover:bg-black/35 hover:text-[var(--topbar-ink)]"
                   iconOnly
                   aria-label="Close"
                 >
@@ -345,7 +345,7 @@ export function SupportCardDetailSheet({
             )}
 
             {/* Centered Large Card Art */}
-            <div className="relative mx-auto flex aspect-[3/4] w-44 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-black/20 shadow-[var(--float-shadow)] sm:w-48">
+            <div className="relative mx-auto flex aspect-[3/4] w-44 items-center justify-center overflow-hidden rounded-xl border border-[var(--topbar-ink)]/20 bg-black/20 shadow-[var(--float-shadow)] sm:w-48">
               <img
                 src={card.imgUrl || card.portraitUrl}
                 alt={card.nameEn}
@@ -368,12 +368,12 @@ export function SupportCardDetailSheet({
               >
                 {card.rarity === 3 ? "SSR" : card.rarity === 2 ? "SR" : "R"}
               </Badge>
-              <span className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-semibold capitalize text-white">
+              <span className="inline-flex items-center gap-1 rounded-md bg-[var(--topbar-wash)]/15 px-2 py-0.5 text-[11px] font-semibold capitalize text-[var(--topbar-ink)]">
                 <CardTypeIcon type={card.type} className="h-3.5 w-3.5" />
                 <span>{formatCardType(card.type)}</span>
               </span>
               {card.release && (
-                <span className="font-mono text-[11px] tabular-nums text-white/80">
+                <span className="font-mono text-[11px] tabular-nums text-[var(--topbar-ink)]/80">
                   • {card.release}
                 </span>
               )}
@@ -382,14 +382,14 @@ export function SupportCardDetailSheet({
             {/* English Card Name */}
             <h3
               id="card-detail-title"
-              className="mt-1.5 text-center text-xl font-bold leading-snug text-white sm:text-2xl"
+              className="mt-1.5 text-center text-xl font-bold leading-snug text-[var(--topbar-ink)] sm:text-2xl"
             >
               {card.charName || card.nameEn}
             </h3>
 
             {/* Subtitle / Japanese Name directly below */}
             {(card.titleEn || card.titleJa || card.nameJp) && (
-              <p className="mt-0.5 text-center text-xs font-medium leading-tight text-[#FFE7B3] sm:text-sm">
+              <p className="mt-0.5 text-center text-xs font-medium leading-tight text-[var(--topbar-accent)] sm:text-sm">
                 {card.titleEn || card.titleJa || card.nameJp}
               </p>
             )}
@@ -426,7 +426,7 @@ export function SupportCardDetailSheet({
                 <AppButton
                   variant="quiet"
                   onPress={() => onRemoveCard(card.id)}
-                  className="text-[var(--sakura-dark)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+                  className="text-[var(--danger-dark)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-dark)] dark:text-[var(--danger-ink)]"
                 >
                   <XIcon className="h-3.5 w-3.5" /> Remove from Owned
                 </AppButton>

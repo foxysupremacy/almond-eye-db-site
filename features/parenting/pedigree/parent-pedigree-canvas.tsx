@@ -25,7 +25,7 @@ function ClearSlotButton({ slot, name, onClear }: { slot: LoopUmaSlot; name?: st
     <Button
       onPress={onClear}
       aria-label={`Clear ${SLOT_LABEL[slot]}${name ? `: ${name}` : ""}`}
-      className="absolute left-1 top-1 z-20 flex h-5 w-5 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--bg-panel)]/95 text-[var(--ink-3)] outline-none transition-[opacity,color,background-color,border-color] duration-150 hover:border-[var(--sakura-line)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-fill)] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)] [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/card:opacity-100"
+      className="absolute left-1 top-1 z-20 flex h-5 w-5 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--bg-panel)]/95 text-[var(--ink-3)] outline-none transition-[opacity,color,background-color,border-color] duration-150 hover:border-[var(--danger-line)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-text)] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--danger-fill)] [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/card:opacity-100"
     >
       <XIcon className="h-3 w-3" />
     </Button>
@@ -110,10 +110,10 @@ export function AncestorCard({
         <div className="mt-0.5 sm:mt-1">
           <ParentingPopover
             label={`${SLOT_LABEL[slot]} Red factor: ${factorGoal.pink ?? (factorGoal.pink === null ? "No factor" : "Not set")}`}
-            className={`parenting-aptitude-cell flex ${isPhone ? "h-6 text-[9px] px-1" : "h-8 text-[10px] px-1.5"} w-full min-w-0 items-center justify-center gap-1 rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-center font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4] transition-colors hover:border-[var(--sakura)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)]`}
+            className={`parenting-aptitude-cell flex ${isPhone ? "h-6 text-[9px] px-1" : "h-8 text-[10px] px-1.5"} w-full min-w-0 items-center justify-center gap-1 rounded-lg border border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] text-center font-semibold text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)] transition-colors hover:border-[var(--game-pink)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--game-pink-fill)]`}
             trigger={
               <div className="flex items-center justify-center gap-0.5 sm:gap-1 w-full truncate">
-                <span className={`${isPhone ? "text-[8.5px]" : "text-[10px]"} font-semibold ${factorGoal.pink ? "text-[var(--sakura-dark)] dark:text-[#F9A8C4]" : "text-[var(--ink-2)]"}`}>
+                <span className={`${isPhone ? "text-[8.5px]" : "text-[10px]"} font-semibold ${factorGoal.pink ? "text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]" : "text-[var(--ink-2)]"}`}>
                   {factorGoal.pink ? <AptitudeName value={factorGoal.pink} /> : "Aptitude"}
                 </span>
                 <div className="flex items-center gap-px sm:gap-0.5">
@@ -122,7 +122,7 @@ export function AncestorCard({
                       key={star}
                       className={`${isPhone ? "text-[8.5px]" : "text-[10px]"} leading-none ${
                         star <= (factorGoal.pinkStars ?? (factorGoal.pink ? 3 : 0))
-                          ? "text-[var(--sakura)]"
+                          ? "text-[var(--game-pink)]"
                           : "text-[var(--ink-3)]/40"
                       }`}
                     >
@@ -202,10 +202,10 @@ export function AncestorCard({
           <div>
             <ParentingPopover
               label={`${SLOT_LABEL[slot]} Red factor: ${factorGoal.pink ?? (factorGoal.pink === null ? "No factor" : "Not set")}`}
-              className={`flex ${isPhone ? "h-6 sm:h-7" : "h-7 sm:h-8.5"} w-full min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-1 sm:px-2.5 text-center font-semibold text-[9px] sm:text-[11px] text-[var(--sakura-dark)] dark:text-[#F9A8C4] transition-colors cursor-pointer hover:border-[var(--sakura)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sakura-fill)]`}
+              className={`flex ${isPhone ? "h-6 sm:h-7" : "h-7 sm:h-8.5"} w-full min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] px-1 sm:px-2.5 text-center font-semibold text-[9px] sm:text-[11px] text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)] transition-colors cursor-pointer hover:border-[var(--game-pink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--game-pink-fill)]`}
               trigger={
                 <div className="flex items-center justify-center gap-1 sm:gap-1.5 w-full">
-                  <span className="text-[9px] sm:text-[11px] font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4] truncate">
+                  <span className="text-[9px] sm:text-[11px] font-semibold text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)] truncate">
                     {factorGoal.pink ? <AptitudeName value={factorGoal.pink} /> : "Aptitude"}
                   </span>
                   <div className="flex items-center gap-px sm:gap-0.5 flex-none">
@@ -214,7 +214,7 @@ export function AncestorCard({
                         key={star}
                         className={`text-[9.5px] sm:text-[12px] leading-none ${
                           star <= (factorGoal.pinkStars ?? (factorGoal.pink ? 3 : 0))
-                            ? "text-[var(--sakura)]"
+                            ? "text-[var(--game-pink)]"
                             : "text-[var(--ink-3)]/40"
                         }`}
                       >
@@ -472,7 +472,7 @@ function BranchSparkSuggester({ model, branch }: { model: PedigreeModel; branch:
               <p className="mt-1 text-[var(--ink-2)]">
                 {trainee.genetics.filter((genetic) => genetic.status !== "insufficient").length
                   ? trainee.genetics.filter((genetic) => genetic.status !== "insufficient").map((genetic) => (
-                    <span key={genetic.aptitude} className={`mr-1.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-px font-semibold tabular-nums ${genetic.status === "guaranteed" ? "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]" : "bg-[var(--turf-soft)] text-[var(--turf-ink)]"}`}>
+                    <span key={genetic.aptitude} className={`mr-1.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-px font-semibold tabular-nums ${genetic.status === "guaranteed" ? "bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[var(--sakura-ink)]" : "bg-[var(--turf-soft)] text-[var(--turf-ink)]"}`}>
                       {SHORT[genetic.aptitude]} {genetic.stars}★{genetic.status === "guaranteed" ? " · 100%" : " · ≈40%"}
                     </span>
                   ))

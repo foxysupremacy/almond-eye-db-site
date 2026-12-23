@@ -153,7 +153,7 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
           rStyle.borderClass
         } ${
           isBanned
-            ? "border-[var(--sakura-line)] bg-[var(--sakura-soft)]/50 opacity-65"
+            ? "border-[var(--danger-line)] bg-[var(--danger-soft)]/50 opacity-65"
             : isParent && !canActivate
               ? "border-[var(--line)] bg-[var(--bg-subtle)]/70 opacity-75"
               : isDupAcrossParents

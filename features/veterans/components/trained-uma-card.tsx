@@ -134,7 +134,7 @@ export function TrainedUmaCard({
                                   ? "border-[#549EE0]/35 bg-[var(--pill-inherit-bg)] text-[var(--pill-inherit-fg)]"
                                   : occ.origin === "parent1"
                                     ? "border-[#6C44A8]/35 bg-[#F2ECFA] text-[#5B3B8C] dark:bg-[#6C44A8]/25 dark:text-[#D9C6F7]"
-                                    : "border-[var(--sakura-line)] bg-[var(--sakura-soft)] text-[var(--sakura-dark)] dark:text-[#F9A8C4]"
+                                    : "border-[var(--game-pink-line)] bg-[var(--game-pink-soft)] text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]"
                               }`}
                             >
                               {occ.originLabel} ({occ.stars}★)
@@ -206,7 +206,7 @@ export function TrainedUmaCard({
           </div>
 
           {/* Pink Aptitude Factor */}
-          <div className="flex max-w-[34px] flex-1 flex-col items-center rounded-md border border-white/25 bg-[var(--sakura-fill)] px-0.5 py-0.5 text-white shadow-xs">
+          <div className="flex max-w-[34px] flex-1 flex-col items-center rounded-md border border-white/25 bg-[var(--game-pink-fill)] px-0.5 py-0.5 text-white shadow-xs">
             <span className="w-full truncate text-center text-[8.5px] font-bold leading-tight tracking-tighter">
               {pink?.nameEn || "--"}
             </span>
@@ -214,7 +214,7 @@ export function TrainedUmaCard({
           </div>
 
           {/* Green Unique Factor */}
-          <div className="flex max-w-[34px] flex-1 flex-col items-center rounded-md border border-white/25 bg-[var(--turf-fill)] px-0.5 py-0.5 text-white shadow-xs">
+          <div className="flex max-w-[34px] flex-1 flex-col items-center rounded-md border border-white/25 bg-[var(--game-green-fill)] px-0.5 py-0.5 text-white shadow-xs">
             <span className="w-full truncate text-center text-[8.5px] font-bold leading-tight tracking-tighter">
               {green ? "Unique" : "--"}
             </span>

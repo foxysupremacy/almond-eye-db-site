@@ -54,7 +54,7 @@ test("pink factor trigger stacks the full aptitude label above its star count", 
   const markup = renderToStaticMarkup(<PinkSparkPicker label="P1 GP1 GGP1 GGGP1" value="Medium" stars={3} onChange={() => {}} />);
   expect(markup).toContain("flex-col");
   expect(markup).toContain(">Medium</span>");
-  expect(markup.match(/text-\[var\(--sakura\)\]/g)?.length).toBe(3);
+  expect(markup.match(/text-\[var\(--game-pink\)\]/g)?.length).toBe(3);
   expect(markup).toContain('aria-label="P1 GP1 GGP1 GGGP1 Red factor: Medium, 3 stars"');
 });
 test("unset pink factor shows Set with three muted stars", () => {

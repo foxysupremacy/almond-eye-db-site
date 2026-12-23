@@ -48,7 +48,7 @@ export function CardTargetSkillSearch({ query, results, selected, onQueryChange,
             <SkillIcon iconId={skill.iconId} name={skill.nameEn} size={16} className="h-4 w-4 shrink-0 object-contain" />
             <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${rarity.badgeClass}`}>{rarity.badgeLabel}</span>
             <span className="min-w-0 max-w-40 sm:max-w-52"><span className="block truncate text-xs font-semibold">{skill.nameEn || skill.nameJp}</span>{skill.nameEn && skill.nameJp && <span lang="ja" className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]">{skill.nameJp}</span>}</span>
-            <Button slot="remove" aria-label="Remove" className="ml-auto grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--ink-3)] outline-none hover:text-[var(--sakura-fill)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] sm:h-7 sm:w-7"><XIcon className="h-3.5 w-3.5" /></Button>
+            <Button slot="remove" aria-label="Remove" className="ml-auto grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--ink-3)] outline-none hover:text-[var(--sakura-text)] focus-visible:ring-2 focus-visible:ring-[var(--turf-fill)] sm:h-7 sm:w-7"><XIcon className="h-3.5 w-3.5" /></Button>
           </Tag>;
         }}
       </TagList>

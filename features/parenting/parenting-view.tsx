@@ -126,7 +126,7 @@ export default function ParentingView({ onNavigateToParentDeck }: ParentingViewP
                   variant="quiet"
                   size="sm"
                   onPress={commands.resetParenting}
-                  className="border border-[var(--line)] bg-[var(--bg-panel)] text-[var(--ink-2)] hover:border-[var(--sakura-line)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:hover:text-[#F9A8C4]"
+                  className="border border-[var(--line)] bg-[var(--bg-panel)] text-[var(--ink-2)] hover:border-[var(--danger-line)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-dark)] dark:hover:text-[var(--danger-ink)]"
                 >
                   Reset Setup
                 </AppButton>

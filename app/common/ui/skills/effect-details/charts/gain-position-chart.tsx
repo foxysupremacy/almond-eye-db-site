@@ -50,8 +50,8 @@ export function GainPositionChart({ courseLength, samples, bands, bestMeter, hei
         {bands.map((b) => (
           <rect key={`${b.tone}-${b.start}`} x={x(b.start)} y={0} width={Math.max(0, x(b.end) - x(b.start))} height={height} className={BAND_FILL[b.tone]} />
         ))}
-        <path d={area} fill="var(--turf)" fillOpacity={0.22} />
-        <path d={top} fill="none" stroke="var(--turf)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        <path d={area} fill="var(--game-green)" fillOpacity={0.22} />
+        <path d={top} fill="none" stroke="var(--game-green)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
         {best && <line x1={x(best.meter)} x2={x(best.meter)} y1={0} y2={height} stroke="var(--gold)" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
         {active && <line x1={x(active.meter)} x2={x(active.meter)} y1={0} y2={height} stroke="var(--ink-3)" vectorEffect="non-scaling-stroke" />}
         <rect

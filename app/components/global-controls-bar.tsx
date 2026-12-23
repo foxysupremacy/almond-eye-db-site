@@ -145,7 +145,7 @@ function RaceSummaryChips({
         <span className="truncate">{summary.venueLabel}</span>
       </span>
       {summary.eventLabel && (
-        <span className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-2.5 font-semibold text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
+        <span className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--sakura-line)] bg-[var(--sakura-soft)] px-2.5 font-semibold text-[var(--sakura-dark)] dark:text-[var(--sakura-ink)]">
           {summary.noDebuffs && <BanIcon className="h-3 w-3 shrink-0" />}
           <span>
             {summary.eventLabel}

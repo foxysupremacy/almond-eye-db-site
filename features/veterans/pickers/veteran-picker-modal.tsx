@@ -561,10 +561,10 @@ export default function VeteranPickerModal({
       className="h-[85dvh]"
       bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       header={
-        <div className="flex items-center justify-between border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-5 py-3.5 text-white">
+        <div className="flex items-center justify-between border-b border-[var(--topbar-border)] bg-[var(--topbar-bg)] px-5 py-3.5 text-[var(--topbar-ink)]">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-bold text-[var(--topbar-ink)]">
                 Select {slotLabel}
               </h3>
               <Badge size="compact" tone="gold" emphasis="solid" className="font-mono font-semibold tabular-nums">
@@ -577,7 +577,7 @@ export default function VeteranPickerModal({
                     : `${processedTemplates.length} Characters`}
               </Badge>
             </div>
-            <p className="text-xs text-white/80">
+            <p className="text-xs text-[var(--topbar-ink)]/80">
               {targetCharaId
                 ? `Sorted by ${SORT_LABELS[sortBy]}.`
                 : "Select a horse from your Hall of Fame or character roster."}
@@ -588,7 +588,7 @@ export default function VeteranPickerModal({
             onPress={onClose}
             iconOnly
             aria-label="Close veteran picker"
-            className="rounded-lg border border-white/20 bg-black/20 text-white hover:bg-black/35 hover:text-white"
+            className="rounded-lg border border-[var(--topbar-ink)]/20 bg-black/20 text-[var(--topbar-ink)] hover:bg-black/35 hover:text-[var(--topbar-ink)]"
           >
             <XIcon className="h-4 w-4" />
           </AppButton>
@@ -684,11 +684,11 @@ export default function VeteranPickerModal({
               className="py-16"
             />
           ) : activeTab === "recommended" && recommendationsError ? (
-            <div className="py-16 text-center text-xs text-[var(--sakura-dark)] dark:text-[#F9A8C4]" role="alert">
+            <div className="py-16 text-center text-xs text-[var(--danger-dark)] dark:text-[var(--danger-ink)]" role="alert">
               {recommendationsError}
             </div>
           ) : tabContentError ? (
-            <div className="py-16 text-center text-xs text-[var(--sakura-dark)] dark:text-[#F9A8C4]" role="alert">
+            <div className="py-16 text-center text-xs text-[var(--danger-dark)] dark:text-[var(--danger-ink)]" role="alert">
               {tabContentError}
             </div>
           ) : tabContentLoading ? (
@@ -796,8 +796,8 @@ export default function VeteranPickerModal({
                                 </span>
                               )}
                               {pinkFactor && (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sakura-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sakura)]" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--game-pink-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--game-pink)]" aria-hidden="true" />
                                   {pinkFactor.name} {"★".repeat(pinkFactor.stars)}
                                 </span>
                               )}
@@ -932,8 +932,8 @@ export default function VeteranPickerModal({
                                     )}
 
                                     {runPink && (
-                                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--sakura-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sakura-dark)] dark:text-[#F9A8C4]">
-                                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sakura)]" aria-hidden="true" />
+                                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--game-pink-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--game-pink-dark)] dark:text-[var(--game-pink-ink)]">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--game-pink)]" aria-hidden="true" />
                                         {runPink.name} {"★".repeat(runPink.stars)}
                                       </span>
                                     )}

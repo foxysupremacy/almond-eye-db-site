@@ -20,6 +20,11 @@ export function MoonIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} {...props}><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" /></svg>;
 }
 
+/** Ribbon bow: the Almond Eye palette switch. */
+export function BowIcon({ className = "h-4 w-4", filled = false, ...props }: IconProps & { filled?: boolean }) {
+  return <svg viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} {...props}><path d="M10 9 3 5v9l7-3m4-2 7-4v9l-7-3" /><rect x="10" y="8" width="4" height="4" rx="1" /><path d="m10.500 12-3.500 8m6.500-8 3.500 8" fill="none" /></svg>;
+}
+
 export function MonitorIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} {...props}><rect x="3" y="3" width="18" height="14" rx="2" /><path d="M8 21h8m-4-4v4" /></svg>;
 }

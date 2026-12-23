@@ -283,7 +283,7 @@ export default function PresetManager() {
                     type="button"
                     isDisabled={presets.length <= 1}
                     onPress={() => deletePreset(p.id)}
-                    className="px-2 text-[11px] text-[var(--ink-2)] hover:border-[var(--sakura-line)] hover:bg-[var(--sakura-soft)] hover:text-[var(--sakura-dark)] dark:hover:text-[#F9A8C4]"
+                    className="px-2 text-[11px] text-[var(--ink-2)] hover:border-[var(--danger-line)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-dark)] dark:hover:text-[var(--danger-ink)]"
                     title={presets.length <= 1 ? "Cannot delete the only preset" : "Delete preset"}
                   >
                     Delete
