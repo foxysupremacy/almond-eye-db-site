@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { loadCharacterEvolutions } from "../data/registry";
 import { DEFAULT_PARENTING_SETUP } from "../parenting/state";
 import { buildVisualizerSkillPools, getVisualizerOriginOrder, matchesVisualizerFilter, type VisualizerSkill, type VisualizerSkillOrigin } from "./skills";
+
+// Evolution data is a deferred chunk; load it here instead of relying on another test file.
+await loadCharacterEvolutions();
 
 describe("buildVisualizerSkillPools", () => {
   test("adds the exact trainee costume Unique and EVO candidates to Main", () => {
