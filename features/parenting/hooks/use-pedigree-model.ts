@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from "react";
 import type { CharacterIndexEntry } from "@/lib/data/types";
-import { characters as allCharacters, skillsById, uniqueInheritMap } from "@/lib/data/registry";
 import type { KyumaruVeteranItem } from "@/lib/veterans/types";
 import { LOOP_ANCESTOR_SLOTS, LOOP_UMA_SLOTS, evaluateParentingBranch, type AptitudeKey, type BranchAssessment, type FarmAptitude, type LoopUmaSlot, type LoopAncestorSlot, type LoopCandidate, type ParentingLoopConfig, type TargetRank } from "@/lib/parenting/loop-planner";
 import type { BranchSparkAssignment } from "@/lib/parenting/spark-suggester";
@@ -8,6 +7,7 @@ import { clearAncestorSlot, isAncestorSlotClearable, type ParentingSetup } from 
 import { resolveMinmaxPedigree } from "@/lib/parenting/minmax-context";
 import { evaluateParentingMinmax, type ParentingMinmaxAssessment, type ParentingMinmaxContext, type SlotGeneticAssessment } from "@/lib/parenting/minmax";
 import type { Course } from "@/lib/skill-engine/types";
+import { getParentUnique } from "@/lib/parenting/unique-effect-filter";
 import { extractSlotPrimaryFactors } from "@/lib/lineage/factor-decoder";
 import type { SparkSource } from "../components/aptitude-controls";
 import { SLOT_LABEL } from "../pedigree/pedigree-slots";
@@ -100,10 +100,8 @@ export function usePedigreeModel(props: PedigreeModelProps): PedigreeModel {
   });
   const uniqueSkill = (slot: LoopUmaSlot) => {
     const candidate = selectedCandidates[slot];
-    const uniqueId = candidate ? allCharacters.find((character) => character.charId === candidate.charId)?.uniqueSkillId : undefined;
-    const inheritedUniqueId = uniqueId == null ? undefined : uniqueInheritMap[String(uniqueId)];
-    const skill = (inheritedUniqueId == null ? undefined : skillsById.get(inheritedUniqueId))
-      ?? (uniqueId == null ? undefined : skillsById.get(uniqueId));
+    // Resolve by cardId: each outfit has its own unique, while charId is shared by all of them.
+    const skill = candidate ? getParentUnique(candidate.cardId, { directParent: slot === "p1" || slot === "p2" }) : undefined;
     return skill ? { id: skill.id, nameEn: skill.nameEn, nameJp: skill.nameJp, iconId: skill.iconId } : undefined;
   };
   const whiteTargets = (slot: LoopUmaSlot) => config.slotWhiteTargets?.[slot] ?? [];
