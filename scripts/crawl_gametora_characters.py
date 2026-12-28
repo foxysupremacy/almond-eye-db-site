@@ -13,7 +13,7 @@ Character slugs are resolved from GameTora's sitemap, which covers every
 character page (listing pages are client-rendered).
 
 Usage:
-    python3 scripts/crawl_gametora_characters.py                 # crawl characters lacking an English name
+    python3 scripts/crawl_gametora_characters.py                 # crawl characters GameTora has not filled in yet
     python3 scripts/crawl_gametora_characters.py --all           # re-crawl every character
     python3 scripts/crawl_gametora_characters.py --card-id 114401  # single character
 """
@@ -127,7 +127,7 @@ def merge_game_tora(entry: dict, item: dict) -> None:
     if item.get("name_jp"):
         entry["nameJp"] = item["name_jp"].strip()
     title_en = (item.get("title") or "").strip()
-    if title_en and not entry.get("titleEn"):
+    if title_en and (not entry.get("titleEn") or is_japanese_fallback(entry.get("titleEn"))):
         entry["titleEn"] = title_en
     title_jp = strip_brackets(item.get("title_jp") or "")
     if title_jp:
@@ -140,6 +140,17 @@ def merge_game_tora(entry: dict, item: dict) -> None:
     # extract-mdb.ts (master.mdb); only eventSkills come from GameTora.
     if item.get("skills_event"):
         entry["eventSkills"] = [int(s) for s in item["skills_event"]]
+
+
+def needs_crawl(entry: dict) -> bool:
+    """Characters GameTora has not filled in yet. An outfit extracted from
+    master.mdb before GameTora lists it already has an English name (copied
+    from the character's other outfits) but no urlName."""
+    return (
+        not entry.get("urlName")
+        or not entry.get("nameEn")
+        or is_japanese_fallback(entry.get("nameEn"))
+    )
 
 
 def main() -> None:
@@ -161,10 +172,7 @@ def main() -> None:
     elif args.all:
         to_crawl = characters
     else:
-        to_crawl = [
-            c for c in characters
-            if not c.get("nameEn") or is_japanese_fallback(c.get("nameEn"))
-        ]
+        to_crawl = [c for c in characters if needs_crawl(c)]
 
     if to_crawl:
         try:

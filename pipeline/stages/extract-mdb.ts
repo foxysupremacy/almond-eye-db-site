@@ -3,7 +3,7 @@ import path from "node:path";
 import { Database } from "bun:sqlite";
 import { mdbActivation, mdbConditionGroups, readInheritRows, type MdbLike, type MdbRow } from "../../scripts/inherit-skill-triggers.ts";
 import type { PipelineContext, StageResult } from "../types.ts";
-import { hasHangulChars, readJsonFile, readJsonIfExists, writeJsonFile } from "../utils.ts";
+import { hasHangulChars, hasJapaneseChars, readJsonFile, readJsonIfExists, writeJsonFile } from "../utils.ts";
 import { loadHachimiTextData } from "./fetch-translations.ts";
 
 type Row = Record<string, unknown>;
@@ -23,6 +23,45 @@ const BC_NAMES_EN: Record<string, string> = {
   "BCディスタフ": "BC Distaff",
   "BCクラシック": "BC Classic",
 };
+
+const CARD_TYPE_BY_COMMAND: Record<number, string> = {
+  101: "speed",
+  105: "stamina",
+  102: "power",
+  103: "guts",
+  106: "intelligence",
+};
+
+const SKILL_TAG_BY_MDB_TAG: Record<string, string> = {
+  "101": "run",
+  "102": "ldr",
+  "103": "btw",
+  "104": "cha",
+  "201": "sho",
+  "202": "mil",
+  "203": "med",
+  "204": "lng",
+  "501": "tur",
+  "502": "dir",
+};
+
+function supportCardType(row: Row): string | null {
+  if (Number(row.support_card_type) === 2) return "friend";
+  if (Number(row.support_card_type) === 3) return "group";
+  return CARD_TYPE_BY_COMMAND[Number(row.command_id)] ?? null;
+}
+
+const stripTitleBrackets = (s: string) => s.replace(/^\s*\[|\]\s*$/g, "").trim();
+
+/** English names already on the site, by character, so a new card or outfit of a known character has one. */
+function knownCharacterNames(characters: Row[]): Map<number, string> {
+  const names = new Map<number, string>();
+  for (const c of characters) {
+    const name = String(c.nameEn ?? "").trim();
+    if (name && !hasJapaneseChars(name) && !names.has(Number(c.charId))) names.set(Number(c.charId), name);
+  }
+  return names;
+}
 
 function openMdbReadOnly(mdbPath: string): Database {
   if (!mdbPath) {
@@ -450,7 +489,7 @@ function extractAffinityAndCareers(db: Database, ctx: PipelineContext) {
   return { careers };
 }
 
-function extractCardsIndex(db: Database, ctx: PipelineContext, hachimiCards: Record<string, string>) {
+export function extractCardsIndex(db: Database, ctx: PipelineContext, hachimiCards: Record<string, string>) {
   const cardFullJp = textByCategory(db, 75);
   const cardVariant = textByCategory(db, 76);
   const cardCharJp = textByCategory(db, 77);
@@ -460,7 +499,24 @@ function extractCardsIndex(db: Database, ctx: PipelineContext, hachimiCards: Rec
   const existingCards = readJsonIfExists<Row[]>(cardsPath) ?? [];
   const existingById = new Map<number, Row>(existingCards.map((c) => [Number(c.id), c]));
 
-  const rows = db.query("SELECT id, rarity, start_date FROM support_card_data").all() as Row[];
+  const characterNames = knownCharacterNames(
+    readJsonIfExists<Row[]>(path.join(ctx.generatedDir, "characters.json")) ?? [],
+  );
+  const hintsByCard = new Map<number, number[]>();
+  for (const h of db
+    .query(
+      "SELECT support_card_id, hint_value_1 FROM single_mode_hint_gain WHERE hint_gain_type = 0 ORDER BY support_card_id, hint_group, id",
+    )
+    .all() as Row[]) {
+    const list = hintsByCard.get(Number(h.support_card_id)) ?? [];
+    const skillId = Number(h.hint_value_1);
+    if (!list.includes(skillId)) list.push(skillId);
+    hintsByCard.set(Number(h.support_card_id), list);
+  }
+
+  const rows = db
+    .query("SELECT id, chara_id, rarity, start_date, support_card_type, command_id FROM support_card_data")
+    .all() as Row[];
   for (const row of rows) {
     const id = Number(row.id);
     if (existingById.has(id)) continue;
@@ -468,19 +524,20 @@ function extractCardsIndex(db: Database, ctx: PipelineContext, hachimiCards: Rec
     const variant = cardVariant.get(id) ?? "";
     const charJp = cardCharJp.get(id) ?? "";
     const hachimiName = hachimiCards[String(id)]?.trim();
+    const knownName = characterNames.get(Number(row.chara_id));
     existingById.set(id, {
       id,
-      nameEn: stripVariant(hachimiName || variant) || charJp || fullJp,
-      nameJp: fullJp,
-      charName: charJp,
+      nameEn: stripVariant(hachimiName || "") || knownName || charJp || fullJp,
+      nameJp: variant && charJp ? `${variant} ${charJp}` : fullJp,
+      charName: knownName || charJp,
       titleEn: variant,
       titleJa: variant,
       rarity: Number(row.rarity),
-      type: null,
+      type: supportCardType(row),
       release: jstDate(Number(row.start_date)),
       urlName: null,
       eventSkills: [],
-      hintSkills: [],
+      hintSkills: hintsByCard.get(id) ?? [],
       eventDetails: [],
     });
   }
@@ -496,7 +553,7 @@ function extractCardsIndex(db: Database, ctx: PipelineContext, hachimiCards: Rec
   return { total: mergedCards.length, added: mergedCards.length - existingCards.length };
 }
 
-function extractCharactersAndGrowthRates(db: Database, ctx: PipelineContext) {
+export function extractCharactersAndGrowthRates(db: Database, ctx: PipelineContext) {
   const charactersPath = path.join(ctx.generatedDir, "characters.json");
   const characters = readJsonIfExists<Row[]>(charactersPath) ?? [];
   const byId = new Map(characters.map((c) => [Number(c.id), c]));
@@ -512,23 +569,36 @@ function extractCharactersAndGrowthRates(db: Database, ctx: PipelineContext) {
     )
     .all() as Row[];
 
+  // chara_data.start_date is the character's debut; an outfit's own date is its first gacha.
+  const outfitRelease = new Map<number, number>();
+  for (const r of db
+    .query(
+      `SELECT ga.card_id, MIN(gd.start_date) AS start_date
+       FROM gacha_available ga JOIN gacha_data gd ON gd.id = ga.gacha_id
+       GROUP BY ga.card_id`,
+    )
+    .all() as Row[]) {
+    outfitRelease.set(Number(r.card_id), Number(r.start_date));
+  }
+  const characterNames = knownCharacterNames(characters);
+
   let added = 0;
   for (const r of playable) {
     const id = Number(r.id);
     if (byId.has(id)) continue;
     const charId = Number(r.chara_id);
     const nameJp = textSingle(db, 6, charId);
-    const rawCardTitle = textSingle(db, 5, id);
+    const cardTitle = stripTitleBrackets(textSingle(db, 5, id));
     const entry: Row = {
       id,
       charId,
       variant: String(id).slice(-2),
-      nameEn: nameJp,
+      nameEn: characterNames.get(charId) ?? nameJp,
       nameJp,
-      titleEn: rawCardTitle,
-      titleJp: rawCardTitle,
+      titleEn: cardTitle,
+      titleJp: cardTitle,
       rarity: Number(r.default_rarity),
-      release: jstDate(Number(r.start_date)),
+      release: jstDate(outfitRelease.get(id) ?? Number(r.start_date)),
       aptitude: [],
       baseStats: [],
       uniqueSkillId: null,
@@ -626,7 +696,7 @@ function extractCharactersAndGrowthRates(db: Database, ctx: PipelineContext) {
   return { total: characters.length, added };
 }
 
-function extractCardEffects(
+export function extractCardEffects(
   db: Database,
   ctx: PipelineContext,
   hachimiEffectTypes: Record<string, string>,
@@ -652,6 +722,22 @@ function extractCardEffects(
     uniqueEffectMap.set(Number(u.id), u);
   }
 
+  // Without a Hachimi dump, keep the English text extracted earlier instead of falling back to Japanese.
+  const effectsPath = path.join(ctx.generatedDir, "card-effects.json");
+  type NamedEffect = { type: number; nameEn?: string };
+  const previous =
+    readJsonIfExists<
+      Record<string, { effects?: NamedEffect[]; uniqueEffect?: { textEn?: string; effects?: NamedEffect[] } }>
+    >(effectsPath) ?? {};
+  const previousTypeNames = new Map<number, string>();
+  for (const card of Object.values(previous)) {
+    for (const e of [...(card.effects ?? []), ...(card.uniqueEffect?.effects ?? [])]) {
+      if (e.nameEn && !hasJapaneseChars(e.nameEn)) previousTypeNames.set(Number(e.type), e.nameEn);
+    }
+  }
+  const effectName = (type: number) =>
+    hachimiEffectTypes[String(type)] || previousTypeNames.get(type) || jpEffectTypes.get(type) || `Effect ${type}`;
+
   const allCardEffects: Record<number, unknown> = {};
   for (const sc of supportCardRows) {
     const cardId = Number(sc.id);
@@ -674,7 +760,7 @@ function extractCardEffects(
       });
       return {
         type,
-        nameEn: hachimiEffectTypes[String(type)] || jpEffectTypes.get(type) || `Effect ${type}`,
+        nameEn: effectName(type),
         nameJp: jpEffectTypes.get(type) || "",
         values,
       };
@@ -689,14 +775,17 @@ function extractCardEffects(
         if (!t) continue;
         subEffects.push({
           type: t,
-          nameEn: hachimiEffectTypes[String(t)] || jpEffectTypes.get(t) || `Effect ${t}`,
+          nameEn: effectName(t),
           nameJp: jpEffectTypes.get(t) || "",
           value: Number(u[`value_${idx}`] ?? 0),
         });
       }
       uniqueEffect = {
         lv: Number(u.lv),
-        textEn: hachimiUniqueEffects[String(sc.unique_effect_id)] || jpUniqueEffects.get(Number(sc.unique_effect_id)) || "",
+        textEn:
+          hachimiUniqueEffects[String(sc.unique_effect_id)] ||
+          previous[String(cardId)]?.uniqueEffect?.textEn ||
+          jpUniqueEffects.get(Number(sc.unique_effect_id)) || "",
         textJp: jpUniqueEffects.get(Number(sc.unique_effect_id)) || "",
         effects: subEffects,
       };
@@ -705,7 +794,7 @@ function extractCardEffects(
     allCardEffects[cardId] = { cardId, rarity, effects, ...(uniqueEffect ? { uniqueEffect } : {}) };
   }
 
-  writeJsonFile(path.join(ctx.generatedDir, "card-effects.json"), allCardEffects, { dryRun: ctx.dryRun });
+  writeJsonFile(effectsPath, allCardEffects, { dryRun: ctx.dryRun });
   return Object.keys(allCardEffects).length;
 }
 
@@ -1033,7 +1122,7 @@ function extractSkillTablesAndEvolutions(db: Database, ctx: PipelineContext) {
   return { abilityTypes: lines.length, evolutionCards: Object.keys(existing).length };
 }
 
-function backfillMissingSkills(db: Database, ctx: PipelineContext): number {
+export function backfillMissingSkills(db: Database, ctx: PipelineContext): number {
   const characters = readJsonIfExists<Row[]>(path.join(ctx.generatedDir, "characters.json")) ?? [];
   const skillsPath = path.join(ctx.generatedDir, "skills.json");
   const skills = readJsonIfExists<Row[]>(skillsPath) ?? [];
@@ -1053,6 +1142,25 @@ function backfillMissingSkills(db: Database, ctx: PipelineContext): number {
     for (const e of list) if (e.skillId) referenced.add(Number(e.skillId));
   }
 
+  for (const u of db.query("SELECT skill_id FROM skill_upgrade_description").all() as Row[]) {
+    referenced.add(Number(u.skill_id));
+  }
+
+  // Support cards: hinted and event skills, plus the other ranks of each (gold, ◎, ×).
+  const cards = readJsonIfExists<Row[]>(path.join(ctx.generatedDir, "cards.json")) ?? [];
+  const cardSkills = new Set(
+    cards.flatMap((c) => [...((c.hintSkills as number[]) ?? []), ...((c.eventSkills as number[]) ?? [])]).map(Number),
+  );
+  const skillsByGroup = new Map<number, number[]>();
+  for (const r of db.query("SELECT id, group_id FROM skill_data").all() as Row[]) {
+    const list = skillsByGroup.get(Number(r.group_id)) ?? [];
+    list.push(Number(r.id));
+    skillsByGroup.set(Number(r.group_id), list);
+  }
+  for (const list of skillsByGroup.values()) {
+    if (list.some((id) => cardSkills.has(id))) for (const id of list) referenced.add(id);
+  }
+
   const missing = [...referenced].filter((id) => !known.has(id)).sort((a, b) => a - b);
   let added = 0;
   for (const sid of missing) {
@@ -1064,10 +1172,13 @@ function backfillMissingSkills(db: Database, ctx: PipelineContext): number {
       nameEn: nameJp,
       nameJp,
       descEn: "",
-      descJp: textSingle(db, 48, sid),
+      descJp: textSingle(db, 48, sid).replace(/\\n|\n/g, ""),
       rarity: Number(row.rarity),
+      activation: Number(row.activate_lot ?? 1),
       iconId: resolveSkillIconId(row),
-      tags: [],
+      tags: String(row.tag_id ?? "")
+        .split("/")
+        .flatMap((t) => SKILL_TAG_BY_MDB_TAG[t] ?? []),
       conditionGroups: buildConditionGroups(row),
     });
     added++;
@@ -1315,9 +1426,10 @@ export async function runExtractMdb(ctx: PipelineContext): Promise<StageResult> 
     const cardEffectsCount = extractCardEffects(db, ctx, hachimiEffectTypes, hachimiUniqueEffects);
     const g1CalendarCount = extractG1Calendar(db, ctx, careers);
     const g1RacesCount = extractG1Races(db, ctx);
+    // Before gold-to-white and evolutions, which copy skill names.
+    const backfilledSkills = backfillMissingSkills(db, ctx);
     const g2wCount = extractGoldToWhite(db, ctx);
     const skillTablesInfo = extractSkillTablesAndEvolutions(db, ctx);
-    const backfilledSkills = backfillMissingSkills(db, ctx);
     const courseFlagsCount = extractCourseFlags(db, ctx);
     const successionEvoCount = extractSuccessionEvo(db, ctx);
     const inheritInfo = extractInheritSkills(db, ctx);

@@ -5933,6 +5933,18 @@
       "iconId": 10016,
       "branchTag": "Mile",
       "condition1": "base_speed>=1000&base_power>=1000&distance_type==2@base_speed>=1000&base_power>=1000&distance_type==3"
+    },
+    {
+      "rank": 5,
+      "baseSkillId": 202651,
+      "skillId": 108401221,
+      "nameEn": "Be Enraptured by My Myth",
+      "nameJp": "我が神話に陶酔せよ",
+      "descEn": "Chaser・In 2400 m Tokyo races, your Speed and Power stats are increased by 60; then, if you're in the second half of the pack at a random point on the 3rd corner, you will get a small speed boost",
+      "descJp": "東京の2400mのレースならスピードとパワーが上がる、その後最終コーナー前の第3コーナーのどこかで後方だと少し前に出る＜作戦・追込＞",
+      "iconId": 10016,
+      "branchTag": "Chaser",
+      "condition1": "track_id==10006&course_distance==2400&running_style==4"
     }
   ],
   "108402": [
@@ -6255,6 +6267,32 @@
       "iconId": 20046,
       "branchTag": "Mile",
       "condition1": "distance_type==2&activate_count_start>=1"
+    }
+  ],
+  "109002": [
+    {
+      "rank": 3,
+      "baseSkillId": 200461,
+      "skillId": 109002111,
+      "nameEn": "Iris Above the Clouds",
+      "nameJp": "雲上の杜若",
+      "descEn": "Runner/Leader・If you overtake someone or someone closes in on you during the second half of the race, your speed will increase",
+      "descJp": "レース後半に追い抜くか近寄られるとしばらくの間速度が上がる＜逃げ/先行＞",
+      "iconId": 20016,
+      "branchTag": "Runner",
+      "condition1": "distance_rate>=50&change_order_onetime<0@distance_rate>=50&overtake_target_time>=1"
+    },
+    {
+      "rank": 5,
+      "baseSkillId": 204051,
+      "skillId": 109002211,
+      "nameEn": "Wild Dance of the Flame Butterflies",
+      "nameJp": "焔蝶乱舞",
+      "descEn": "Mile/Medium・At a random point during the first half of the Final Leg, you will get a speed boost",
+      "descJp": "レース終盤始めのどこかでしばらくの間前に出る＜マイル/中距離＞",
+      "iconId": 20016,
+      "branchTag": "Mile",
+      "condition1": "phase_firsthalf_random==2"
     }
   ],
   "109101": [
@@ -7522,6 +7560,32 @@
       "descJp": "レース中盤のコーナーのどこかで\\nしばらくの間少し前に出る、その後\\n最終直線でわずかに前に出る",
       "iconId": 20016,
       "condition1": "phase_corner_random==1"
+    }
+  ],
+  "111702": [
+    {
+      "rank": 3,
+      "baseSkillId": 203251,
+      "skillId": 111702111,
+      "nameEn": "Undying Embers",
+      "nameJp": "不滅の熾火",
+      "descEn": "Chaser・Turf・In races of at least 2000 m, you will get a great speed boost during your last spurt",
+      "descJp": "2000m以上のレースならラストスパートの最中にすごく前に出る＜追込・芝＞",
+      "iconId": 20016,
+      "branchTag": "Turf",
+      "condition1": "running_style==4&course_distance>=2000&is_lastspurt==1&ground_type==1"
+    },
+    {
+      "rank": 5,
+      "baseSkillId": 204951,
+      "skillId": 111702211,
+      "nameEn": "Swan Dancing over the Burning Plains",
+      "nameJp": "燎原に舞う白鳥",
+      "descEn": "Chaser・At a random point during the second half of the race, you will get a great speed boost",
+      "descJp": "レース後半のどこかですごく前に出る＜作戦・追込＞",
+      "iconId": 20016,
+      "branchTag": "Chaser",
+      "condition1": "running_style==4&distance_rate_after_random==50"
     }
   ],
   "111801": [

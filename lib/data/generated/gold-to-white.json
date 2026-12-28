@@ -2274,6 +2274,20 @@
     "goldNameEn": "Virtuous Cycle",
     "goldNameJp": "好循環"
   },
+  "204841": {
+    "whiteId": 204842,
+    "whiteNameEn": "Harbinger",
+    "whiteNameJp": "先触れ",
+    "goldNameEn": "Banner of the New Wind",
+    "goldNameJp": "新風の旗印"
+  },
+  "204901": {
+    "whiteId": 204902,
+    "whiteNameEn": "Going Nicely",
+    "whiteNameJp": "手ごたえ上々",
+    "goldNameEn": "All Is Well",
+    "goldNameJp": "万事快調"
+  },
   "204911": {
     "whiteId": 204912,
     "whiteNameEn": "Rending the Silence",
@@ -2294,6 +2308,13 @@
     "whiteNameJp": "閃脚気鋭・序",
     "goldNameEn": "Fiery Kick: Finale",
     "goldNameJp": "閃脚気鋭・急"
+  },
+  "204951": {
+    "whiteId": 204952,
+    "whiteNameEn": "As the Heart Desires",
+    "whiteNameJp": "想いのままに",
+    "goldNameEn": "Surging Emotions",
+    "goldNameJp": "沸き立つ感情"
   },
   "210011": {
     "whiteId": 210012,
