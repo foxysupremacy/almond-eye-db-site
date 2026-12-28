@@ -46,6 +46,7 @@ export default function SkillList() {
     cardSkillsMap,
     duplicateSkillCardsMap,
     duplicateSkillIdSet,
+    styleMismatchIds,
   } = state;
 
   const ledgerSkills = useMemo<SkillLedgerEntry[]>(
@@ -76,6 +77,7 @@ export default function SkillList() {
       cardGroups={cardGroups}
       duplicateSkillCardsMap={duplicateSkillCardsMap}
       duplicateSkillIdSet={duplicateSkillIdSet}
+      styleMismatchIds={styleMismatchIds}
       loading={loading}
       hasDeck={hasDeck}
       runningStyle={runningStyle as 1 | 2 | 3 | 4 | 5 | null}

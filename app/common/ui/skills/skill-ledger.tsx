@@ -116,6 +116,8 @@ export interface SkillLedgerProps {
   parentGroups?: readonly SkillLedgerParentGroup[];
   duplicateSkillCardsMap?: ReadonlyMap<number, DuplicateSkillCard[]>;
   duplicateSkillIdSet?: ReadonlySet<number>;
+  /** Main mode: skills the selected running style can never trigger; these rows are hidden. */
+  styleMismatchIds?: ReadonlySet<number>;
   skillDetailsById?: ReadonlyMap<number, SkillDetail>;
   loading?: boolean;
   hasDeck?: boolean;
@@ -236,6 +238,17 @@ function toIconSources(entry: SkillLedgerEntry): SkillSourceIconSource[] {
     }));
 }
 
+/**
+ * `entry.source` is only the first grant, so also check whether another card grants the
+ * skill this way. Character grants reuse "hint"/"event" and do not count as cards.
+ */
+function matchesCardSource(entry: SkillLedgerEntry, source: "hint" | "event"): boolean {
+  return (
+    entry.source === source ||
+    Boolean(entry.grants?.some((g) => g.kind !== "character" && g.source === source))
+  );
+}
+
 function matchesSearch(entry: SkillLedgerEntry, query: string): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
@@ -257,6 +270,7 @@ export function SkillLedger({
   parentGroups = [],
   duplicateSkillCardsMap,
   duplicateSkillIdSet,
+  styleMismatchIds,
   skillDetailsById,
   loading = false,
   hasDeck = true,
@@ -284,7 +298,7 @@ export function SkillLedger({
   const tier2Id = useId();
 
   const advancedFilterCount =
-    (mode === "main" ? Number(mainSourceFilter !== "all") : 0) +
+    (mode === "main" ? Number(mainSourceFilter !== "all") + Number(runningStyle != null) : 0) +
     (mode === "parent-deck" ? Number(parentScope !== "all") : 0) +
     (mode !== "main" ? Number(categoryFilter !== "all") : 0) +
     selectedEffects.length;
@@ -312,7 +326,8 @@ export function SkillLedger({
     if (!matchesSearch(entry, search.trim())) return false;
 
     if (mode === "main") {
-      if (mainSourceFilter !== "all" && entry.source !== mainSourceFilter) return false;
+      if (mainSourceFilter !== "all" && !matchesCardSource(entry, mainSourceFilter)) return false;
+      if (styleMismatchIds?.has(entry.id)) return false;
     }
 
     if (mode === "parent-deck") {
@@ -347,8 +362,8 @@ export function SkillLedger({
         !duplicateSkillIdSet?.has(entry.id)
       )
         return false;
-      if (categoryFilter === "hint" && entry.source !== "hint") return false;
-      if (categoryFilter === "event" && entry.source !== "event") return false;
+      if (categoryFilter === "hint" && !matchesCardSource(entry, "hint")) return false;
+      if (categoryFilter === "event" && !matchesCardSource(entry, "event")) return false;
       if (categoryFilter === "parent_unique" && entry.source !== "unique") return false;
       if (categoryFilter === "factor" && entry.source !== "factor") return false;
     }
@@ -396,6 +411,7 @@ export function SkillLedger({
       selectedEffects,
       skillDetailsById,
       duplicateSkillIdSet,
+      styleMismatchIds,
     ],
   );
 
@@ -404,7 +420,16 @@ export function SkillLedger({
       cardGroups
         .map((group) => ({ ...group, skills: group.skills.filter(filterEntry) }))
         .filter((group) => group.skills.length > 0 || search.trim() === ""),
-    [cardGroups, rarityFilter, search, mainSourceFilter, parentScope, categoryFilter, selectedEffects],
+    [
+      cardGroups,
+      rarityFilter,
+      search,
+      mainSourceFilter,
+      parentScope,
+      categoryFilter,
+      selectedEffects,
+      styleMismatchIds,
+    ],
   );
 
   const filteredParentGroups = useMemo(

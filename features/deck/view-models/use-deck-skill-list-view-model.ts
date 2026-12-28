@@ -7,6 +7,7 @@ import {
 } from "@/lib/skills/rarity";
 import { deriveSkillsForDeck } from "@/lib/deck/skill-resolver";
 import { buildDuplicateSkillIndex, getDuplicateSkillIds } from "@/lib/skills/duplicates";
+import { isSkillMatchingFilter } from "@/lib/recommendation/engine";
 import type { CardIndexEntry } from "@/lib/api";
 
 export interface GroupedCardSkills {
@@ -34,6 +35,8 @@ export interface DeckSkillListViewModelState {
   readonly groupedCards: readonly GroupedCardSkills[];
   readonly duplicateSkillCardsMap: ReturnType<typeof buildDuplicateSkillIndex>;
   readonly duplicateSkillIdSet: ReadonlySet<number>;
+  /** Skills locked to a running style other than the selected one; empty for "Any style". */
+  readonly styleMismatchIds: ReadonlySet<number>;
 }
 
 export interface DeckSkillListViewModelCommands {
@@ -127,6 +130,16 @@ export function useDeckSkillListViewModel(): DeckSkillListViewModel {
     return getDuplicateSkillIds(duplicateSkillCardsMap);
   }, [duplicateSkillCardsMap]);
 
+  // Style only: the selected course must not hide distance- or surface-locked skills here.
+  const styleMismatchIds = useMemo(() => {
+    const ids = new Set<number>();
+    if (runningStyle === null) return ids;
+    for (const s of mainSkills) {
+      if (!isSkillMatchingFilter(s.id, runningStyle, null, null).matches) ids.add(s.id);
+    }
+    return ids;
+  }, [mainSkills, runningStyle]);
+
   const whiteCount = useMemo(() => mainSkills.filter((s) => (s.rarity ?? 1) === 1).length, [mainSkills]);
   const goldCount = useMemo(() => mainSkills.filter((s) => s.rarity === 2).length, [mainSkills]);
   const uniqueCount = useMemo(() => mainSkills.filter((s) => [3, 4, 5].includes(s.rarity)).length, [mainSkills]);
@@ -183,6 +196,7 @@ export function useDeckSkillListViewModel(): DeckSkillListViewModel {
       groupedCards,
       duplicateSkillCardsMap,
       duplicateSkillIdSet,
+      styleMismatchIds,
     },
     commands: {
       setSourceFilter,
