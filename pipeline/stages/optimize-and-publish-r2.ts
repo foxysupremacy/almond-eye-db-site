@@ -300,7 +300,7 @@ export async function runOptimizeAndPublishR2(ctx: PipelineContext): Promise<Sta
     }
 
     const concurrency = Number(process.env.R2_CONCURRENCY) || 8;
-    const uploadOne = (item: R2PublishItem): Promise<void> =>
+    const uploadAttempt = (item: R2PublishItem): Promise<void> =>
       new Promise((resolve, reject) => {
         const child = spawn(
           wranglerCmd,
@@ -330,6 +330,21 @@ export async function runOptimizeAndPublishR2(ctx: PipelineContext): Promise<Sta
           else reject(new Error(`Failed to upload ${item.r2Key} to R2: ${stderr.trim() || `exit ${code}`}`));
         });
       });
+
+    const uploadOne = async (item: R2PublishItem): Promise<void> => {
+      const maxRetries = 3;
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+          await uploadAttempt(item);
+          return;
+        } catch (err) {
+          if (attempt >= maxRetries) throw err;
+          const delayMs = 750 * attempt * attempt;
+          console.warn(`[publish-r2] retry ${attempt}/${maxRetries - 1} for ${item.r2Key} in ${delayMs}ms...`);
+          await new Promise((r) => setTimeout(r, delayMs));
+        }
+      }
+    };
 
     // Always upload manifest.json last so clients never see a manifest pointing to un-uploaded shards.
     const regular = toUpload.filter((x) => !x.item.alwaysUpload);

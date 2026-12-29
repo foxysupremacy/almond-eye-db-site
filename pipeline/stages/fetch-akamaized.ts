@@ -18,6 +18,13 @@ const WORKER_SCRIPT = path.resolve(__dirname, "../helpers/akamaized_worker.py");
 const UV_WORKER_PACKAGES = ["apsw-sqlite3mc", "UnityPy", "Pillow"] as const;
 const DEFAULT_CONCURRENCY = 10;
 
+/**
+ * Unity stores `tex_support_card_<id>` as an anamorphic 2048x2048 power-of-two texture
+ * that renders at a 3:4 portrait aspect ratio in-game (matching the original 300x400 PNGs).
+ * Resizing to 600x800 restores the exact 3:4 ratio at 2x Retina sharpness and ~4x smaller size.
+ */
+export const SUPPORT_CARD_ART_SIZE = [600, 800] as const;
+
 export type AkamaizedExtractKind = "raw" | "texture" | "atlas-sprites";
 
 export interface AkamaizedAssetEntry {
@@ -43,6 +50,8 @@ export interface AkamaizedAssetEntry {
   lossless?: boolean;
   /** WebP lossy quality (1-100) when `lossless` is false. */
   quality?: number;
+  /** Optional target `[width, height]` to un-stretch anamorphic Unity textures before saving. */
+  resize?: readonly [number, number];
   /** Asset group label for summary reporting. */
   group?: "skills" | "support" | "chara_stand" | "rank" | "statusrank" | "track_conditions" | "icons";
 }
@@ -94,6 +103,7 @@ interface TargetSpec {
   spritePrefixes?: string[];
   lossless: boolean;
   quality: number;
+  resize?: readonly [number, number];
   group: NonNullable<AkamaizedAssetEntry["group"]>;
 }
 
@@ -215,6 +225,7 @@ export function buildSiteAssetTargets(ctx: PipelineContext): TargetSpec[] {
       expectedTextureName: `tex_support_card_${cardId}`,
       lossless: false,
       quality: 85,
+      resize: SUPPORT_CARD_ART_SIZE,
       group: "support",
     });
     targets.push({
@@ -384,6 +395,7 @@ export class MetaAkamaizedAdapter implements AkamaizedCdnAdapter {
         spritePrefixes: target.spritePrefixes,
         lossless: target.lossless,
         quality: target.quality,
+        resize: target.resize,
         group: target.group,
       });
     }
@@ -424,6 +436,11 @@ function isAtlasPopulated(destDir: string, prefixes: string[] | undefined): bool
   const files = fs.readdirSync(destDir).filter((f) => f.endsWith(".webp"));
   if (!prefixes || prefixes.length === 0) return files.length > 0;
   return prefixes.every((prefix) => files.some((f) => f.startsWith(prefix)));
+}
+
+function cacheFingerprint(entry: AkamaizedAssetEntry): string | undefined {
+  if (!entry.sha256) return undefined;
+  return entry.resize ? `${entry.sha256}@${entry.resize[0]}x${entry.resize[1]}` : entry.sha256;
 }
 
 function isTargetPresentOnDisk(entry: AkamaizedAssetEntry, fallbackDestPath: string): boolean {
@@ -487,8 +504,9 @@ export async function runFetchAkamaized(
     groupCounts[grp] ??= { pending: 0, cached: 0 };
     const defaultDest = path.join(ctx.sourceDir, "akamaized", entry.destRelativePath);
     const present = isTargetPresentOnDisk(entry, defaultDest);
+    const fingerprint = cacheFingerprint(entry);
 
-    if (!config.force && entry.sha256 && cache.hashes[entry.key] === entry.sha256 && present) {
+    if (!config.force && fingerprint && cache.hashes[entry.key] === fingerprint && present) {
       cached++;
       groupCounts[grp].cached++;
       continue;
@@ -584,6 +602,7 @@ export async function runFetchAkamaized(
             prefixes: item.entry.spritePrefixes ?? [],
             lossless: Boolean(item.entry.lossless),
             quality: item.entry.quality ?? 85,
+            resize: item.entry.resize ? [...item.entry.resize] : undefined,
             overwrite: true,
           });
         } else {
@@ -594,6 +613,7 @@ export async function runFetchAkamaized(
             expectedName: item.entry.expectedTextureName,
             lossless: Boolean(item.entry.lossless),
             quality: item.entry.quality ?? 85,
+            resize: item.entry.resize ? [...item.entry.resize] : undefined,
             overwrite: true,
           });
         }
@@ -615,7 +635,8 @@ export async function runFetchAkamaized(
 
         for (const [tmpPath, entry] of entryByTmpPath) {
           if (failedPaths.has(tmpPath)) continue;
-          if (entry.sha256) cache.hashes[entry.key] = entry.sha256;
+          const fingerprint = cacheFingerprint(entry);
+          if (fingerprint) cache.hashes[entry.key] = fingerprint;
           fetched++;
         }
       }

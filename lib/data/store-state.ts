@@ -153,10 +153,15 @@ const CDN_BASE: string =
   (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_CDN_URL) ||
   "https://cdn.almond-eye.tech";
 
+/** Cache-buster bumped when support card full-art WebP dimensions/encoding change on R2. */
+const SUPPORT_ART_CACHE_VERSION = "2";
+
 /** Generate CDN image URLs for card artwork and square portrait icons. */
 export function getCardImageUrl(cardId: number, variant: "art" | "portrait" = "art"): string {
-  const code = variant === "portrait" ? "02" : "01";
-  return `${CDN_BASE}/support/${cardId}/${cardId}/${code}.webp`;
+  if (variant === "portrait") {
+    return `${CDN_BASE}/support/${cardId}/${cardId}/02.webp`;
+  }
+  return `${CDN_BASE}/support/${cardId}/${cardId}/01.webp?v=${SUPPORT_ART_CACHE_VERSION}`;
 }
 
 /** Generate CDN image URLs for playable character avatars and stands. */

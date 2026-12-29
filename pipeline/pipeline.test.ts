@@ -9,7 +9,13 @@ import {
   decryptUmaBundle,
   UMA_AKAMAIZED_DEFAULT_BASE_URL,
 } from "./stages/akamaized-crypto.ts";
-import { DefaultAkamaizedStubAdapter, runFetchAkamaized, type AkamaizedCdnAdapter } from "./stages/fetch-akamaized.ts";
+import {
+  buildSiteAssetTargets,
+  DefaultAkamaizedStubAdapter,
+  runFetchAkamaized,
+  SUPPORT_CARD_ART_SIZE,
+  type AkamaizedCdnAdapter,
+} from "./stages/fetch-akamaized.ts";
 import { runExtractMdb } from "./stages/extract-mdb.ts";
 import {
   buildAndValidateShards,
@@ -96,6 +102,22 @@ describe("akamaized crypto & URL helpers", () => {
 });
 
 describe("pipeline fetch-akamaized stub", () => {
+  test("assigns 3:4 portrait resize only to support card full art (01.webp)", () => {
+    const ctx = createPipelineContext({ siteRoot: SITE_ROOT, dryRun: true });
+    const targets = buildSiteAssetTargets(ctx);
+    const fullArt = targets.filter((t) => t.group === "support" && t.key.endsWith("/01"));
+    const portraits = targets.filter((t) => t.group === "support" && t.key.endsWith("/02"));
+    const stands = targets.filter((t) => t.group === "chara_stand");
+
+    expect(fullArt.length).toBeGreaterThan(500);
+    expect(fullArt.every((t) => t.resize?.[0] === SUPPORT_CARD_ART_SIZE[0] && t.resize?.[1] === SUPPORT_CARD_ART_SIZE[1])).toBe(
+      true,
+    );
+    expect(SUPPORT_CARD_ART_SIZE[0] / SUPPORT_CARD_ART_SIZE[1]).toBeCloseTo(3 / 4, 6);
+    expect(portraits.every((t) => t.resize === undefined)).toBe(true);
+    expect(stands.every((t) => t.resize === undefined)).toBe(true);
+  });
+
   test("skips gracefully when unconfigured", async () => {
     const ctx = createPipelineContext({ siteRoot: SITE_ROOT, dryRun: true });
     const res = await runFetchAkamaized(ctx, { config: {} });

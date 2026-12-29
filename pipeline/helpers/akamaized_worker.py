@@ -63,6 +63,7 @@ def _save_webp_atomic(img, dest_path: Path, lossless: bool, quality: int) -> Non
 
 
 def cmd_extract_batch(payload: dict) -> dict:
+    from PIL import Image
     import UnityPy
 
     tasks = payload.get("tasks") or []
@@ -106,7 +107,14 @@ def cmd_extract_batch(payload: dict) -> dict:
                     # Pick largest texture by pixel area when multiple exist
                     chosen = max(textures, key=lambda pair: getattr(pair[1], "m_Width", 0) * getattr(pair[1], "m_Height", 0))[1]
 
-                _save_webp_atomic(chosen.image, dest_path, lossless=lossless, quality=quality)
+                img = chosen.image
+                resize = task.get("resize")
+                if isinstance(resize, (list, tuple)) and len(resize) == 2:
+                    target_size = (int(resize[0]), int(resize[1]))
+                    if target_size[0] > 0 and target_size[1] > 0 and img.size != target_size:
+                        img = img.resize(target_size, Image.Resampling.LANCZOS)
+
+                _save_webp_atomic(img, dest_path, lossless=lossless, quality=quality)
                 extracted.append(str(dest_path))
 
             elif kind == "atlas-sprites":
