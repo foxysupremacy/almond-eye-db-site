@@ -1,10 +1,19 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import type { DataManifest, PipelineContext, StageResult } from "../types.ts";
-import { readJsonIfExists, sha256Short, writeJsonFile } from "../utils.ts";
+import { readJsonIfExists, runConcurrent, sha256Short, writeJsonFile } from "../utils.ts";
 
-const ASSET_DIRS_TO_OPTIMIZE = ["rank", "skills", "statusrank", "track_conditions"] as const;
+export const ASSET_DIRS_TO_OPTIMIZE = [
+  "factor",
+  "icons",
+  "rank",
+  "skills",
+  "statusrank",
+  "track_conditions",
+] as const;
+
+const LOSSLESS_DIRS = new Set<string>(["factor", "icons", "skills", "track_conditions"]);
 
 export interface WebpConversionPlanItem {
   sourcePath: string;
@@ -18,13 +27,13 @@ export interface R2PublishItem {
   r2Key: string;
   contentType: string;
   cacheControl: string;
+  /** Always upload even if hash matches cache (e.g. manifest.json). */
+  alwaysUpload?: boolean;
 }
 
 function detectWebpEncoder(): "cwebp" | "ffmpeg" | null {
   for (const tool of ["cwebp", "ffmpeg"] as const) {
-    const probe = spawnSync(tool, [tool === "ffmpeg" ? "-version" : "-version"], {
-      encoding: "utf8",
-    });
+    const probe = spawnSync(tool, ["-version"], { encoding: "utf8" });
     if (!probe.error && probe.status === 0) return tool;
   }
   return null;
@@ -81,30 +90,83 @@ export function planWebpConversions(ctx: PipelineContext): WebpConversionPlanIte
   return items;
 }
 
+export function planPublicWebpUploads(ctx: PipelineContext): R2PublishItem[] {
+  const assetsRoot = path.join(ctx.siteRoot, "public", "assets");
+  const items: R2PublishItem[] = [];
+
+  for (const dir of ASSET_DIRS_TO_OPTIMIZE) {
+    const srcDir = path.join(assetsRoot, dir);
+    if (!fs.existsSync(srcDir)) continue;
+    for (const file of fs.readdirSync(srcDir).sort()) {
+      if (!file.toLowerCase().endsWith(".webp")) continue;
+      items.push({
+        localPath: path.join(srcDir, file),
+        r2Key: `assets/${dir}/${file}`,
+        contentType: "image/webp",
+        cacheControl: "public, max-age=31536000, immutable",
+      });
+    }
+  }
+  return items;
+}
+
+function walkWebpFiles(dir: string, root: string, out: R2PublishItem[]): void {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkWebpFiles(full, root, out);
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".webp")) {
+      const r2Key = path.relative(root, full).split(path.sep).join("/");
+      out.push({
+        localPath: full,
+        r2Key,
+        contentType: "image/webp",
+        cacheControl: "public, max-age=31536000, immutable",
+      });
+    }
+  }
+}
+
+/**
+ * Scan `.data/akamaized-assets/` for extracted support card and character stand WebP files.
+ * Relative paths mirror exact R2 keys (`support/<id>/<id>/01.webp`, `assets/chara_stand/.../01.webp`).
+ */
+export function planAkamaizedWebpUploads(ctx: PipelineContext): R2PublishItem[] {
+  const items: R2PublishItem[] = [];
+  walkWebpFiles(ctx.akamaizedAssetsDir, ctx.akamaizedAssetsDir, items);
+  return items;
+}
+
 export function buildR2UploadPlan(ctx: PipelineContext, webpItems: WebpConversionPlanItem[]): R2PublishItem[] {
-  const uploads: R2PublishItem[] = [];
+  const uploadsByKey = new Map<string, R2PublishItem>();
   const manifestPath = path.join(ctx.publicDataDir, "manifest.json");
   const manifest = readJsonIfExists<DataManifest>(manifestPath);
 
   if (manifest) {
     for (const entry of Object.values(manifest.shards)) {
-      uploads.push({
+      uploadsByKey.set(`data/${entry.file}`, {
         localPath: path.join(ctx.publicDataDir, entry.file),
         r2Key: `data/${entry.file}`,
         contentType: "application/json; charset=utf-8",
         cacheControl: "public, max-age=31536000, immutable",
       });
     }
-    uploads.push({
+    uploadsByKey.set("data/manifest.json", {
       localPath: manifestPath,
       r2Key: "data/manifest.json",
       contentType: "application/json; charset=utf-8",
       cacheControl: "public, max-age=60, stale-while-revalidate=300",
+      alwaysUpload: true,
     });
   }
 
+  for (const item of planPublicWebpUploads(ctx)) {
+    uploadsByKey.set(item.r2Key, item);
+  }
+
   for (const item of webpItems) {
-    uploads.push({
+    uploadsByKey.set(item.r2Key, {
       localPath: item.destPath,
       r2Key: item.r2Key,
       contentType: "image/webp",
@@ -112,12 +174,18 @@ export function buildR2UploadPlan(ctx: PipelineContext, webpItems: WebpConversio
     });
   }
 
-  return uploads;
+  for (const item of planAkamaizedWebpUploads(ctx)) {
+    uploadsByKey.set(item.r2Key, item);
+  }
+
+  return [...uploadsByKey.values()];
 }
 
 export async function runOptimizeAndPublishR2(ctx: PipelineContext): Promise<StageResult> {
   const encoder = detectWebpEncoder();
   const plan = planWebpConversions(ctx);
+  const publicWebpItems = planPublicWebpUploads(ctx);
+  const akamaizedWebpItems = planAkamaizedWebpUploads(ctx);
   const hashCachePath = path.join(ctx.cacheDir, "webp-hashes.json");
   const hashCache = readJsonIfExists<Record<string, string>>(hashCachePath) ?? {};
 
@@ -148,7 +216,8 @@ export async function runOptimizeAndPublishR2(ctx: PipelineContext): Promise<Sta
         "Neither `cwebp` nor `ffmpeg` is available on PATH for WebP conversion. Install ffmpeg/webp or run with --dry-run.",
       );
     }
-    const lossless = item.r2Key.includes("/skills/") || item.r2Key.includes("/track_conditions/");
+    const dirSegment = item.r2Key.split("/")[1] ?? "";
+    const lossless = LOSSLESS_DIRS.has(dirSegment);
     convertPngToWebp(encoder, item.sourcePath, item.destPath, lossless);
     hashCache[item.r2Key] = srcHash;
     converted++;
@@ -160,12 +229,31 @@ export async function runOptimizeAndPublishR2(ctx: PipelineContext): Promise<Sta
   }
 
   const uploads = buildR2UploadPlan(ctx, plan);
-  const bucket = process.env.R2_BUCKET?.trim() || "almond-eye-cdn";
+  const uploadCachePath = path.join(ctx.cacheDir, "r2-uploaded-hashes.json");
+  const uploadCache = readJsonIfExists<Record<string, string>>(uploadCachePath) ?? {};
+  const forceUpload = process.env.R2_FORCE_UPLOAD === "1" || process.argv.includes("--force-upload");
+  const bucket = process.env.R2_BUCKET?.trim() || "almond-eye-bucket";
   const endpoint = process.env.R2_ENDPOINT?.trim() || "https://cdn.almond-eye.tech";
+
+  let pendingUploads = 0;
+  let skippedUploads = 0;
+  for (const item of uploads) {
+    if (forceUpload || item.alwaysUpload || !fs.existsSync(item.localPath)) {
+      pendingUploads++;
+      continue;
+    }
+    const fileHash = sha256Short(fs.readFileSync(item.localPath), 12);
+    if (uploadCache[item.r2Key] === fileHash) {
+      skippedUploads++;
+    } else {
+      pendingUploads++;
+    }
+  }
 
   if (ctx.dryRun) {
     const summary =
-      `[dry-run] WebP plan: ${plan.length} PNGs (${(totalSourceBytes / (1024 * 1024)).toFixed(1)} MB) in ${ASSET_DIRS_TO_OPTIMIZE.join(", ")} -> ${converted} to convert, ${cached} cached; R2 upload plan: ${uploads.length} objects -> r2://${bucket} (${endpoint})`;
+      `[dry-run] WebP assets: ${publicWebpItems.length} public + ${akamaizedWebpItems.length} akamaized + ${plan.length} PNGs (${(totalSourceBytes / (1024 * 1024)).toFixed(1)} MB) -> ${converted} to convert; ` +
+      `R2 upload plan: ${uploads.length} total (${pendingUploads} pending, ${skippedUploads} already uploaded) -> r2://${bucket} (${endpoint})`;
     console.log(summary);
     return {
       stage: "publish-r2",
@@ -174,56 +262,127 @@ export async function runOptimizeAndPublishR2(ctx: PipelineContext): Promise<Sta
       details: {
         encoder,
         pngCount: plan.length,
+        publicWebpCount: publicWebpItems.length,
+        akamaizedWebpCount: akamaizedWebpItems.length,
         converted,
         cached,
         uploadCount: uploads.length,
+        pendingUploads,
+        skippedUploads,
         bucket,
         endpoint,
       },
     };
   }
 
-  // Publish via wrangler r2 object put when R2_PUBLISH=1 & wrangler available
+  // Publish via wrangler r2 object put when R2_PUBLISH=1 or --publish is passed
   const shouldPublish = process.env.R2_PUBLISH === "1" || process.argv.includes("--publish");
   let uploaded = 0;
+  let uploadSkipped = 0;
+
   if (shouldPublish) {
-    const wranglerProbe = spawnSync("npx", ["wrangler", "--version"], { encoding: "utf8" });
+    const localWrangler = path.join(ctx.siteRoot, "node_modules", ".bin", "wrangler");
+    const wranglerCmd = fs.existsSync(localWrangler) ? localWrangler : "npx";
+    const wranglerBaseArgs = wranglerCmd === "npx" ? ["wrangler"] : [];
+    const wranglerProbe = spawnSync(wranglerCmd, [...wranglerBaseArgs, "--version"], { encoding: "utf8" });
     if (wranglerProbe.status !== 0) {
       throw new Error("Wrangler CLI is required for live R2 publishing. Run with --dry-run or omit --publish.");
     }
+
+    const toUpload: { item: R2PublishItem; fileHash: string }[] = [];
     for (const item of uploads) {
-      const res = spawnSync(
-        "npx",
-        [
-          "wrangler",
-          "r2",
-          "object",
-          "put",
-          `${bucket}/${item.r2Key}`,
-          "--file",
-          item.localPath,
-          "--content-type",
-          item.contentType,
-          "--cache-control",
-          item.cacheControl,
-          "--remote",
-        ],
-        { encoding: "utf8" },
-      );
-      if (res.status !== 0) {
-        throw new Error(`Failed to upload ${item.r2Key} to R2: ${res.stderr}`);
+      const fileHash = sha256Short(fs.readFileSync(item.localPath), 12);
+      if (!forceUpload && !item.alwaysUpload && uploadCache[item.r2Key] === fileHash) {
+        uploadSkipped++;
+        continue;
       }
-      uploaded++;
+      toUpload.push({ item, fileHash });
+    }
+
+    const concurrency = Number(process.env.R2_CONCURRENCY) || 8;
+    const uploadOne = (item: R2PublishItem): Promise<void> =>
+      new Promise((resolve, reject) => {
+        const child = spawn(
+          wranglerCmd,
+          [
+            ...wranglerBaseArgs,
+            "r2",
+            "object",
+            "put",
+            `${bucket}/${item.r2Key}`,
+            "--file",
+            item.localPath,
+            "--content-type",
+            item.contentType,
+            "--cache-control",
+            item.cacheControl,
+            "--remote",
+          ],
+          { stdio: ["ignore", "pipe", "pipe"] },
+        );
+        let stderr = "";
+        child.stderr.on("data", (chunk: Buffer) => {
+          stderr += chunk.toString("utf8");
+        });
+        child.on("error", (err) => reject(err));
+        child.on("close", (code) => {
+          if (code === 0) resolve();
+          else reject(new Error(`Failed to upload ${item.r2Key} to R2: ${stderr.trim() || `exit ${code}`}`));
+        });
+      });
+
+    // Always upload manifest.json last so clients never see a manifest pointing to un-uploaded shards.
+    const regular = toUpload.filter((x) => !x.item.alwaysUpload);
+    const trailing = toUpload.filter((x) => x.item.alwaysUpload);
+    let dirtyCount = 0;
+
+    try {
+      await runConcurrent(regular, concurrency, async ({ item, fileHash }) => {
+        await uploadOne(item);
+        uploadCache[item.r2Key] = fileHash;
+        uploaded++;
+        dirtyCount++;
+        if (uploaded % 50 === 0 || uploaded === regular.length) {
+          console.log(`  [publish-r2] uploaded ${uploaded}/${toUpload.length} objects to r2://${bucket}...`);
+        }
+        if (dirtyCount >= 50) {
+          dirtyCount = 0;
+          writeJsonFile(uploadCachePath, uploadCache, { pretty: true });
+        }
+      });
+
+      for (const { item, fileHash } of trailing) {
+        await uploadOne(item);
+        uploadCache[item.r2Key] = fileHash;
+        uploaded++;
+      }
+    } finally {
+      if (uploaded > 0) {
+        writeJsonFile(uploadCachePath, uploadCache, { pretty: true });
+      }
     }
   }
 
   const summary =
-    `WebP optimized: ${converted} converted, ${cached} cached (${(totalSourceBytes / (1024 * 1024)).toFixed(1)} MB -> ${(totalWebpBytes / (1024 * 1024)).toFixed(2)} MB); R2 plan=${uploads.length} (${uploaded} uploaded${shouldPublish ? "" : "; pass --publish to upload"})`;
+    `WebP ready: ${publicWebpItems.length} public + ${akamaizedWebpItems.length} akamaized + ${converted} converted (${cached} cached); ` +
+    `R2 plan=${uploads.length} (${uploaded} uploaded, ${shouldPublish ? uploadSkipped : skippedUploads} cached${shouldPublish ? "" : "; pass --publish to upload"})`;
   console.log(summary);
   return {
     stage: "publish-r2",
     status: "ok",
     summary,
-    details: { encoder, converted, cached, totalSourceBytes, totalWebpBytes, uploadCount: uploads.length, uploaded },
+    details: {
+      encoder,
+      pngCount: plan.length,
+      publicWebpCount: publicWebpItems.length,
+      akamaizedWebpCount: akamaizedWebpItems.length,
+      converted,
+      cached,
+      totalSourceBytes,
+      totalWebpBytes,
+      uploadCount: uploads.length,
+      uploaded,
+      skippedUploads: shouldPublish ? uploadSkipped : skippedUploads,
+    },
   };
 }

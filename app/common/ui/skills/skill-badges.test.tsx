@@ -26,7 +26,7 @@ describe("shared skill indicators", () => {
     const html = renderToStaticMarkup(
       <SkillSourceIcons sources={[{ kind: "character", cardId: 100101, charId: 1001, name: "Special Week", label: "Parent 1" }]} />,
     );
-    expect(html).toContain("chara_stand/100101/001001/01.png");
+    expect(html).toContain("chara_stand/100101/001001/01.webp");
     expect(html).toContain("Parent 1: Special Week");
   });
 });

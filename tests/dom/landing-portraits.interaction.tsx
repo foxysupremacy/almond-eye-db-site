@@ -38,7 +38,7 @@ describe("landing pedigree portraits", () => {
       const frontImage = front.querySelector("img")!;
       expect(backImage.getAttribute("src")).toBe(frontImage.getAttribute("src"));
       expect(data.characters.some((character) => character.portraitUrl === backImage.getAttribute("src"))).toBe(true);
-      expect(backImage.getAttribute("src")!.endsWith("/01.png")).toBe(true);
+      expect(backImage.getAttribute("src")!.endsWith("/01.webp")).toBe(true);
       expect(front.style.clipPath).toBe("polygon(0 -100%, 100% -100%, 100% 0, 50% 50%, 0 0)");
       expect(frontImage.getAttribute("class")).toBe(backImage.getAttribute("class"));
       expect(frontImage.style.clipPath).toBe("");

@@ -5,12 +5,12 @@ import SkillIcon from "@/app/common/ui/skills/skill-icon";
 afterEach(() => cleanup());
 
 describe("SkillIcon", () => {
-  test("tries the plain icon path first, then the utx_ico_skill_ path", () => {
+  test("tries the canonical utx_ico_skill_ webp path first, then the plain webp path", () => {
     render(<SkillIcon iconId={20386} name="Swift Dance" />);
     const img = screen.getByRole("img", { name: "Swift Dance icon" });
-    expect(img.getAttribute("src")).toBe("/assets/skills/20386.png");
+    expect(img.getAttribute("src")).toBe("/assets/skills/utx_ico_skill_20386.webp");
     fireEvent.error(img);
-    expect(screen.getByRole("img", { name: "Swift Dance icon" }).getAttribute("src")).toBe("/assets/skills/utx_ico_skill_20386.png");
+    expect(screen.getByRole("img", { name: "Swift Dance icon" }).getAttribute("src")).toBe("/assets/skills/20386.webp");
   });
 
   test("shows a same-size placeholder tile instead of a broken image when both paths fail", () => {
@@ -35,6 +35,6 @@ describe("SkillIcon", () => {
     fireEvent.error(screen.getByRole("img", { name: "A icon" }));
     expect(container.querySelector("img")).toBeNull();
     rerender(<SkillIcon iconId={20016} name="A" />);
-    expect(screen.getByRole("img", { name: "A icon" }).getAttribute("src")).toBe("/assets/skills/20016.png");
+    expect(screen.getByRole("img", { name: "A icon" }).getAttribute("src")).toBe("/assets/skills/utx_ico_skill_20016.webp");
   });
 });

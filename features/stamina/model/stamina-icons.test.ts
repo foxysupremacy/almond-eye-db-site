@@ -36,13 +36,13 @@ describe("icon maps", () => {
     expect(RECOVERY_ICONS).toHaveLength(RECOVERY_BUCKETS.length);
     expect(HP_LOSS_ICONS).toHaveLength(HP_LOSS_BUCKETS.length);
     const skillIds = [...Object.values(GREEN_ICONS), ...RECOVERY_ICONS, ...HP_LOSS_ICONS];
-    expect(skillIds.filter((id) => !inPublic(`/assets/skills/${id}.png`))).toEqual([]);
+    expect(skillIds.filter((id) => !inPublic(`/assets/skills/utx_ico_skill_${id}.webp`))).toEqual([]);
     expect(MOTIVATIONS.filter((m) => !inPublic(MOOD_ICONS[m]))).toEqual([]);
   });
 
   test("moods run from 00 (Awful) to 04 (Great)", () => {
-    expect(MOOD_ICONS.worst.endsWith("_00.png")).toBe(true);
-    expect(MOOD_ICONS.normal.endsWith("_02.png")).toBe(true);
-    expect(MOOD_ICONS.best.endsWith("_04.png")).toBe(true);
+    expect(MOOD_ICONS.worst.endsWith("_00.webp")).toBe(true);
+    expect(MOOD_ICONS.normal.endsWith("_02.webp")).toBe(true);
+    expect(MOOD_ICONS.best.endsWith("_04.webp")).toBe(true);
   });
 });

@@ -62,7 +62,7 @@ describe("StaminaView", () => {
     render(<StaminaView course={kyoto2200} loading={false} raceGround={null} runner={syncRunner} />);
     const stats = screen.getByRole("region", { name: "Stats" });
     await waitFor(() => expect(within(stats).getByTitle("Stamina rank A+")).toBeTruthy());
-    expect(within(stats).getByTitle("Speed rank SS+").getAttribute("src")).toBe("/assets/statusrank/utx_ico_statusrank_17.png");
+    expect(within(stats).getByTitle("Speed rank SS+").getAttribute("src")).toBe("/assets/statusrank/utx_ico_statusrank_17.webp");
     const stamina = screen.getByRole("spinbutton", { name: "Stamina" });
     await user.clear(stamina);
     await user.type(stamina, "2500");

@@ -3,6 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseCliArgs } from "./cli.ts";
+import {
+  buildAkamaizedUrl,
+  createBundleFinalKey,
+  decryptUmaBundle,
+  UMA_AKAMAIZED_DEFAULT_BASE_URL,
+} from "./stages/akamaized-crypto.ts";
 import { DefaultAkamaizedStubAdapter, runFetchAkamaized, type AkamaizedCdnAdapter } from "./stages/fetch-akamaized.ts";
 import { runExtractMdb } from "./stages/extract-mdb.ts";
 import {
@@ -12,7 +18,12 @@ import {
   stripDuplicateEvolutions,
   stripDuplicateSkillMeta,
 } from "./stages/validate-and-shard.ts";
-import { runOptimizeAndPublishR2 } from "./stages/optimize-and-publish-r2.ts";
+import {
+  buildR2UploadPlan,
+  planAkamaizedWebpUploads,
+  runOptimizeAndPublishR2,
+} from "./stages/optimize-and-publish-r2.ts";
+import { ALL_STAGES } from "./types.ts";
 import { createPipelineContext } from "./utils.ts";
 
 const SITE_ROOT = path.resolve(import.meta.dirname, "..");
@@ -25,6 +36,12 @@ describe("pipeline CLI argument parsing", () => {
     expect(opts.skipMissingMdb).toBe(true);
   });
 
+  test("default DAG order runs extract-mdb before fetch-akamaized", () => {
+    const opts = parseCliArgs([]);
+    expect(opts.stages).toEqual([...ALL_STAGES]);
+    expect(opts.stages.indexOf("extract-mdb")).toBeLessThan(opts.stages.indexOf("fetch-akamaized"));
+  });
+
   test("rejects unknown stage names", () => {
     let caught: unknown;
     try {
@@ -34,6 +51,47 @@ describe("pipeline CLI argument parsing", () => {
     }
     expect(caught instanceof Error).toBe(true);
     expect((caught as Error).message).toMatch(/Unknown stage/);
+  });
+});
+
+describe("akamaized crypto & URL helpers", () => {
+  test("decryptUmaBundle preserves header [0..256), round-trips XOR for signed 64-bit BigInt keys", () => {
+    const raw = new Uint8Array(600);
+    for (let i = 0; i < raw.length; i++) raw[i] = (i * 31) & 0xff;
+
+    // 0 key and <=256-byte buffers pass through untouched
+    expect(decryptUmaBundle(raw, BigInt(0))).toBe(raw);
+    const shortBuf = raw.slice(0, 256);
+    expect(decryptUmaBundle(shortBuf, BigInt("-4120322184845428672"))).toBe(shortBuf);
+
+    // Negative 64-bit key (exceeds JS Number.MAX_SAFE_INTEGER)
+    const negKey = BigInt("-8524196542361772076");
+    const fk = createBundleFinalKey(negKey);
+    expect(fk.length).toBe(88);
+
+    const enc = decryptUmaBundle(raw, negKey);
+    expect(enc.slice(0, 256)).toEqual(raw.slice(0, 256));
+    expect(enc.slice(256)).not.toEqual(raw.slice(256));
+
+    // XOR symmetry restores original bytes exactly
+    const dec = decryptUmaBundle(enc, negKey);
+    expect(dec).toEqual(raw);
+  });
+
+  test("buildAkamaizedUrl routes Generic, Manifest, and platform assetbundles", () => {
+    const h = "FEYACCDIGXDDSS7YAQYP4J44KHUX2O5D";
+    expect(buildAkamaizedUrl(UMA_AKAMAIZED_DEFAULT_BASE_URL, "Windows", "outgame", h)).toBe(
+      `${UMA_AKAMAIZED_DEFAULT_BASE_URL}/Windows/assetbundles/FE/${h}`,
+    );
+    expect(buildAkamaizedUrl(UMA_AKAMAIZED_DEFAULT_BASE_URL, "Android", "chara", h)).toBe(
+      `${UMA_AKAMAIZED_DEFAULT_BASE_URL}/Android/assetbundles/FE/${h}`,
+    );
+    expect(buildAkamaizedUrl(UMA_AKAMAIZED_DEFAULT_BASE_URL, "Windows", "sound", h)).toBe(
+      `${UMA_AKAMAIZED_DEFAULT_BASE_URL}/Generic/FE/${h}`,
+    );
+    expect(buildAkamaizedUrl(UMA_AKAMAIZED_DEFAULT_BASE_URL, "Windows", "manifest2", h)).toBe(
+      `${UMA_AKAMAIZED_DEFAULT_BASE_URL}/Manifest/FE/${h}`,
+    );
   });
 });
 
@@ -195,10 +253,38 @@ describe("pipeline deduplication, Zod validation & sharding", () => {
     }
   });
 
-  test("optimize-and-publish-r2 dry-run computes WebP & R2 upload plan", async () => {
-    const ctx = createPipelineContext({ siteRoot: SITE_ROOT, dryRun: true });
-    const res = await runOptimizeAndPublishR2(ctx);
-    expect(res.status).toBe("dry-run");
-    expect((res.details?.pngCount as number) ?? 0).toBeGreaterThan(0);
+  test("optimize-and-publish-r2 dry-run computes WebP & R2 upload plan including akamaized assets", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "almond-r2-"));
+    try {
+      const akamaizedDir = path.join(tmp, "akamaized-assets");
+      const cardWebp = path.join(akamaizedDir, "support", "30001", "30001", "01.webp");
+      const standWebp = path.join(akamaizedDir, "assets", "chara_stand", "100101", "001001", "01.webp");
+      fs.mkdirSync(path.dirname(cardWebp), { recursive: true });
+      fs.mkdirSync(path.dirname(standWebp), { recursive: true });
+      fs.writeFileSync(cardWebp, new Uint8Array([0x52, 0x49, 0x46, 0x46]));
+      fs.writeFileSync(standWebp, new Uint8Array([0x52, 0x49, 0x46, 0x46]));
+
+      const ctx = {
+        ...createPipelineContext({ siteRoot: SITE_ROOT, dryRun: true }),
+        akamaizedAssetsDir: akamaizedDir,
+      };
+      const akUploads = planAkamaizedWebpUploads(ctx);
+      expect(akUploads.map((u) => u.r2Key).sort()).toEqual([
+        "assets/chara_stand/100101/001001/01.webp",
+        "support/30001/30001/01.webp",
+      ]);
+      expect(akUploads.every((u) => u.contentType === "image/webp")).toBe(true);
+
+      const fullPlan = buildR2UploadPlan(ctx, []);
+      expect(fullPlan.some((u) => u.r2Key === "support/30001/30001/01.webp")).toBe(true);
+      expect(fullPlan.some((u) => u.r2Key === "assets/chara_stand/100101/001001/01.webp")).toBe(true);
+
+      const res = await runOptimizeAndPublishR2(ctx);
+      expect(res.status).toBe("dry-run");
+      expect((res.details?.uploadCount as number) ?? 0).toBeGreaterThan(100);
+      expect(res.details?.akamaizedWebpCount).toBe(2);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   }, 20_000); // walks ~950 image files; slow file access (e.g. a OneDrive folder) under a full run
 });

@@ -83,17 +83,17 @@ Usage:
   bun run pipeline [--stage=<stages>] [--dry-run] [--skip-missing-mdb] [--offline]
 
 Stages (comma-separated, default: all):
-  fetch-akamaized      Sync official Akamaized CDN assets (pluggable stub)
   extract-mdb          Extract game master data from master.mdb (bun:sqlite)
+  fetch-akamaized      Sync missing/updated game WebP assets from local dat/ + Akamaized CDN (via meta DB)
   fetch-translations   Sync GameTora + Hachimi translations and patch EN titles/descs
   validate             Run Zod schema & foreign-key integrity checks
   shard                Emit deduplicated content-hashed shards + public/data/manifest.json
-  publish-r2           Convert PNG assets to WebP and prepare/upload R2 bundle
+  publish-r2           Optimize remaining PNGs to WebP and upload all WebP assets + shards to R2
 
 Flags:
   --dry-run            Compute and report changes without writing files or uploading
   --skip-missing-mdb   Skip extract-mdb gracefully if master.mdb is absent
-  --offline            Use cached GameTora sources instead of fetching manifest
+  --offline            Use cached GameTora sources and local dat/ only (no remote CDN fetches)
   --help, -h           Show this help text`,
   );
 }
@@ -102,6 +102,7 @@ export async function runPipeline(options: CliOptions): Promise<StageResult[]> {
   const ctx = createPipelineContext({
     dryRun: options.dryRun,
     skipMissingMdb: options.skipMissingMdb,
+    offline: options.offline,
   });
 
   const results: StageResult[] = [];

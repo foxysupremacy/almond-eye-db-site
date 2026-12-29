@@ -156,7 +156,7 @@ const CDN_BASE: string =
 /** Generate CDN image URLs for card artwork and square portrait icons. */
 export function getCardImageUrl(cardId: number, variant: "art" | "portrait" = "art"): string {
   const code = variant === "portrait" ? "02" : "01";
-  return `${CDN_BASE}/support/${cardId}/${cardId}/${code}.png`;
+  return `${CDN_BASE}/support/${cardId}/${cardId}/${code}.webp`;
 }
 
 /** Generate CDN image URLs for playable character avatars and stands. */
@@ -167,7 +167,7 @@ export function getCharacterImageUrl(
 ): string {
   const baseId = charId || Math.floor(cardId / 100);
   const paddedBaseId = String(baseId).padStart(6, "0");
-  return `${CDN_BASE}/assets/chara_stand/${cardId}/${paddedBaseId}/${variant}.png`;
+  return `${CDN_BASE}/assets/chara_stand/${cardId}/${paddedBaseId}/${variant}.webp`;
 }
 
 // ---------------------------------------------------------------------------

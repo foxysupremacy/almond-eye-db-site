@@ -33,16 +33,16 @@ export function statRank(value: number): { label: string; src: string } {
     index = Math.max(0, LOW_RANK_MIN.findLastIndex((min) => value >= min));
     label = LOW_RANKS[index];
   }
-  return { label, src: `/assets/statusrank/utx_ico_statusrank_${String(index).padStart(2, "0")}.png` };
+  return { label, src: `/assets/statusrank/utx_ico_statusrank_${String(index).padStart(2, "0")}.webp` };
 }
 
 /** Game mood badges, 00 (Awful) … 04 (Great). */
 export const MOOD_ICONS: Record<Motivation, string> = {
-  worst: "/assets/track_conditions/utx_ico_motivation_m_00.png",
-  bad: "/assets/track_conditions/utx_ico_motivation_m_01.png",
-  normal: "/assets/track_conditions/utx_ico_motivation_m_02.png",
-  good: "/assets/track_conditions/utx_ico_motivation_m_03.png",
-  best: "/assets/track_conditions/utx_ico_motivation_m_04.png",
+  worst: "/assets/track_conditions/utx_ico_motivation_m_00.webp",
+  bad: "/assets/track_conditions/utx_ico_motivation_m_01.webp",
+  normal: "/assets/track_conditions/utx_ico_motivation_m_02.webp",
+  good: "/assets/track_conditions/utx_ico_motivation_m_03.webp",
+  best: "/assets/track_conditions/utx_ico_motivation_m_04.webp",
 };
 
 /*

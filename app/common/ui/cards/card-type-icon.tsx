@@ -3,14 +3,14 @@
 import { useState } from "react";
 
 const TYPE_TO_ICON: Record<string, string> = {
-  speed: "/assets/icons/utx_ico_obtain_00.png",
-  stamina: "/assets/icons/utx_ico_obtain_01.png",
-  power: "/assets/icons/utx_ico_obtain_02.png",
-  guts: "/assets/icons/utx_ico_obtain_03.png",
-  intelligence: "/assets/icons/utx_ico_obtain_04.png",
-  wit: "/assets/icons/utx_ico_obtain_04.png",
-  friend: "/assets/icons/utx_ico_obtain_05.png",
-  group: "/assets/icons/utx_ico_obtain_06.png",
+  speed: "/assets/icons/utx_ico_obtain_00.webp",
+  stamina: "/assets/icons/utx_ico_obtain_01.webp",
+  power: "/assets/icons/utx_ico_obtain_02.webp",
+  guts: "/assets/icons/utx_ico_obtain_03.webp",
+  intelligence: "/assets/icons/utx_ico_obtain_04.webp",
+  wit: "/assets/icons/utx_ico_obtain_04.webp",
+  friend: "/assets/icons/utx_ico_obtain_05.webp",
+  group: "/assets/icons/utx_ico_obtain_06.webp",
 };
 
 /** Normalizes card type display names (e.g. intelligence -> wit). */

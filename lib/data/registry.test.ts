@@ -25,8 +25,8 @@ describe("registry datasets", () => {
     expect(cards.length).toBeGreaterThan(500);
     const sample = cardsById.get(30308)!; // Almond Eye SSR-ish card referenced by tests
     expect(sample).toBeDefined();
-    expect(sample.imgUrl).toContain(`support/30308/30308/01.png`);
-    expect(sample.portraitUrl).toContain(`support/30308/30308/02.png`);
+    expect(sample.imgUrl).toContain(`support/30308/30308/01.webp`);
+    expect(sample.portraitUrl).toContain(`support/30308/30308/02.webp`);
     expect(Array.isArray(sample.eventSkills)).toBe(true);
     expect(Array.isArray(sample.hintSkills)).toBe(true);
   });

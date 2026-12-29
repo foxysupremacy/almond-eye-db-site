@@ -9,11 +9,11 @@ interface SkillIconProps {
   size?: number;
 }
 
-const PATHS = [(id: string) => `/assets/skills/${id}.png`, (id: string) => `/assets/skills/utx_ico_skill_${id}.png`];
+const PATHS = [(id: string) => `/assets/skills/utx_ico_skill_${id}.webp`, (id: string) => `/assets/skills/${id}.webp`];
 
 /**
- * Renders a skill type icon for a given iconId from /assets/skills/[iconId].png
- * or fallback /assets/skills/utx_ico_skill_[iconId].png.
+ * Renders a skill type icon for a given iconId from /assets/skills/utx_ico_skill_[iconId].webp
+ * or fallback /assets/skills/[iconId].webp.
  * When neither file exists it renders a neutral tile of the same size, so the row
  * keeps its alignment instead of showing a broken image.
  */
@@ -23,7 +23,7 @@ export default function SkillIcon({
   className = "h-5 w-5 object-contain flex-none shrink-0",
   size,
 }: SkillIconProps) {
-  const cleanId = iconId === null || iconId === undefined ? "" : String(iconId).trim().replace(/^utx_ico_skill_/, "").replace(/\.png$/, "");
+  const cleanId = iconId === null || iconId === undefined ? "" : String(iconId).trim().replace(/^utx_ico_skill_/, "").replace(/\.(?:png|webp)$/, "");
   // Attempt index is tracked per icon id, so a new id always starts from the first path.
   const [attempt, setAttempt] = useState<{ id: string; index: number }>({ id: cleanId, index: 0 });
   const index = attempt.id === cleanId ? attempt.index : 0;

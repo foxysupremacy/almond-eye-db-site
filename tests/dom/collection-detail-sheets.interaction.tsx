@@ -26,7 +26,7 @@ const mockCharacter: CharacterIndexEntry = {
   awakeningSkills: [20002, 20003, 20004, 20005],
   eventSkills: [],
   growthRates: [20, 0, 10, 0, 0],
-  imgUrl: "https://cdn.almond-eye.tech/assets/chara_stand/110801/001108/01.png",
+  imgUrl: "https://cdn.almond-eye.tech/assets/chara_stand/110801/001108/01.webp",
 };
 
 const mockCard: CardIndexEntry = {
@@ -39,8 +39,8 @@ const mockCard: CardIndexEntry = {
   rarity: 3,
   type: "wit",
   release: "2021-02-24",
-  imgUrl: "https://cdn.almond-eye.tech/support/30188/30188/01.png",
-  portraitUrl: "https://cdn.almond-eye.tech/support/30188/30188/02.png",
+  imgUrl: "https://cdn.almond-eye.tech/support/30188/30188/01.webp",
+  portraitUrl: "https://cdn.almond-eye.tech/support/30188/30188/02.webp",
   eventSkills: [],
   hintSkills: [],
   eventDetails: [],
@@ -104,7 +104,7 @@ test("SupportCardDetailSheet displays centered artwork and continuous layout wit
   // Centered artwork
   const img = screen.getByAltText("Fine Motion") as HTMLImageElement;
   expect(img).toBeDefined();
-  expect(img.src).toContain("01.png");
+  expect(img.src).toContain("01.webp");
 
   // Title and subtitle
   expect(screen.getByText("Fine Motion")).toBeDefined();

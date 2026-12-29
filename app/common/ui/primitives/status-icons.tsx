@@ -3,11 +3,11 @@ import React from "react";
 export type StatName = "Speed" | "Stamina" | "Power" | "Guts" | "Wit";
 
 const STAT_ICON_FILES: Record<StatName, string> = {
-  Speed: "utx_ico_obtain_00.png",
-  Stamina: "utx_ico_obtain_01.png",
-  Power: "utx_ico_obtain_02.png",
-  Guts: "utx_ico_obtain_03.png",
-  Wit: "utx_ico_obtain_04.png",
+  Speed: "utx_ico_obtain_00.webp",
+  Stamina: "utx_ico_obtain_01.webp",
+  Power: "utx_ico_obtain_02.webp",
+  Guts: "utx_ico_obtain_03.webp",
+  Wit: "utx_ico_obtain_04.webp",
 };
 
 /** Game-provided stat icon, replacing emoji-only labels in compact stat shelves. */
@@ -68,7 +68,7 @@ export function StatusRankIcon({
   const code = RANK_ICON_CODES[normalized] ?? RANK_ICON_CODES.G;
   return (
     <img
-      src={`/assets/statusrank/utx_ico_statusrank_${String(code).padStart(2, "0")}.png`}
+      src={`/assets/statusrank/utx_ico_statusrank_${String(code).padStart(2, "0")}.webp`}
       alt={decorative ? "" : normalized}
       aria-hidden={decorative || undefined}
       title={normalized}

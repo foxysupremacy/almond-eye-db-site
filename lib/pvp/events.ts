@@ -106,15 +106,15 @@ export const PVP_EVENTS: PvpEvent[] = [
     courseId: 10603, // 1800m Turf, Left-handed
     racerCount: 9,
     season: "Fall",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_02.png",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_02.webp",
     seasonNum: 3, // 3: Fall/Autumn
     weather: "Sunny",
-    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.png",
+    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.webp",
     weatherNum: 1, // 1: Sunny
     ground: "Good",
     groundNum: 1, // 1: Good/Firm
     time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.webp",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
     startDate: "2026-09-18T12:00:00+09:00",
@@ -128,15 +128,15 @@ export const PVP_EVENTS: PvpEvent[] = [
     courseId: 11203, // 2400m Turf, Right-handed
     racerCount: 9,
     season: "Fall",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_02.png",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_02.webp",
     seasonNum: 3, // 3: Fall/Autumn
     weather: "Sunny",
-    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.png",
+    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.webp",
     weatherNum: 1, // 1: Sunny
     ground: "Heavy",
     groundNum: 3, // 3: Heavy turf (重)
     time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.webp",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
     recommendationEventId: 49,
@@ -155,15 +155,15 @@ export const PVP_EVENTS: PvpEvent[] = [
     courseId: 10808, // 2200m Turf Outer, Right-handed
     racerCount: 9,
     season: "Fall",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_02.png",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_02.webp",
     seasonNum: 3, // 3: Fall/Autumn
     weather: "Cloudy",
-    weatherIcon: "/assets/track_conditions/utx_ico_weather_01.png",
+    weatherIcon: "/assets/track_conditions/utx_ico_weather_01.webp",
     weatherNum: 2, // 2: Cloudy
     ground: "Good",
     groundNum: 1, // 1: Good/Firm
     time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.webp",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
     recommendationEventId: 50,
@@ -180,7 +180,7 @@ export const PVP_EVENTS: PvpEvent[] = [
     courseId: 10810, // 3000m Turf Outer, Right-handed
     racerCount: 12,
     season: "Fall",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_02.png",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_02.webp",
     seasonNum: 3, // 3: Fall/Autumn
     weather: null,
     weatherIcon: null,
@@ -188,7 +188,7 @@ export const PVP_EVENTS: PvpEvent[] = [
     ground: null,
     groundNum: null, // Variable / Random
     time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.webp",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
     recommendationEventType: 2,
@@ -205,15 +205,15 @@ export const PVP_EVENTS: PvpEvent[] = [
     courseId: 10606, // 2400m Turf, Left-handed
     racerCount: 9,
     season: "Winter",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_03.png",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_03.webp",
     seasonNum: 4, // 4: Winter
     weather: "Sunny",
-    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.png",
+    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.webp",
     weatherNum: 1, // 1: Sunny
     ground: "Good",
     groundNum: 1, // 1: Good/Firm
     time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.webp",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
     startDate: "2027-01-07T12:00:00+09:00",
@@ -227,15 +227,15 @@ export const PVP_EVENTS: PvpEvent[] = [
     courseId: 10506, // 2500m Turf, Right-handed, Inner
     racerCount: 9,
     season: "Winter",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_03.png",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_03.webp",
     seasonNum: 4, // 4: Winter
     weather: "Sunny",
-    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.png",
+    weatherIcon: "/assets/track_conditions/utx_ico_weather_00.webp",
     weatherNum: 1, // 1: Sunny
     ground: "Good",
     groundNum: 1, // 1: Good/Firm
     time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.webp",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
     startDate: "2027-01-26T12:00:00+09:00",
@@ -249,7 +249,7 @@ export const PVP_EVENTS: PvpEvent[] = [
     courseId: 11404, // 2400m Dirt, Left-handed
     racerCount: 12,
     season: "Winter",
-    seasonIcon: "/assets/track_conditions/utx_txt_season_03.png",
+    seasonIcon: "/assets/track_conditions/utx_txt_season_03.webp",
     seasonNum: 4, // 4: Winter
     weather: null,
     weatherIcon: null,
@@ -257,7 +257,7 @@ export const PVP_EVENTS: PvpEvent[] = [
     ground: null,
     groundNum: null, // Not announced
     time: "Daytime",
-    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.png",
+    timeIcon: "/assets/track_conditions/utx_ico_timezone_00.webp",
     timeNum: 2, // 2: Daytime
     gradeNum: 100, // 100: G1
     // Marks the event as LoH; the game has not published its recommendations yet.

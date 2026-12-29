@@ -7,8 +7,8 @@ export type StageName =
   | "publish-r2";
 
 export const ALL_STAGES: readonly StageName[] = [
-  "fetch-akamaized",
   "extract-mdb",
+  "fetch-akamaized",
   "fetch-translations",
   "validate",
   "shard",
@@ -37,9 +37,14 @@ export interface PipelineContext {
   sourceDir: string;
   publicDataDir: string;
   cacheDir: string;
+  akamaizedAssetsDir: string;
   dryRun: boolean;
   skipMissingMdb: boolean;
+  offline: boolean;
+  gameDataDir: string;
   mdbPath: string;
+  metaPath: string;
+  datDir: string;
 }
 
 export interface StageResult {

@@ -38,11 +38,19 @@ export function loadPipelineEnv(siteRoot: string): void {
 export function createPipelineContext(options?: {
   dryRun?: boolean;
   skipMissingMdb?: boolean;
+  offline?: boolean;
   siteRoot?: string;
 }): PipelineContext {
   const siteRoot = options?.siteRoot ?? path.resolve(__dirname, "..");
   loadPipelineEnv(siteRoot);
   const repoRoot = path.resolve(siteRoot, "..");
+  const gameDataDir = (process.env.UMAMUSUME_GAME_DATA_DIR || "").trim();
+  const explicitMdb = (process.env.UMAMUSUME_MDB_PATH || "").trim();
+  const explicitMeta = (process.env.UMAMUSUME_META_PATH || "").trim();
+  const explicitDat = (process.env.UMAMUSUME_DAT_DIR || "").trim();
+  const mdbPath = explicitMdb || (gameDataDir ? path.join(gameDataDir, "master", "master.mdb") : "");
+  const metaPath = explicitMeta || (gameDataDir ? path.join(gameDataDir, "meta") : "");
+  const datDir = explicitDat || (gameDataDir ? path.join(gameDataDir, "dat") : "");
   return {
     siteRoot,
     repoRoot,
@@ -50,10 +58,38 @@ export function createPipelineContext(options?: {
     sourceDir: path.join(siteRoot, "lib", "data", "source"),
     publicDataDir: path.join(siteRoot, "public", "data"),
     cacheDir: path.join(siteRoot, ".data", "pipeline-cache"),
+    akamaizedAssetsDir: path.join(siteRoot, ".data", "akamaized-assets"),
     dryRun: Boolean(options?.dryRun),
     skipMissingMdb: Boolean(options?.skipMissingMdb),
-    mdbPath: (process.env.UMAMUSUME_MDB_PATH || "").trim(),
+    offline: Boolean(options?.offline),
+    gameDataDir,
+    mdbPath,
+    metaPath,
+    datDir,
   };
+}
+
+/** Run async work over `items` with bounded concurrency, preserving input order. */
+export async function runConcurrent<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const limit = Math.max(1, Math.min(concurrency, items.length));
+  const results = new Array<R>(items.length);
+  let nextIdx = 0;
+
+  async function loop(): Promise<void> {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= items.length) return;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }
+
+  await Promise.all(Array.from({ length: limit }, () => loop()));
+  return results;
 }
 
 export function readJsonFile<T>(filePath: string): T {

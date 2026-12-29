@@ -134,7 +134,7 @@ export function layoutPartnerCard(
       const x = PAD + (i % 2) * (colW + 24);
       const rowY = y + Math.floor(i / 2) * rowH;
       ops.push({ type: "rect", x, y: rowY, w: colW, h: rowH - 6, fill: SKILL_FILL[skill.rarity] ?? PALETTE.white, radius: 6 });
-      ops.push({ type: "image", x: x + 6, y: rowY + 4, w: 32, h: 32, src: `/assets/skills/${skill.iconId ?? 0}.png`, fallbackSrc: `/assets/skills/utx_ico_skill_${skill.iconId ?? 0}.png`, fit: "contain" });
+      ops.push({ type: "image", x: x + 6, y: rowY + 4, w: 32, h: 32, src: `/assets/skills/utx_ico_skill_${skill.iconId ?? 0}.webp`, fallbackSrc: `/assets/skills/${skill.iconId ?? 0}.webp`, fit: "contain" });
       ops.push({ type: "text", x: x + 48, y: rowY + 26, text: skill.nameEn, font: font(17, 600), fill: PALETTE.ink, maxWidth: colW - 100 });
       if (skill.level > 1) ops.push({ type: "text", x: x + colW - 10, y: rowY + 26, text: `Lv${skill.level}`, font: font(15, 600), fill: PALETTE.muted, align: "right" });
     });

@@ -35,9 +35,9 @@ export function TurnBadge({ turn }: { turn: number }) {
 function ConditionIcon({ field, value }: { field: keyof CustomRaceConditions; value: number | null }) {
   const iconClass = "h-3.5 w-3.5 shrink-0 object-contain";
   // Only use available, identified game assets; remaining values use SVG icons.
-  const asset = field === "season" && value && value <= 4 ? `utx_txt_season_0${value - 1}.png`
-    : field === "weather" && value ? `utx_ico_weather_0${value - 1}.png`
-    : field === "time" && value === 2 ? "utx_ico_timezone_00.png" : null;
+  const asset = field === "season" && value && value <= 4 ? `utx_txt_season_0${value - 1}.webp`
+    : field === "weather" && value ? `utx_ico_weather_0${value - 1}.webp`
+    : field === "time" && value === 2 ? "utx_ico_timezone_00.webp" : null;
   if (asset) return <img src={`/assets/track_conditions/${asset}`} alt="" aria-hidden="true" className={iconClass} />;
   const Icon = { season: SparklesIcon, weather: WeatherIcon, groundCondition: FlagIcon, time: TimerIcon }[field];
   return <Icon className={iconClass} />;
