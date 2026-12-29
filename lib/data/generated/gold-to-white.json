@@ -2276,16 +2276,16 @@
   },
   "204841": {
     "whiteId": 204842,
-    "whiteNameEn": "Harbinger",
+    "whiteNameEn": "Herald",
     "whiteNameJp": "先触れ",
-    "goldNameEn": "Banner of the New Wind",
+    "goldNameEn": "Banner of a New Wind",
     "goldNameJp": "新風の旗印"
   },
   "204901": {
     "whiteId": 204902,
-    "whiteNameEn": "Going Nicely",
+    "whiteNameEn": "Feels Just Right",
     "whiteNameJp": "手ごたえ上々",
-    "goldNameEn": "All Is Well",
+    "goldNameEn": "Running Like Clockwork",
     "goldNameJp": "万事快調"
   },
   "204911": {
@@ -2311,7 +2311,7 @@
   },
   "204951": {
     "whiteId": 204952,
-    "whiteNameEn": "As the Heart Desires",
+    "whiteNameEn": "As My Heart Desires",
     "whiteNameJp": "想いのままに",
     "goldNameEn": "Surging Emotions",
     "goldNameJp": "沸き立つ感情"
