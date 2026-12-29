@@ -143,7 +143,7 @@ export function AppTopBar({
                 hidden={!presetOpen}
                 role="region"
                 aria-label="Build preset controls"
-                className={`absolute right-0 top-[calc(100%+8px)] z-50 min-w-[360px] rounded-xl border border-[var(--line-strong)] bg-[var(--bg-panel)] p-3 text-[var(--ink-1)] shadow-[var(--float-shadow)] ${
+                className={`absolute right-0 top-[calc(100%+8px)] z-50 w-max min-w-[360px] max-w-[480px] rounded-xl border border-[var(--line-strong)] bg-[var(--bg-panel)] p-3 text-[var(--ink-1)] shadow-[var(--float-shadow)] ${
                   presetOpen ? "block" : "hidden"
                 }`}
               >

@@ -65,12 +65,12 @@ export default function PresetManager() {
     <>
       {/* Inline Preset Bar */}
       <div className="flex items-center gap-1.5 sm:gap-2">
-        <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink-2)]">
-          <span className="hidden sm:inline">Build:</span>
+        <label className="grid min-w-24 flex-1 grid-cols-1 sm:flex sm:min-w-0 sm:flex-initial items-center gap-1.5 text-xs font-medium text-[var(--ink-2)]">
+          <span className="hidden shrink-0 sm:inline">Build:</span>
           <AppSelect
             value={activePresetId}
             onValueChange={(value) => setActivePresetId(value)}
-            className="max-w-full"
+            className="w-full max-w-full sm:w-auto"
             label="Build"
             options={presets.map((p) => ({ value: p.id, label: p.name }))}
           />
@@ -84,18 +84,21 @@ export default function PresetManager() {
           }}
           variant="secondary"
           title="New Preset"
+          className="min-w-11 sm:min-w-0"
         >
           <PlusIcon className="h-3.5 w-3.5" />
-          <span>New</span>
+          <span className="sr-only sm:not-sr-only">New</span>
         </AppButton>
 
         <AppButton
           type="button"
           onPress={() => setIsOpen(true)}
           variant="secondary"
+          title="Manage build presets"
+          className="max-[360px]:min-w-11"
         >
-          <ListIcon className="h-3.5 w-3.5" />
-          <span>Manage ({presets.length})</span>
+          <ListIcon className="hidden h-3.5 w-3.5 max-[360px]:block sm:block" />
+          <span className="max-[360px]:sr-only">Manage ({presets.length})</span>
         </AppButton>
 
         <AppButton
@@ -104,7 +107,7 @@ export default function PresetManager() {
           variant="secondary"
           title="Share active build with ultra-compact URL"
         >
-          <LinkIcon className="h-3.5 w-3.5 text-[var(--turf-ink)]" />
+          <LinkIcon className="hidden h-3.5 w-3.5 sm:block text-[var(--turf-ink)]" />
           <span>Share</span>
         </AppButton>
       </div>
