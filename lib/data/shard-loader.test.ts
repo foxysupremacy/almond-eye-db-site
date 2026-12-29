@@ -159,6 +159,43 @@ describe("shard-loader URL resolution & Cache API", () => {
     }
   });
 
+  // The CDN copy only changes when someone uploads it, so it can lag behind a deploy.
+  test("server on Workers reads the data files deployed with it, not the CDN", async () => {
+    const cwd = process.cwd();
+    const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), "almond-worker-"));
+    const prevFetch = globalThis.fetch;
+    const prevGetBuiltinModule = process.getBuiltinModule;
+    const requested: string[] = [];
+    const ASSETS = {
+      fetch: async (input: RequestInfo | URL) => {
+        const { pathname } = new URL(String(input));
+        requested.push(pathname);
+        return new Response(fs.readFileSync(path.join(SITE_ROOT, "public", pathname), "utf8"));
+      },
+    };
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      throw new Error(`unexpected network request: ${String(input)}`);
+    }) as unknown as typeof fetch;
+    process.getBuiltinModule = ((id: string) =>
+      id === "cloudflare:workers"
+        ? { env: { ASSETS } }
+        : prevGetBuiltinModule.call(process, id)) as typeof process.getBuiltinModule;
+    process.chdir(emptyDir);
+    resetShardLoaderCache();
+    try {
+      const core = await loadShard<Record<string, unknown>>("core");
+      expect(Object.keys(core).length).toBeGreaterThan(0);
+      const manifest = await loadManifest();
+      expect(requested).toEqual(["/data/manifest.json", `/data/${manifest.shards.core.file}`]);
+    } finally {
+      process.chdir(cwd);
+      process.getBuiltinModule = prevGetBuiltinModule;
+      globalThis.fetch = prevFetch;
+      fs.rmdirSync(emptyDir);
+      resetShardLoaderCache();
+    }
+  });
+
   test("async registry hydration from public/data shards reconstructs deduped fields", async () => {
     resetRegistryForTests({ rehydrateSync: false });
     expect(cardsById.size).toBe(0);

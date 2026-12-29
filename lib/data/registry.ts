@@ -1,9 +1,8 @@
 // Runtime Data Registry — the single gateway to the versioned data shards.
 //
 // Zero static JSON imports: datasets are loaded at runtime from
-// `NEXT_PUBLIC_DATA_CDN_URL` (default `/data/manifest.json`, prod
-// `https://cdn.almond-eye.tech/data/manifest.json`) with Cache API and
-// in-memory memoization.
+// `NEXT_PUBLIC_DATA_CDN_URL` (default `/data/manifest.json`, the files deployed
+// with the site) with Cache API and in-memory memoization.
 //
 // In Bun test / Node test environments, `core` and `parenting` shards are
 // hydrated synchronously from `public/data/` at module load so synchronous

@@ -1,9 +1,10 @@
 // Runtime versioned shard loader with Cache API + in-memory caching.
 //
-// Reads `NEXT_PUBLIC_DATA_CDN_URL` (default `/data/manifest.json` for local/CI,
-// prod `https://cdn.almond-eye.tech/data/manifest.json`). Uses dynamic
-// `process.getBuiltinModule` only for local disk reads in Bun tests / Node dev
-// so Vite/vinext never bundles static JSON or `node:fs` into client/worker JS.
+// Reads `NEXT_PUBLIC_DATA_CDN_URL` (default `/data/manifest.json`, the files
+// deployed with the site). Browsers fetch that path, Workers reads it through the
+// `ASSETS` binding, and Bun tests / Node dev read it from disk. Uses dynamic
+// `process.getBuiltinModule` so Vite/vinext never bundles static JSON, `node:fs`
+// or `cloudflare:workers` into client/worker JS.
 
 export type ShardName = "core" | "parenting" | "visualizer" | "collection";
 
@@ -22,6 +23,12 @@ export interface DataManifest {
 
 const DATA_CACHE_NAME = "almondeye-data-v2";
 const PROD_FALLBACK_MANIFEST_URL = "https://cdn.almond-eye.tech/data/manifest.json";
+/** The `ASSETS` binding ignores the host but needs an absolute URL. */
+const ASSETS_ORIGIN = "https://assets.local";
+
+interface AssetsBinding {
+  fetch(url: string): Promise<Response>;
+}
 
 interface FsLike {
   existsSync(path: string): boolean;
@@ -58,6 +65,21 @@ function findPublicDataDir(fs: FsLike, path: PathLike): string | null {
   return null;
 }
 
+/** The site's own deployed files. Only defined on Workers. */
+function getAssetsBinding(): AssetsBinding | null {
+  if (typeof process === "undefined" || typeof process.getBuiltinModule !== "function") {
+    return null;
+  }
+  try {
+    const workers = process.getBuiltinModule("cloudflare:workers") as
+      | { env?: { ASSETS?: AssetsBinding } }
+      | undefined;
+    return workers?.env?.ASSETS ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function hasLocalData(): boolean {
   const mods = getNodeModules();
   return mods !== null && findPublicDataDir(mods.fs, mods.path) !== null;
@@ -77,10 +99,11 @@ export function getManifestUrl(): string {
     (typeof process !== "undefined" ? process.env?.NEXT_PUBLIC_DATA_CDN_URL : undefined) ||
     (globalThis as { __NEXT_PUBLIC_DATA_CDN_URL__?: string }).__NEXT_PUBLIC_DATA_CDN_URL__;
   const url = normalizeManifestUrl(configured);
-  // A server cannot fetch a relative URL, so without the files on disk it uses the CDN.
+  // A server cannot fetch a relative URL, so without the files on disk it reads the copy
+  // deployed with it. The CDN copy is uploaded by hand and can lag, so it is a last resort.
   // Workers does expose `node:fs`; only the missing data directory tells it apart.
   if (typeof window === "undefined" && url.startsWith("/") && !hasLocalData()) {
-    return PROD_FALLBACK_MANIFEST_URL;
+    return getAssetsBinding() ? `${ASSETS_ORIGIN}${url}` : PROD_FALLBACK_MANIFEST_URL;
   }
   return url;
 }
@@ -119,8 +142,13 @@ export function resetShardLoaderCache(): void {
   shardPromises.clear();
 }
 
-function activeFetch(): typeof fetch {
-  return customFetch ?? fetch;
+function fetchData(url: string, init?: RequestInit): Promise<Response> {
+  if (customFetch) return customFetch(url, init);
+  if (url.startsWith(`${ASSETS_ORIGIN}/`)) {
+    const assets = getAssetsBinding();
+    if (assets) return assets.fetch(url);
+  }
+  return fetch(url, init);
 }
 
 export async function loadManifest(): Promise<DataManifest> {
@@ -137,7 +165,7 @@ export async function loadManifest(): Promise<DataManifest> {
       }
     }
 
-    const res = await activeFetch()(manifestUrl, { cache: "no-cache" });
+    const res = await fetchData(manifestUrl, { cache: "no-cache" });
     if (!res.ok) {
       throw new Error(`Failed to fetch data manifest (${res.status}) from ${manifestUrl}`);
     }
@@ -199,7 +227,8 @@ export async function loadShard<T>(name: ShardName): Promise<T> {
 
   const shardUrl = resolveShardUrl(manifestUrl, entry.file);
   const attempt = (async () => {
-    const cache = await openDataCache();
+    // The binding is already local to the Worker, so caching it again gains nothing.
+    const cache = shardUrl.startsWith(`${ASSETS_ORIGIN}/`) ? null : await openDataCache();
     if (cache) {
       const hit = await cache.match(shardUrl);
       if (hit) {
@@ -209,7 +238,7 @@ export async function loadShard<T>(name: ShardName): Promise<T> {
 
     // Workers throws on "force-cache"; shard names are content-hashed, so the default is safe there.
     const init: RequestInit | undefined = typeof window === "undefined" ? undefined : { cache: "force-cache" };
-    const res = await activeFetch()(shardUrl, init);
+    const res = await fetchData(shardUrl, init);
     if (!res.ok) {
       throw new Error(`Failed to fetch shard "${name}" (${res.status}) from ${shardUrl}`);
     }
