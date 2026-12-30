@@ -302,7 +302,6 @@ export function SkillLedger({
     (mode === "parent-deck" ? Number(parentScope !== "all") : 0) +
     (mode !== "main" ? Number(categoryFilter !== "all") : 0) +
     selectedEffects.length;
-  const tier2Expanded = filtersOpen || advancedFilterCount > 0;
 
   const activePool = mode === "parent-deck" && parentScope === "others" ? otherSkills : skills;
 
@@ -697,10 +696,10 @@ export function SkillLedger({
             <button
               type="button"
               onClick={() => setFiltersOpen((prev) => !prev)}
-              aria-expanded={tier2Expanded}
+              aria-expanded={filtersOpen}
               aria-controls={tier2Id}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--turf)] md:min-h-8 ${
-                tier2Expanded
+                filtersOpen
                   ? "border-[var(--turf-line)] bg-[var(--turf-soft)] font-semibold text-[var(--turf-ink)]"
                   : "border-[var(--line)] bg-[var(--bg-canvas)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--ink-1)]"
               }`}
@@ -712,7 +711,7 @@ export function SkillLedger({
                   {advancedFilterCount}
                 </span>
               )}
-              <ChevronDownIcon className={`h-3.5 w-3.5 shrink-0 ${tier2Expanded ? "rotate-180" : ""}`} />
+              <ChevronDownIcon className={`h-3.5 w-3.5 shrink-0 ${filtersOpen ? "rotate-180" : ""}`} />
             </button>
 
             {/* View Mode Segmented Control (12px outer rail -> 8px inner tabs) */}
@@ -764,9 +763,9 @@ export function SkillLedger({
         {/* Tier 2 Collapsible Advanced Filter Drawer */}
         <div
           id={tier2Id}
-          hidden={!tier2Expanded}
+          hidden={!filtersOpen}
           className={
-            tier2Expanded
+            filtersOpen
               ? "flex flex-col gap-2.5 border-b border-[var(--divider)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs"
               : "hidden"
           }

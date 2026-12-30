@@ -82,6 +82,24 @@ describe("Deck skills filters", () => {
     expect(screen.getByRole("button", { name: /Filters\s*1/ })).toBeTruthy();
   });
 
+  test("the Filters button opens and closes the drawer while a filter is active", async () => {
+    await renderDeck(1);
+    const user = userEvent.setup();
+    const button = screen.getByRole("button", { name: /Filters/ });
+    const drawerOpen = () => screen.queryByRole("radiogroup", { name: "Skill source" }) !== null;
+    expect(drawerOpen()).toBe(false);
+
+    await user.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(drawerOpen()).toBe(true);
+
+    await user.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(drawerOpen()).toBe(false);
+    // Closing the drawer keeps the filter on.
+    expect(shown(STYLE_LOCKED)).toBe(false);
+  });
+
   test("rarity chips narrow the list", async () => {
     await renderDeck(null);
     await userEvent.setup().click(screen.getByRole("radio", { name: /^Gold/ }));
