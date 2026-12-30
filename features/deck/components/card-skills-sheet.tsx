@@ -16,7 +16,7 @@ import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { SkillHoverCard } from "@/app/common/ui/skills/details/skill-hover-card";
 import SkillItem from "@/app/common/ui/skills/skill-item";
 import DuplicateSkillBadge from "@/app/common/ui/skills/provenance/duplicate-skill-badge";
-import { getInheritableSkillForGold } from "@/lib/skills/rarity";
+import { getInheritableSkillForGold, isNonInheritableSkill } from "@/lib/skills/rarity";
 import { isSkillBanned, getPvpRaceParameters } from "@/lib/pvp/events";
 import { SkillIndicatorGroup, SkillSourceIcons } from "@/app/common/ui/skills/skill-badges";
 import { buildDuplicateSkillIndex, type DuplicateSkillIndex } from "@/lib/skills/duplicates";
@@ -102,8 +102,10 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
   if (!isOpen) return null;
 
   const cardSkills = skillsByCard[card.id] ?? loadedSkills;
-  const eventSkills = cardSkills?.eventSkills ?? [];
-  const hintSkills = cardSkills?.hintSkills ?? [];
+  // Parent cards are only worth what a parent can pass on
+  const isListed = (s: SkillSummary) => !isParent || !isNonInheritableSkill(s);
+  const eventSkills = (cardSkills?.eventSkills ?? []).filter(isListed);
+  const hintSkills = (cardSkills?.hintSkills ?? []).filter(isListed);
   const totalCount = eventSkills.length + hintSkills.length;
   const cardTitle = card.nameEn || card.nameJp;
 

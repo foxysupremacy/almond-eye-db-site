@@ -4,6 +4,7 @@ import {
   getEvolInheritableSkillForUnique,
   getEvolInheritableSkillForWhite,
   hasEvolInheritSkill,
+  isNonInheritableSkill,
   UNIQUE_TO_EVOL_INHERIT_MAP,
   WHITE_TO_EVOL_INHERIT_MAP,
 } from "./rarity";
@@ -91,5 +92,17 @@ describe("Skill Rarity & Evolved Succession Skills (継承進化)", () => {
 
     const evolAsBetweener = evaluateSkillActivation(91101411, kyoto2200Course, 3);
     expect(evolAsBetweener.activates).toBe(false);
+  });
+});
+
+describe("isNonInheritableSkill", () => {
+  it("covers exactly the skills with the no-inheritance icon", () => {
+    const ids = [...skillsById.values()].filter(isNonInheritableSkill).map((s) => s.id).sort((a, b) => a - b);
+    expect(ids).toEqual([202061, 203721, 204262, 204452, 204453, 100103211, 110902111]);
+  });
+
+  it("keeps scenario skills that carry a similar badge but have a factor", () => {
+    expect(isNonInheritableSkill(skillsById.get(210311)!)).toBe(false);
+    expect(isNonInheritableSkill(skillsById.get(210331)!)).toBe(false);
   });
 });

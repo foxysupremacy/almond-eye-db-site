@@ -14,6 +14,7 @@ import {
   getInheritableSkillForUnique,
   getInheritableSkillForGold,
   getEvolInheritableSkillForUnique,
+  isNonInheritableSkill,
 } from "@/lib/skills/rarity";
 import { resolveGrandparentSlot } from "@/lib/parenting/pedigree-resolvers";
 
@@ -158,7 +159,7 @@ export function useLineageSkills() {
       const existing = byId.get(skillId);
       if (!existing) {
         const skill = skillsById.get(skillId);
-        if (!skill) return;
+        if (!skill || isNonInheritableSkill(skill)) return;
 
         const resolvedIconId =
           skill.iconId && skill.iconId !== 0

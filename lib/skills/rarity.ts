@@ -38,6 +38,18 @@ export function getInheritableSkillForGold(goldSkillId: number): MappedGoldSkill
 }
 
 /**
+ * Skill icons with the blue "cannot be inherited" badge (white, gold, evolved).
+ * No succession factor in master.mdb grants a skill with these icons. Scenario
+ * icons 20231 and 20251 look similar but do have factors, so they stay out.
+ */
+const NON_INHERITABLE_ICON_IDS: ReadonlySet<number> = new Set([2010010, 2010011, 2010016]);
+
+/** Whether a skill can never be passed on by a parent. */
+export function isNonInheritableSkill(skill: { iconId?: number | null }): boolean {
+  return skill.iconId != null && NON_INHERITABLE_ICON_IDS.has(skill.iconId);
+}
+
+/**
  * Unique skills downgrade to a white inherit version when passed down a
  * lineage tree — a separate skill id, not a rarity change. Mapping generated
  * from master.mdb (skill_data.unique_skill_id_1/2), see

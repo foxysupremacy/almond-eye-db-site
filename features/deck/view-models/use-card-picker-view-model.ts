@@ -15,7 +15,7 @@ import { cardCharacterKey } from "@/lib/deck/card-constraints";
 import { resolveTargetCharacter } from "@/lib/parenting/pedigree-resolvers";
 import type { CardRecommendation } from "@/lib/recommendation/engine";
 import { classifySkillEffects, type SkillEffectCategory } from "@/lib/skills/effects";
-import { GOLD_TO_WHITE_MAP } from "@/lib/skills/rarity";
+import { GOLD_TO_WHITE_MAP, isNonInheritableSkill } from "@/lib/skills/rarity";
 import { RENTAL_LIMIT_BREAK } from "@/lib/deck/rental";
 import { queryCardPickerScoring } from "../workers/card-picker-scoring-client";
 import {
@@ -366,6 +366,7 @@ export function useCardPickerViewModel({
     const results: SkillDetail[] = [];
     for (const s of skills) {
       if (selectedIds.has(s.id)) continue;
+      if (mode === "parent" && isNonInheritableSkill(s)) continue;
       const equivGolds = whiteToGoldsMap.get(s.id);
       const goldMapped = GOLD_TO_WHITE_MAP[String(s.id)];
       const hasCardGrant =
@@ -386,7 +387,7 @@ export function useCardPickerViewModel({
       }
     }
     return results;
-  }, [skills, pickerState.skillQuery, view.normalizedSkillQuery, view.selectedSkillIds, whiteToGoldsMap, allCardGrantedSkillIds]);
+  }, [skills, mode, pickerState.skillQuery, view.normalizedSkillQuery, view.selectedSkillIds, whiteToGoldsMap, allCardGrantedSkillIds]);
 
   const filteredCards = useMemo(
     () =>

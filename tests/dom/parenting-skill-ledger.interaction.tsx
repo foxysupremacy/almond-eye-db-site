@@ -77,4 +77,20 @@ describe("PedigreeSkillLedger", () => {
     await user.click(screen.getByRole("radio", { name: "Unified" }));
     expect((screen.getByRole("radio", { name: "Unified" }) as HTMLInputElement).checked).toBe(true);
   });
+
+  test("leaves out skills that cannot be inherited", async () => {
+    // Silence Suzuka and Tokai Teio both awaken Twinkling Star, which no parent can pass on.
+    const user = userEvent.setup();
+    render(
+      <DeckProvider>
+        <ApplicationSkillInspectorProvider>
+          <SeedParents />
+          <PedigreeSkillLedger />
+        </ApplicationSkillInspectorProvider>
+      </DeckProvider>,
+    );
+    await user.click(screen.getByRole("radio", { name: "Unified" }));
+    await waitFor(() => expect(screen.queryAllByRole("listitem").length).toBeGreaterThan(0));
+    expect(screen.queryAllByText("Twinkling Star").length).toBe(0);
+  });
 });

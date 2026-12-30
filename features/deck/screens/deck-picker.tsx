@@ -8,7 +8,7 @@ import { useState } from "react";
 import { AppButton } from "@/app/common/ui/controls/app-button";
 import { MobileSheet } from "@/app/common/ui/controls/mobile-sheet";
 import { AlertCircleIcon, ZapIcon } from "@/app/common/ui/primitives/icons";
-import type { CardIndexEntry, CharacterIndexEntry } from "@/lib/api";
+import type { CardIndexEntry, CardSkills, CharacterIndexEntry } from "@/lib/api";
 import type { DeckSlotSize } from "@/lib/deck/slot-size-pref";
 import { DECK_SIZE } from "@/lib/deck/constants";
 import CardPickerPopover from "@/features/deck/pickers/card-picker-popover";
@@ -18,6 +18,7 @@ import CardSkillsSheet from "@/features/deck/components/card-skills-sheet";
 import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-icon";
 import { CardArtImage } from "@/app/common/ui/cards/card-art-image";
 import { findCharConflict, isTraineeCard } from "@/lib/deck/card-constraints";
+import { isNonInheritableSkill } from "@/lib/skills/rarity";
 import { deckSlotTransitionName } from "@/app/common/motion/view-transition";
 import { useDeckPickerViewModel } from "@/features/deck/view-models/use-deck-picker-view-model";
 
@@ -170,6 +171,12 @@ function CompactSlotGrid({ isParent, rentalSlot, activeSlots, deckSlots, targetC
 
 export interface DeckPickerProps {
   mode?: "main" | "parent";
+}
+
+/** Skill count on a slot; matches the rows CardSkillsSheet lists in the same mode. */
+function countListedSkills(cardSkills: CardSkills | null | undefined, mode: "main" | "parent"): number {
+  const all = [...(cardSkills?.hintSkills ?? []), ...(cardSkills?.eventSkills ?? [])];
+  return mode === "parent" ? all.filter((s) => !isNonInheritableSkill(s)).length : all.length;
 }
 
 export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
@@ -396,7 +403,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
                         title="Click to view and inspect all skills from this card"
                       >
                         {skillsByCard[card.id]
-                          ? `${(skillsByCard[card.id]?.hintSkills?.length ?? 0) + (skillsByCard[card.id]?.eventSkills?.length ?? 0)} skills ↗`
+                          ? `${countListedSkills(skillsByCard[card.id], mode)} skills ↗`
                           : "Inspect skills ↗"}
                       </button>
                       <span className="flex items-center gap-2.5">

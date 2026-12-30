@@ -2,6 +2,7 @@ import type { ParentDeckSkill } from "@/lib/deck/types";
 import {
   getInheritableSkillForGold,
   getRarityCategory,
+  isNonInheritableSkill,
   matchesRarityFilter,
   type RarityFilterKey,
 } from "@/lib/skills/rarity";
@@ -28,8 +29,6 @@ export interface ParentSkillFilterOptions {
   uniqueTargetIds: ReadonlySet<number>;
   duplicateInParentIds: ReadonlySet<number>;
 }
-
-const NON_INHERITABLE_HARD_TO_GET_SKILLS = new Set([204262]);
 
 /**
  * Find track-active skills that no support card grants but at least one Uma can
@@ -94,7 +93,7 @@ export function buildHardToGetSkills(
     if (
       !grants?.length ||
       cardSkillIds.has(skill.id) ||
-      NON_INHERITABLE_HARD_TO_GET_SKILLS.has(skill.id) ||
+      isNonInheritableSkill(skill) ||
       !canActivate(skill.id)
     ) return [];
     return [{
