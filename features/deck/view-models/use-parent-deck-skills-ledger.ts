@@ -142,7 +142,7 @@ export function useParentDeckSkillsLedger() {
               id: s.id,
               source: s.source,
               eventMeta: s.grants?.find((g) => g.cardId === card.id)?.eventMeta ?? null,
-              originalGoldSkill: s.grants?.find((g) => g.cardId === card.id)?.originalGoldSkill,
+              originalGoldSkill: s.grants?.find((g) => g.originalGoldSkill)?.originalGoldSkill,
             })),
           },
         ];
@@ -230,7 +230,7 @@ export function useParentDeckSkillsLedger() {
               source: s.source,
               cardId: card.id,
               cardName: card.nameEn || card.nameJp,
-              originalGoldSkill: s.grants?.find((g) => g.cardId === card.id)?.originalGoldSkill,
+              originalGoldSkill: s.grants?.find((g) => g.originalGoldSkill)?.originalGoldSkill,
               isBanned: isSkillBanned(s.id, activePvpEvent),
               isUniqueTarget: !inMain && canActivate,
               isDuplicateInMain: inMain,

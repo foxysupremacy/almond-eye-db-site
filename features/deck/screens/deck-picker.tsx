@@ -18,7 +18,7 @@ import CardSkillsSheet from "@/features/deck/components/card-skills-sheet";
 import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-icon";
 import { CardArtImage } from "@/app/common/ui/cards/card-art-image";
 import { findCharConflict, isTraineeCard } from "@/lib/deck/card-constraints";
-import { isNonInheritableSkill } from "@/lib/skills/rarity";
+import { listCardSkillRows } from "@/lib/deck/card-grants";
 import { deckSlotTransitionName } from "@/app/common/motion/view-transition";
 import { useDeckPickerViewModel } from "@/features/deck/view-models/use-deck-picker-view-model";
 
@@ -174,9 +174,8 @@ export interface DeckPickerProps {
 }
 
 /** Skill count on a slot; matches the rows CardSkillsSheet lists in the same mode. */
-function countListedSkills(cardSkills: CardSkills | null | undefined, mode: "main" | "parent"): number {
-  const all = [...(cardSkills?.hintSkills ?? []), ...(cardSkills?.eventSkills ?? [])];
-  return mode === "parent" ? all.filter((s) => !isNonInheritableSkill(s)).length : all.length;
+function countListedSkills(card: CardIndexEntry, cardSkills: CardSkills | null | undefined, mode: "main" | "parent"): number {
+  return cardSkills ? listCardSkillRows(card, cardSkills, mode === "parent").length : 0;
 }
 
 export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
@@ -403,7 +402,7 @@ export default function DeckPicker({ mode = "main" }: DeckPickerProps) {
                         title="Click to view and inspect all skills from this card"
                       >
                         {skillsByCard[card.id]
-                          ? `${countListedSkills(skillsByCard[card.id], mode)} skills ↗`
+                          ? `${countListedSkills(card, skillsByCard[card.id], mode)} skills ↗`
                           : "Inspect skills ↗"}
                       </button>
                       <span className="flex items-center gap-2.5">

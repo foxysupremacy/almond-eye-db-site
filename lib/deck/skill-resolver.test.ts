@@ -154,6 +154,19 @@ describe("deriveSkillsForDeck", () => {
     expect(byId.has(300)).toBe(true); // white skills pass through untouched
   });
 
+  test("parent deck: the gold origin survives when the same card already grants the white", () => {
+    const white = skill({ id: GOLD_WHITE_COUNTERPART });
+    const gold = skill({ id: GOLD_ID, rarity: 2 });
+    const byCard: Record<number, CardSkills | null> = {
+      1: cardSkills({ id: 1, hintSkills: [white], eventSkills: [white, gold] }),
+    };
+
+    const out = deriveSkillsForDeck([card({ id: 1 })], true, byCard);
+    expect(out.map((s) => s.id)).toEqual([GOLD_WHITE_COUNTERPART]);
+    expect(out[0].grants?.some((g) => g.originalGoldSkill?.id === GOLD_ID)).toBe(true);
+    expect(deriveParentSkills(out, new Set(), new Map())[0].originalGoldSkill?.id).toBe(GOLD_ID);
+  });
+
   test("main deck does not downgrade gold skills", () => {
     const mappedGold = skill({ id: GOLD_ID, rarity: 2 });
     const byCard: Record<number, CardSkills | null> = {
@@ -214,6 +227,14 @@ describe("deriveMainGrantsBySkillId", () => {
 });
 
 describe("deriveParentSkills", () => {
+  test("counts cards, not grants: one card hinting and event-granting a skill is not a duplicate", () => {
+    const grant = (cardId: number, source: "hint" | "event") => ({ cardId, cardName: `c${cardId}`, source });
+    const oneCard = { ...skill({ id: 100 }), grants: [grant(1, "hint"), grant(1, "event")] } as unknown as DeckSkill;
+    const twoCards = { ...skill({ id: 200 }), grants: [grant(1, "hint"), grant(2, "event")] } as unknown as DeckSkill;
+    const out = deriveParentSkills([oneCard, twoCards], new Set(), new Map());
+    expect(out.map((s) => s.parentDuplicateCount)).toEqual([1, 2]);
+  });
+
   test("flags duplicates against the main deck and passes through original gold lineage", () => {
     const shared = {
       ...skill({ id: 100 }),

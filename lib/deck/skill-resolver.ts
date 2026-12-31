@@ -1,6 +1,6 @@
 import type { CardIndexEntry, CardSkills } from "../api";
 import type { DeckSkill, DeckSkillGrant, ParentDeckSkill } from "./types";
-import { resolveActiveEventSource } from "./event-choices";
+import { resolveCardGrants } from "./card-grants";
 import { getInheritableSkillForGold } from "../skills/rarity";
 
 export function deriveSkillsForDeck(
@@ -17,76 +17,38 @@ export function deriveSkillsForDeck(
     if (!cs) return;
     const cardName = card.nameEn || card.nameJp;
 
-    const push = (
-      s: CardSkills["eventSkills"][number],
-      source: "event" | "hint",
-      originalGoldSkill?: { id: number; nameEn: string; nameJp: string },
-    ) => {
-      const grant: DeckSkillGrant = {
-        cardId: card.id,
-        cardName,
-        source,
-        eventMeta: s.eventMeta,
-        originalGoldSkill,
-      };
-      const existing = byId.get(s.id);
+    for (const { skill, source, active, eventMeta, originalGoldSkill } of resolveCardGrants(
+      card,
+      cs,
+      isParentDeck,
+      chainChoicesMap,
+    )) {
+      if (!active) continue; // User/default choices exclude every granting option
+      const grant: DeckSkillGrant = { cardId: card.id, cardName, source, eventMeta, originalGoldSkill };
+      const existing = byId.get(skill.id);
       if (!existing) {
-        byId.set(s.id, {
-          id: s.id,
-          nameJp: s.nameJp,
-          nameEn: s.nameEn,
-          descEn: s.descEn,
-          rarity: s.rarity,
+        byId.set(skill.id, {
+          id: skill.id,
+          nameJp: skill.nameJp,
+          nameEn: skill.nameEn,
+          descEn: skill.descEn,
+          rarity: skill.rarity,
           source,
           cardId: card.id,
           cardName,
-          iconId: s.iconId,
-          eventMeta: s.eventMeta,
+          iconId: skill.iconId,
+          eventMeta,
           grants: [grant],
         });
-      } else {
-        if (!existing.grants?.some((g) => g.cardId === card.id && g.source === source)) {
-          existing.grants = [...(existing.grants ?? []), grant];
-        }
+      } else if (
+        // A gold and its white can come from the same card; keep both so the gold stays named.
+        !existing.grants?.some(
+          (g) => g.cardId === card.id && g.source === source && g.originalGoldSkill?.id === originalGoldSkill?.id,
+        )
+      ) {
+        existing.grants = [...(existing.grants ?? []), grant];
       }
-    };
-
-    // Hints are always inheritable White skills
-    cs.hintSkills.forEach((s) => push(s, "hint"));
-
-    // Events: Filter by user's chosen branch (or default optimal choice)
-    cs.eventSkills.forEach((granted) => {
-      const { active, meta } = resolveActiveEventSource(
-        card,
-        granted,
-        chainChoicesMap,
-        (id) => cs.eventSkills.find((sk) => sk.id === id)?.rarity ?? 1,
-      );
-      if (!active) return; // User/default choices exclude every granting option
-      // Attribute the grant to the option that is actually picked.
-      const s = meta === granted.eventMeta ? granted : { ...granted, eventMeta: meta };
-
-      if (isParentDeck && s.rarity === 2) {
-        const mapped = getInheritableSkillForGold(s.id);
-        if (!mapped) return; // Skip uninheritable gold skills with no white counterpart
-        push(
-          {
-            id: mapped.whiteId,
-            nameEn: mapped.whiteNameEn,
-            nameJp: mapped.whiteNameJp,
-            descEn: s.descEn,
-            rarity: 1,
-            isRCard: s.isRCard,
-            iconId: s.iconId,
-            eventMeta: s.eventMeta,
-          },
-          "event",
-          { id: s.id, nameEn: s.nameEn, nameJp: s.nameJp },
-        );
-      } else {
-        push(s, "event");
-      }
-    });
+    }
   });
 
   return [...byId.values()].sort((a, b) => a.nameEn.localeCompare(b.nameEn));
@@ -129,7 +91,8 @@ export function deriveParentSkills(
   return rawParentSkills.map((s) => {
     const isDuplicateInMain = mainSkillIdSet.has(s.id);
     const mainCardGrants = mainGrantsBySkillId.get(s.id);
-    const parentDuplicateCount = s.grants?.length ?? 1;
+    // Cards, not grants: one card can grant a skill as a hint and through events.
+    const parentDuplicateCount = new Set(s.grants?.map((g) => g.cardId) ?? [s.cardId]).size;
     const isUniqueToParent = !isDuplicateInMain;
     const originalGoldSkill = s.grants?.find((g) => g.originalGoldSkill)?.originalGoldSkill;
 

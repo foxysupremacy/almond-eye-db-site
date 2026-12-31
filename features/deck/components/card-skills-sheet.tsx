@@ -8,7 +8,7 @@ import { LoadingAnimation } from "@/app/common/ui/controls/loading-animation";
 
 import { CheckIcon, XIcon } from "@/app/common/ui/primitives/icons";
 import React, { useEffect, useMemo, useState } from "react";
-import { api, type CardIndexEntry, type SkillSummary, type CardSkills } from "@/lib/api";
+import { api, type CardIndexEntry, type CardSkills } from "@/lib/api";
 import { useDeck } from "@/features/deck/state";
 import { RARITY_META, getSkillRarityStyle } from "@/app/common/ui/skills/skill-rarity";
 import CardTypeIcon, { formatCardType } from "@/app/common/ui/cards/card-type-icon";
@@ -16,12 +16,12 @@ import SkillIcon from "@/app/common/ui/skills/skill-icon";
 import { SkillHoverCard } from "@/app/common/ui/skills/details/skill-hover-card";
 import SkillItem from "@/app/common/ui/skills/skill-item";
 import DuplicateSkillBadge from "@/app/common/ui/skills/provenance/duplicate-skill-badge";
-import { getInheritableSkillForGold, isNonInheritableSkill } from "@/lib/skills/rarity";
+import GoldOriginLabel from "@/app/common/ui/skills/provenance/gold-origin-label";
 import { isSkillBanned, getPvpRaceParameters } from "@/lib/pvp/events";
-import { SkillIndicatorGroup, SkillSourceIcons } from "@/app/common/ui/skills/skill-badges";
+import { SkillIndicatorGroup, SkillSourceIcons, SourceBadge } from "@/app/common/ui/skills/skill-badges";
 import { buildDuplicateSkillIndex, type DuplicateSkillIndex } from "@/lib/skills/duplicates";
 import { evaluateSkillActivation } from "@/lib/parenting/skill-evaluator";
-import { resolveActiveEventSource } from "@/lib/deck/event-choices";
+import { listCardSkillRows, resolveCardGrants, type CardSkillGrant, type CardSkillRow } from "@/lib/deck/card-grants";
 import EventChainAttribution from "@/app/common/ui/skills/provenance/event-chain-attribution";
 
 interface CardSkillsSheetProps {
@@ -90,26 +90,50 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
           portraitUrl: c.portraitUrl,
           imgUrl: c.imgUrl,
           },
-          grants: [
-            ...cs.eventSkills.map((s) => ({ id: s.id, source: "event", eventMeta: s.eventMeta ?? null })),
-            ...cs.hintSkills.map((s) => ({ id: s.id, source: "hint", eventMeta: s.eventMeta ?? null })),
-          ],
+          grants: resolveCardGrants(c, cs, true, activePreset.parentChainChoices)
+            .filter((g) => g.active)
+            .map((g) => ({ id: g.skill.id, source: g.source, eventMeta: g.eventMeta ?? null })),
         }];
       })
     );
-  }, [isParent, parentSlots, skillsByCard]);
+  }, [isParent, parentSlots, skillsByCard, activePreset.parentChainChoices]);
 
   if (!isOpen) return null;
 
   const cardSkills = skillsByCard[card.id] ?? loadedSkills;
-  // Parent cards are only worth what a parent can pass on
-  const isListed = (s: SkillSummary) => !isParent || !isNonInheritableSkill(s);
-  const eventSkills = (cardSkills?.eventSkills ?? []).filter(isListed);
-  const hintSkills = (cardSkills?.hintSkills ?? []).filter(isListed);
-  const totalCount = eventSkills.length + hintSkills.length;
+  // One row per skill; a Parent Deck lists the whites a parent can pass on
+  const chainChoices = isParent ? activePreset.parentChainChoices : activePreset.mainChainChoices;
+  const rows = cardSkills ? listCardSkillRows(card, cardSkills, isParent, chainChoices) : [];
+  const eventRows = rows.filter((row) => row.source === "event");
+  const hintRows = rows.filter((row) => row.source === "hint");
+  const totalCount = rows.length;
   const cardTitle = card.nameEn || card.nameJp;
 
-  function renderSkillRow(s: SkillSummary, source: "event" | "hint") {
+  function renderGrant(grant: CardSkillGrant, row: CardSkillRow, index: number) {
+    // The section heading already names a lone source; spell it out only next to others.
+    const plainSource = row.grants.length > 1 ? (
+      <SourceBadge source={grant.source} label={grant.source === "hint" ? "HINT" : "EVENT"} density="compact" />
+    ) : null;
+    const attribution = grant.eventMeta ? <EventChainAttribution eventMeta={grant.eventMeta} /> : plainSource;
+    if (!attribution && !grant.originalGoldSkill) return null;
+    return (
+      <span
+        key={index}
+        className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 ${row.active && !grant.active ? "opacity-65" : ""}`}
+      >
+        {attribution}
+        {grant.originalGoldSkill && <GoldOriginLabel gold={grant.originalGoldSkill} />}
+        {row.active && !grant.active && (
+          <span className="text-[11px] text-[var(--ink-3)]" title="From an event choice that is not currently selected">
+            Unselected
+          </span>
+        )}
+      </span>
+    );
+  }
+
+  function renderSkillRow(row: CardSkillRow) {
+    const s = row.skill;
     const rStyle = getSkillRarityStyle(s.rarity);
     const isBanned = isSkillBanned(s.id, activePvpEvent);
     const inMainDeck = isParent && mainSkillIdSet.has(s.id);
@@ -119,38 +143,17 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
     const isDupAcrossParents = otherDupEntries.length > 0;
 
     // Check activation against course geometry and running style
-    let evalSkillId = s.id;
-    if (isParent && s.rarity === 2) {
-      const mapped = getInheritableSkillForGold(s.id);
-      evalSkillId = mapped ? mapped.whiteId : s.id;
-    }
     const activation = course
-      ? evaluateSkillActivation(evalSkillId, course, runningStyle, raceParams)
+      ? evaluateSkillActivation(s.id, course, runningStyle, raceParams)
       : { activates: false, reason: "Select a track to evaluate skill activation" };
     const canActivate = activation.activates;
 
-    // Check event branch choice
-    let isActiveChoice = true;
-    let isBranchingEvent = false;
-    let eventMeta = s.eventMeta;
-    if (source === "event") {
-      const resolved = resolveActiveEventSource(
-        card,
-        s,
-        activePreset.parentChainChoices,
-        (id) => skillsByCard[card.id]?.eventSkills.find((sk) => sk.id === id)?.rarity ?? 1,
-      );
-      isActiveChoice = resolved.active;
-      isBranchingEvent = resolved.branching;
-      eventMeta = resolved.meta;
-    }
-
-    // Unique to this card: not in the main deck, no other parent card has it, activates on track/style, and is on active choice branch
-    const isUniqueTarget = isParent && !inMainDeck && !isDupAcrossParents && canActivate && isActiveChoice;
+    // Unique to this card: not in the main deck, no other parent card has it, activates on track/style, and is on a selected choice branch
+    const isUniqueTarget = isParent && !inMainDeck && !isDupAcrossParents && canActivate && row.active;
 
     return (
-      <div
-        key={`${s.id}-${source}`}
+      <li
+        key={s.id}
         className={`flex items-start gap-2.5 rounded-xl border p-2.5 transition-colors hover:border-[var(--line-strong)] ${
           rStyle.borderClass
         } ${
@@ -188,14 +191,14 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
                   <SkillIndicatorGroup density="standard" indicators={[
                     ...(isUniqueTarget ? [{ kind: "unique-target" as const, title: "Unique to this card — not in the Main Deck and no other picked parent card grants it. Equipping this card is the only way to farm this skill in the current setup." }] : []),
                     ...(!canActivate ? [{ kind: "no-activation" as const, label: activation.reason?.toLowerCase().includes("rank") ? "Rank Trap" : undefined, title: activation.reason || "This skill cannot activate on the selected course or running style" }] : []),
-                    ...(isBranchingEvent && !isActiveChoice ? [{ kind: "unselected-choice" as const, title: "This skill is from an alternative choice branch and is not currently selected in the event chain" }] : []),
+                    ...(!row.active ? [{ kind: "unselected-choice" as const, title: "This skill is from an alternative choice branch and is not currently selected in the event chain" }] : []),
                     ...(inMainDeck ? [{ kind: "in-main-deck" as const }] : []),
                   ]} />
                 )}
                 {isDupAcrossParents && (
                   <DuplicateSkillBadge
                     cards={isEquipped ? dupEntries : otherDupEntries}
-                    currentCardId={isEquipped ? card.id : undefined}
+                    currentCardId={card.id}
                     skillName={s.nameEn}
                     variant="sky"
                   />
@@ -208,16 +211,15 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
                 {s.descEn}
               </p>
             )}
-            <div className="mt-1">
-              <SkillSourceIcons sources={[{ kind: "card", cardId: card.id, name: cardTitle }]} />
+            <div className="mt-1 flex items-start gap-2">
+              <SkillSourceIcons className="shrink-0" sources={[{ kind: "card", cardId: card.id, name: cardTitle }]} />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {row.grants.map((grant, index) => renderGrant(grant, row, index))}
+              </div>
             </div>
-
-            {eventMeta && (
-              <div className="mt-1"><EventChainAttribution eventMeta={eventMeta} /></div>
-            )}
           </SkillItem>
         </div>
-      </div>
+      </li>
     );
   }
 
@@ -276,31 +278,31 @@ export default function CardSkillsSheet({ card, isOpen, onClose, onPick, mode = 
 
         {/* Skills list */}
         <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
-          {eventSkills.length > 0 && (
+          {eventRows.length > 0 && (
             <div>
               <div className="mb-2 flex items-center gap-1.5">
                 <span className="text-xs font-semibold text-[#5B3B8C] dark:text-[#D9C6F7]">
                   Event skills
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">({eventSkills.length})</span>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">({eventRows.length})</span>
               </div>
-              <div className="space-y-1.5">
-                {eventSkills.map((s) => renderSkillRow(s, "event"))}
-              </div>
+              <ul className="space-y-1.5">
+                {eventRows.map(renderSkillRow)}
+              </ul>
             </div>
           )}
 
-          {hintSkills.length > 0 && (
+          {hintRows.length > 0 && (
             <div>
               <div className="mb-2 flex items-center gap-1.5">
                 <span className="text-xs font-semibold text-[var(--turf-ink)]">
                   Hint skills
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">({hintSkills.length})</span>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--ink-3)]">({hintRows.length})</span>
               </div>
-              <div className="space-y-1.5">
-                {hintSkills.map((s) => renderSkillRow(s, "hint"))}
-              </div>
+              <ul className="space-y-1.5">
+                {hintRows.map(renderSkillRow)}
+              </ul>
             </div>
           )}
 
