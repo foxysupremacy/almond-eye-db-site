@@ -637,7 +637,7 @@ export function extractCharactersAndGrowthRates(db: Database, ctx: PipelineConte
     const innate: number[] = [];
     const awakening: number[] = [];
     for (const s of db
-      .query("SELECT skill_id, need_rank FROM available_skill_set WHERE available_skill_set_id = ? ORDER BY skill_id")
+      .query("SELECT skill_id, need_rank FROM available_skill_set WHERE available_skill_set_id = ? ORDER BY need_rank, skill_id")
       .all(cardId) as Row[]) {
       if (Number(s.need_rank) === 0) innate.push(Number(s.skill_id));
       else if (Number(s.need_rank) >= 2) awakening.push(Number(s.skill_id));
@@ -677,7 +677,7 @@ export function extractCharactersAndGrowthRates(db: Database, ctx: PipelineConte
 
     if (uniq?.skillId && c.uniqueSkillId !== Number(uniq.skillId)) c.uniqueSkillId = Number(uniq.skillId);
     if (innate.length && !sameSet(c.innateSkills, innate)) c.innateSkills = innate;
-    if (awakening.length && !sameSet(c.awakeningSkills, awakening)) c.awakeningSkills = awakening;
+    if (awakening.length && !sameArray(c.awakeningSkills, awakening)) c.awakeningSkills = awakening;
     if (aptitude && !sameArray(c.aptitude, aptitude)) c.aptitude = aptitude;
     if (baseStats && !sameArray(c.baseStats, baseStats)) c.baseStats = baseStats;
 

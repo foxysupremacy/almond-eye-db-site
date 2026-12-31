@@ -8295,5 +8295,43 @@
       "branchTag": "Mile",
       "condition1": "phase==1&blocked_side_continuetime>=2"
     }
+  ],
+  "115201": [
+    {
+      "rank": 3,
+      "baseSkillId": 204981,
+      "skillId": 115201111,
+      "nameEn": "Stirrings of Early Spring",
+      "nameJp": "木の芽時の躍動",
+      "descEn": "Mile/Medium・If someone overtakes you or blocks you from the side during the Opening Leg or Middle Leg, you will get a speed boost; then, if you activated the 超集中 (Super Concentration) skill, you will get a small speed boost during the second half of the race",
+      "descJp": "レース序盤または中盤に追い抜かれるか競り合うと前に出る、「超集中」が発動していると、その後レース後半に少し前に出る＜マイル/中距離＞",
+      "iconId": 20016,
+      "branchTag": "Mile",
+      "condition1": "phase<=1&change_order_onetime>0&accumulatetime>=5@phase<=1&blocked_side_continuetime>=2&accumulatetime>=5"
+    },
+    {
+      "rank": 5,
+      "baseSkillId": 204991,
+      "skillId": 115201211,
+      "nameEn": "Undivided Devotion",
+      "nameJp": "一念、傾注",
+      "descEn": "Mile・If you activated the 超集中 (Super Concentration) skill, then at a random point on a random Middle Leg corner, you will get a great speed boost for a longer duration",
+      "descJp": "「超集中」が発動しているとレース中盤のコーナーのどこかでしばらくの間すごく前に出る＜マイル＞",
+      "iconId": 20016,
+      "branchTag": "Mile",
+      "condition1": "distance_type==2&phase_corner_random==1&is_used_skill_id==205002"
+    },
+    {
+      "rank": 5,
+      "baseSkillId": 204991,
+      "skillId": 115201221,
+      "nameEn": "Over Slope, Over Hill, Beyond the Peak",
+      "nameJp": "坂を越え丘を越え、峰を越ゆ",
+      "descEn": "Medium・When you enter the Final Corner, you will get a speed boost; if you activated the 超集中 (Super Concentration) skill, you will get a tremendous speed boost instead",
+      "descJp": "最終コーナーで前に出る「超集中」が発動しているとものすごく前に出る＜中距離＞",
+      "iconId": 20016,
+      "branchTag": "Medium",
+      "condition1": "distance_type==3&is_finalcorner==1&corner!=0&is_used_skill_id==205002"
+    }
   ]
 }

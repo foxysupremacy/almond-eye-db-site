@@ -174,3 +174,30 @@ describe("extract-mdb for content GameTora does not list yet", () => {
     expect(effects[30329].uniqueEffect.textEn).toBe("Unique EN");
   });
 });
+
+describe("awakening skill order", () => {
+  test("follows the unlock level, not the skill id, and repairs an outfit already stored out of order", () => {
+    exec("DELETE FROM available_skill_set");
+    for (const [skillId, rank] of [
+      [203032, 2],
+      [200461, 3],
+      [201631, 4],
+      [204051, 5],
+    ]) {
+      db.query("INSERT INTO available_skill_set VALUES (?, ?, ?)").run(109002, skillId, rank);
+    }
+    const awakening = () => read<Row[]>("characters").find((c) => c.id === 109002)?.awakeningSkills;
+
+    extractCharactersAndGrowthRates(db, ctx);
+    expect(awakening()).toEqual([203032, 200461, 201631, 204051]);
+
+    write(
+      "characters",
+      read<Row[]>("characters").map((c) =>
+        c.id === 109002 ? { ...c, awakeningSkills: [200461, 201631, 203032, 204051] } : c,
+      ),
+    );
+    extractCharactersAndGrowthRates(db, ctx);
+    expect(awakening()).toEqual([203032, 200461, 201631, 204051]);
+  });
+});

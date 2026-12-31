@@ -37,7 +37,7 @@ describe("evolution slots (master.mdb skill_upgrade_description)", () => {
         if ((e.condition1 || undefined) !== want) stale.push(`${cardId}:${e.skillId} "${e.condition1}" != "${want}"`);
       }
     }
-    expect(checked).toBe(652);
+    expect(checked).toBe(655);
     expect(stale).toEqual([]);
   });
 

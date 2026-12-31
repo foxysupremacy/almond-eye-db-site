@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-29T01:55:10.599Z",
+  "generatedAt": "2026-12-31T14:50:09.686Z",
   "shards": {
     "core": {
-      "file": "core.18769ae0e9.json",
-      "hash": "18769ae0e9",
-      "bytes": 2665133,
+      "file": "core.745a169423.json",
+      "hash": "745a169423",
+      "bytes": 2673580,
       "datasets": [
         "cards",
         "characters",
@@ -22,9 +22,9 @@
       ]
     },
     "parenting": {
-      "file": "parenting.6773c577e9.json",
-      "hash": "6773c577e9",
-      "bytes": 474552,
+      "file": "parenting.2ab647370f.json",
+      "hash": "2ab647370f",
+      "bytes": 475583,
       "datasets": [
         "affinityData",
         "careersByCharId",
@@ -42,9 +42,9 @@
       ]
     },
     "collection": {
-      "file": "collection.2e7dc6b2c6.json",
-      "hash": "2e7dc6b2c6",
-      "bytes": 1300402,
+      "file": "collection.1bcfe383fd.json",
+      "hash": "1bcfe383fd",
+      "bytes": 1300914,
       "datasets": [
         "characterEvolutions",
         "cardEffects",
