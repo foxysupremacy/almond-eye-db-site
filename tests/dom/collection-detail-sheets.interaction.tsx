@@ -5,9 +5,13 @@ import React from "react";
 import { DeckProvider } from "@/features/deck/state";
 import { CharacterDetailSheet } from "@/features/collection/components/character-detail-sheet";
 import { SupportCardDetailSheet } from "@/features/collection/components/support-card-detail-sheet";
-import type { CharacterIndexEntry, CardIndexEntry } from "@/lib/api";
+import { api, type CharacterIndexEntry, type CardIndexEntry } from "@/lib/api";
+import { PRESETS_STORAGE_KEY } from "@/lib/deck/constants";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const mockCharacter: CharacterIndexEntry = {
   id: 110801,
@@ -118,4 +122,42 @@ test("SupportCardDetailSheet displays centered artwork and continuous layout wit
   const addToDeckBtn = screen.getByRole("button", { name: "+ Add to Deck" });
   await user.click(addToDeckBtn);
   expect(screen.getByText("In Main Deck (Slot 1)")).toBeDefined();
+});
+
+test("SupportCardDetailSheet counts a skill granted by hint and event once in its active total", async () => {
+  // Tokyo turf 2400m, any style
+  localStorage.setItem(
+    PRESETS_STORAGE_KEY,
+    JSON.stringify([
+      {
+        id: "s",
+        name: "Counter",
+        mainDeckIds: Array(6).fill(null),
+        parentDeckIds: Array(6).fill(null),
+        trackInfo: { trackId: 10006, courseId: 10606, runningStyle: null, racerCount: 12 },
+      },
+    ]),
+  );
+  // Air Shakur [Cocoon] grants Fuse and Surprise Attack both as hints and through events.
+  const card = (await api.listCardIndex()).find((c) => c.id === 30226);
+  if (!card) throw new Error("card 30226 missing");
+  render(
+    <DeckProvider>
+      <SupportCardDetailSheet
+        page
+        card={card}
+        isOpen
+        onClose={() => {}}
+        limitBreak={4}
+        onSetLimitBreak={() => {}}
+        onRemoveCard={() => {}}
+      />
+    </DeckProvider>
+  );
+
+  // Non-Core Distances and Long Distance Corners do not fire on this course.
+  expect(await screen.findByText("8/10 Active")).toBeDefined();
+  // The list itself still shows every way the card grants them.
+  expect(screen.getByText("Event Skills (5)")).toBeDefined();
+  expect(screen.getByText("Hint Skills (7)")).toBeDefined();
 });

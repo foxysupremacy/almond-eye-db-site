@@ -156,7 +156,8 @@ export function SupportCardDetailSheet({
     ...expandedEventSkills,
     ...baseEventSkills.filter((skill) => !occurrenceIds.has(skill.id)),
   ];
-  const totalSkillCount = hintSkills.length + eventSkills.length;
+  // The rows repeat a skill for each way the card grants it; the totals count it once.
+  const grantedSkillIds = [...new Set([...hintSkills, ...eventSkills].map((s) => s.id))];
 
   function evaluateSkill(skillId: number) {
     if (!course) {
@@ -168,10 +169,7 @@ export function SupportCardDetailSheet({
     return evaluateSkillActivation(skillId, course, runningStyle, raceParams);
   }
 
-  let activatingSkillCount = 0;
-  for (const s of [...hintSkills, ...eventSkills]) {
-    if (evaluateSkill(s.id).activates) activatingSkillCount++;
-  }
+  const activatingSkillCount = grantedSkillIds.filter((id) => evaluateSkill(id).activates).length;
 
   function renderSkillRow(s: SkillSummary, source: "hint" | "event", showEventMeta = true) {
     const rStyle = getSkillRarityStyle(s.rarity);
@@ -551,7 +549,7 @@ export function SupportCardDetailSheet({
               </span>
             </div>
             <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[var(--ink-2)]">
-              <span>{activatingSkillCount}/{totalSkillCount} Active</span>
+              <span>{activatingSkillCount}/{grantedSkillIds.length} Active</span>
             </div>
           </div>
         </div>
