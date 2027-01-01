@@ -23,8 +23,11 @@ export interface DataManifest {
 
 const DATA_CACHE_NAME = "almondeye-data-v2";
 const PROD_FALLBACK_MANIFEST_URL = "https://cdn.almond-eye.tech/data/manifest.json";
-/** The `ASSETS` binding ignores the host but needs an absolute URL. */
-const ASSETS_ORIGIN = "https://assets.local";
+/**
+ * The `ASSETS` binding needs an absolute URL. Workers ignores the host, but in `vinext dev`
+ * the request goes through Vite, which blocks hosts other than `localhost` / `*.localhost`.
+ */
+const ASSETS_ORIGIN = "https://assets.localhost";
 
 interface AssetsBinding {
   fetch(url: string): Promise<Response>;

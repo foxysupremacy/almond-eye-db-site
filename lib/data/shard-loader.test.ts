@@ -168,7 +168,11 @@ describe("shard-loader URL resolution & Cache API", () => {
     const requested: string[] = [];
     const ASSETS = {
       fetch: async (input: RequestInfo | URL) => {
-        const { pathname } = new URL(String(input));
+        const { hostname, pathname } = new URL(String(input));
+        // In `vinext dev` the binding goes through Vite, which answers 403 to any other host.
+        if (hostname !== "localhost" && !hostname.endsWith(".localhost")) {
+          return new Response("Blocked request.", { status: 403 });
+        }
         requested.push(pathname);
         return new Response(fs.readFileSync(path.join(SITE_ROOT, "public", pathname), "utf8"));
       },
