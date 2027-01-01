@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-31T14:50:09.686Z",
+  "generatedAt": "2027-01-01T04:36:38.004Z",
   "shards": {
     "core": {
       "file": "core.745a169423.json",
@@ -22,9 +22,9 @@
       ]
     },
     "parenting": {
-      "file": "parenting.2ab647370f.json",
-      "hash": "2ab647370f",
-      "bytes": 475583,
+      "file": "parenting.1a4a52a967.json",
+      "hash": "1a4a52a967",
+      "bytes": 475700,
       "datasets": [
         "affinityData",
         "careersByCharId",
